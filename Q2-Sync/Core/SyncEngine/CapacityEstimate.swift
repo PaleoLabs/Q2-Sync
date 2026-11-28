@@ -219,3 +219,24 @@ struct CapacityEstimate: Sendable, Equatable {
                                 otherBytes: other, toAddBytes: toAdd, fit: fit)
     }
 }
+
+/// How `CapacityBarView` sizes the parts of its bar. Here, not in the view,
+/// so it can be tested.
+enum CapacityBarLayout {
+
+    /// Each part's width in proportion to its bytes, so the parts and the
+    /// gaps between them fill `width` exactly. Tiny parts stay visible as a
+    /// 2-point sliver; what that adds comes off the widest part (it used to
+    /// push the last part, Free, out past the bar's right end).
+    static func widths(of bytes: [Int64], in width: Double, spacing: Double) -> [Double] {
+        guard !bytes.isEmpty else { return [] }
+        let available = max(0, width - spacing * Double(bytes.count - 1))
+        let total = Double(max(1, bytes.reduce(0, +)))
+        var widths = bytes.map { max(2, available * Double($0) / total) }
+        let excess = widths.reduce(0, +) - available
+        if excess > 0, let widest = widths.indices.max(by: { widths[$0] < widths[$1] }) {
+            widths[widest] = max(2, widths[widest] - excess)
+        }
+        return widths
+    }
+}

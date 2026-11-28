@@ -20,7 +20,7 @@ struct FilterTextField: View {
     /// The typed text.
     @Binding var text: String
 
-    /// The grey text shown while empty, e.g. "Filter Artists".
+    /// The grey text shown while empty, e.g. "Search Artists".
     let prompt: String
 
     /// Which field this is, for Edit › Find.
@@ -32,7 +32,7 @@ struct FilterTextField: View {
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Filter", text: $text, prompt: Text(prompt))
+            TextField("Search", text: $text, prompt: Text(prompt))
                 .textFieldStyle(.plain)
                 .focused($isFocused)
             if !text.isEmpty {
@@ -42,7 +42,7 @@ struct FilterTextField: View {
                     Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Clear the filter")
+                .help("Clear the search")
             }
         }
         .padding(.horizontal, 8)

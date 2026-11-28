@@ -99,3 +99,28 @@ struct CapacityEstimateTests {
         #expect(CapacityEstimate.compute(totalBytes: gb, freeBytes: gb, manifest: manifest, selection: shrunk).toAddBytes == 0)
     }
 }
+
+@Suite("Capacity bar layout")
+struct CapacityBarLayoutTests {
+
+    @Test("Parts and gaps fill the bar exactly, even with tiny parts")
+    func fillsExactly() {
+        // A big free part, plus tiny ones that each get a 2-point sliver.
+        let bytes: [Int64] = [1, 1, 1, 1_000, 230_000_000_000]
+        let widths = CapacityBarLayout.widths(of: bytes, in: 400, spacing: 1)
+        #expect(widths.count == bytes.count)
+        #expect(abs(widths.reduce(0, +) + 4 - 400) < 0.001)
+        #expect(widths.dropLast().allSatisfy { $0 == 2 })
+    }
+
+    @Test("Sizes are in proportion when nothing is tiny")
+    func proportional() {
+        let widths = CapacityBarLayout.widths(of: [100, 300], in: 401, spacing: 1)
+        #expect(widths == [100, 300])
+    }
+
+    @Test("No parts, no widths")
+    func empty() {
+        #expect(CapacityBarLayout.widths(of: [], in: 400, spacing: 1).isEmpty)
+    }
+}

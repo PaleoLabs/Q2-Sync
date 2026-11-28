@@ -236,9 +236,10 @@ struct DevicePhotosView: View {
             } else {
                 // AppKit, not a SwiftUI `List`: the same checklist as the
                 // Q2 page's Music tab (see `ChecklistTableView`).
-                ChecklistTableView(rows: ordered.map(checklistRow),
+                ChecklistTableView(rows: ordered.map(checklistRow), title: "Album",
                                    ticked: Set(ordered.filter(settings.isTicked).map(\.id)),
                                    headings: headings,
+                                   columns: [.count("Photos")],
                                    isEnabled: !settings.includesAll) { id, isOn, isForAll in
                     // ⌘-click: every album shown under the same heading
                     // takes the box's new state (all shown above them).

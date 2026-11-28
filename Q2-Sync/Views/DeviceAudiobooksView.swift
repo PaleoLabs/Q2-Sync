@@ -177,9 +177,11 @@ struct DeviceAudiobooksView: View {
                                    ChecklistRow(id: $0.id, title: $0.title, subtitle: nil,
                                                 columns: [$0.trackIDs.count.formatted()])
                                },
+                               title: "Author",
                                ticked: Set(shown.map(\.id).filter {
                                    settings.authors.contains(AudiobookAuthors.key(fromID: $0))
-                               })) { id, isOn, isForAll in
+                               }),
+                               columns: [.count("Books")]) { id, isOn, isForAll in
                 // ⌘-click: every author shown takes this box's new state.
                 let keys = Set((isForAll ? shown.map(\.id) : [id]).map(AudiobookAuthors.key(fromID:)))
                 devices.editSyncSettings { $0.audiobooks.setTicked(isOn, authors: keys) }
@@ -200,10 +202,12 @@ struct DeviceAudiobooksView: View {
         } else {
             // AppKit, not a SwiftUI `List`: the same checklist
             // as the Q2 page's Music tab (see `ChecklistTableView`).
-            ChecklistTableView(rows: shown.map(checklistRow),
+            ChecklistTableView(rows: shown.map(checklistRow), title: "Title",
                                ticked: Set(shown.filter(settings.isTicked).map(\.id)),
-                               columns: [ChecklistColumn(id: "length", width: 70),
-                                         ChecklistColumn(id: "size", width: 70)],
+                               columns: [.text("author", "Author"),
+                                         ChecklistColumn(id: "length", title: "Length", width: 70, maxWidth: 90),
+                                         ChecklistColumn(id: "size", title: "Size", width: 70, maxWidth: 90)],
+                               isSortable: true,
                                isEnabled: !settings.includesAll) { id, isOn, isForAll in
                 // ⌘-click: every book shown takes this box's
                 // new state, like the Music tab and Finder.
@@ -248,8 +252,8 @@ struct DeviceAudiobooksView: View {
         AudiobookSearch.filter(books, matching: searchText)
     }
 
-    /// A book as a checklist row: title and author, length, size, and why
-    /// it can't be synced if it can't.
+    /// A book as a checklist row: title, author, length, size, and why it
+    /// can't be synced if it can't.
     private func checklistRow(_ book: Audiobook) -> ChecklistRow {
         let length = book.durationSeconds >= 60
             ? Duration.seconds(book.durationSeconds)
@@ -267,8 +271,10 @@ struct DeviceAudiobooksView: View {
                                          help: "A file of this book is over 35 hours. Q2 Pod may say it's too long to play; if it does, split it into parts."),
                          text: "May be too long")
         }
-        return ChecklistRow(id: book.id, title: book.title, subtitle: book.author,
-                            columns: [length, size], note: note,
+        return ChecklistRow(id: book.id, title: book.title,
+                            columns: [book.author ?? "", length, size],
+                            sortValues: ["length": Double(book.durationSeconds), "size": Double(book.totalSize)],
+                            note: note,
                             isEnabled: availability == .available)
     }
 

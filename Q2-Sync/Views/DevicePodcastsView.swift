@@ -249,7 +249,9 @@ struct DevicePodcastsView: View {
                                  columns: [show.episodes.count.formatted()],
                                  toolTip: show.author.map { "\(show.title), by \($0)" })
                 },
-                ticked: settings.showIDs.intersection(shown.map(\.id))) { id, isOn, isForAll in
+                title: "Show",
+                ticked: settings.showIDs.intersection(shown.map(\.id)),
+                columns: [.count("Episodes")]) { id, isOn, isForAll in
                 // ⌘-click: every show listed takes this box's new state.
                 let ids = isForAll ? Set(shown.map(\.id)) : [id]
                 devices.editSyncSettings { $0.podcasts.setTicked(isOn, ids: ids) }
@@ -259,8 +261,10 @@ struct DevicePodcastsView: View {
         }
     }
 
-    /// Every episode under its show's heading, newest first. Ones the rule
-    /// copies are ticked and dimmed; the rest can be ticked by hand. Video
+    /// Every episode with its show in a column, newest first across all
+    /// shows (like the Books list's Author column; clicking the Show header
+    /// groups them by show, newest first within each). Ones the rule copies
+    /// are ticked and dimmed; the rest can be ticked by hand. Video
     /// and protected ones are dimmed with the reason.
     @ViewBuilder
     private func episodesList(_ shows: [PodcastShow]) -> some View {
@@ -270,20 +274,17 @@ struct DevicePodcastsView: View {
         } else {
             // The rule counts whole shows, not only episodes the search finds.
             let ruleIDs = Set(shows.flatMap { settings.ruleEpisodes(in: $0) }.map(\.id))
-            let groups = shown.map { show in
-                (show, show.episodes.sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) })
-            }
-            let episodes = groups.flatMap(\.1)
-            let headings = Dictionary(groups.compactMap { show, episodes in
-                episodes.first.map { ($0.id, show.title) }
-            }, uniquingKeysWith: { first, _ in first })
+            let episodes = shown.flatMap(\.episodes)
+                .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
             let handTickable = episodes.filter { $0.canSync && !ruleIDs.contains($0.id) }.map(\.id)
             ChecklistTableView(
                 rows: episodes.map { episodeRow($0, byRule: ruleIDs.contains($0.id)) },
+                title: "Title",
                 ticked: ruleIDs.union(episodes.map(\.id).filter(settings.episodeIDs.contains)),
-                headings: headings,
-                columns: [ChecklistColumn(id: "date", width: 105, minWidth: 95, maxWidth: 125),
-                          ChecklistColumn(id: "size", width: 70)],
+                columns: [.text("show", "Show"),
+                          ChecklistColumn(id: "date", title: "Date", width: 105, minWidth: 95, maxWidth: 125),
+                          ChecklistColumn(id: "size", title: "Size", width: 70, maxWidth: 90)],
+                isSortable: true,
                 isEnabled: settings.isEnabled) { id, isOn, isForAll in
                 // ⌘-click: every episode listed that can be ticked.
                 let ids = isForAll ? Set(handTickable) : [id]
@@ -310,7 +311,10 @@ struct DevicePodcastsView: View {
                                          help: "Partway through in the Podcasts app."),
                          text: "In progress")
         }
-        return ChecklistRow(id: episode.id, title: episode.title, columns: [date, size], note: note,
+        return ChecklistRow(id: episode.id, title: episode.title, columns: [episode.showTitle, date, size],
+                            sortValues: ["date": episode.published?.timeIntervalSinceReferenceDate ?? -.infinity,
+                                         "size": Double(episode.fileSize)],
+                            note: note,
                             isEnabled: episode.canSync && !byRule,
                             toolTip: byRule ? "\(episode.title): copied by the Automatically copy rule" : nil)
     }

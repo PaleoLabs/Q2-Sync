@@ -71,18 +71,22 @@ struct CapacityBarView: View {
     /// each part can be sized in proportion to its bytes.
     private var bar: some View {
         GeometryReader { geometry in
-            let total = max(1, segments.reduce(Int64(0)) { $0 + $1.bytes })
+            let parts = segments
+            let widths = CapacityBarLayout.widths(of: parts.map(\.bytes), in: geometry.size.width, spacing: 1)
+                .map { CGFloat($0) }
             HStack(spacing: 1) {
-                ForEach(segments) { segment in
+                ForEach(Array(parts.enumerated()), id: \.element.id) { index, segment in
                     Rectangle()
                         .fill(segment.color)
-                        // Tiny parts stay visible as a 2-point sliver.
-                        .frame(width: max(2, geometry.size.width * CGFloat(segment.bytes) / CGFloat(total)))
+                        .frame(width: widths[index])
                 }
             }
-            .clipShape(.rect(cornerRadius: 5))
+            .frame(width: geometry.size.width, alignment: .leading)
         }
         .frame(height: 18)
+        // Clipped here, at the bar's own size: clipping only the parts let
+        // them run past the border when they added up to more than it.
+        .clipShape(.rect(cornerRadius: 5))
         .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.separator))
         // Lets a button beside this view line up with the bar, not with
         // the middle of the bar, legend and notes together.

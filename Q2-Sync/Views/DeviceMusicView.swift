@@ -148,7 +148,7 @@ struct DeviceMusicView: View {
 
             Spacer()
 
-            FilterTextField(text: $filterText, prompt: "Filter \(section.rawValue)", field: .musicTab)
+            FilterTextField(text: $filterText, prompt: "Search \(section.rawValue)", field: .musicTab)
         }
         .onChange(of: section) { filterText = "" }
     }
@@ -172,19 +172,36 @@ struct DeviceMusicView: View {
         } else {
             // AppKit, not a SwiftUI `List`: plain reused rows however long
             // the list (see `ChecklistTableView`).
-            ChecklistTableView(rows: rows.map(checklistRow), ticked: ticked) { id, isOn, isForAll in
+            ChecklistTableView(rows: rows.map(checklistRow), title: section.singularTitle, ticked: ticked,
+                               columns: columns(for: section), isSortable: true) { id, isOn, isForAll in
                 // ⌘-click: every listed row takes this box's new state, as
                 // in Finder's iPod sync, so items the filter hides are left
                 // alone.
                 setTicked(isForAll ? rows.map(\.id) : [id], isOn, in: section)
             }
+            // Rebuilt per section: the sections have different columns.
+            .id(section)
         }
     }
 
-    /// A group as a checklist row: its name, subtitle and song count.
+    /// The section's columns: an album's artist or a playlist's folder,
+    /// then the song count.
+    private func columns(for category: BrowseCategory) -> [ChecklistColumn] {
+        switch category {
+        case .albums:    [.text("detail", "Artist"), .count("Songs")]
+        case .playlists: [.text("detail", "Folder"), .count("Songs")]
+        case .artists, .genres: [.count("Songs")]
+        }
+    }
+
+    /// A group as a checklist row: its name, its artist or folder (albums
+    /// and playlists), and song count.
     private func checklistRow(_ group: TrackGroup) -> ChecklistRow {
-        ChecklistRow(id: group.id, title: group.title, subtitle: group.subtitle,
-                     columns: [group.trackIDs.count.formatted()])
+        let count = group.trackIDs.count
+        let hasDetail = section == .albums || section == .playlists
+        return ChecklistRow(id: group.id, title: group.title,
+                            columns: (hasDetail ? [group.subtitle ?? ""] : []) + [count.formatted()],
+                            sortValues: ["count": Double(count)])
     }
 
     /// The current section's rows, filtered by the filter text.
@@ -194,14 +211,11 @@ struct DeviceMusicView: View {
     private func filteredRows(snapshot: LibrarySnapshot) -> [TrackGroup] {
         let rows = section.groups(in: snapshot).map { group -> TrackGroup in
             guard section == .playlists else { return group }
-            // Show the folder a playlist lives in as its subtitle.
+            // A playlist's folder goes in its Folder column.
             let playlistID = String(group.id.dropFirst("playlist:".count))
             let folderName = snapshot.playlists.first { $0.id == playlistID }?.parentID
                 .flatMap { parent in snapshot.playlists.first { $0.id == parent }?.name }
-            let subtitle = [group.subtitle, folderName.map { "in \($0)" }]
-                .compactMap { $0 }.joined(separator: " · ")
-            return TrackGroup(id: group.id, title: group.title,
-                              subtitle: subtitle.isEmpty ? nil : subtitle, trackIDs: group.trackIDs)
+            return TrackGroup(id: group.id, title: group.title, subtitle: folderName, trackIDs: group.trackIDs)
         }
         let query = filterText.trimmingCharacters(in: .whitespaces)
         guard !query.isEmpty else { return rows }

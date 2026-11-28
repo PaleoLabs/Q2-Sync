@@ -163,8 +163,10 @@ are kept.
      playlists.
    - **Selected artists, albums, genres, and playlists**: tick what you want
      in the **Artists**, **Albums**, **Genres** and **Playlists** tabs. Use the
-     **Filter** box to find things quickly (**⌘F** puts the cursor there);
-     click the **×** in it to clear the search.
+     **Search** box to find things quickly (**⌘F** puts the cursor there);
+     click the **×** in it to clear the search. Albums show their artist and
+     playlists their folder in a column, and every list has a song count.
+     Click a column header to sort by it; click again to reverse the order.
 
 **Don't want music on your Q2?** Untick **Sync music onto** your Q2 (for
 example, to sync only audiobooks). Everything below it dims, and Q2 Sync no
@@ -177,7 +179,7 @@ is never touched.
 
 To tick everything in a tab at once, hold **⌘** and click an unticked box.
 **⌘**-click a ticked box to untick everything. Only that tab changes. With
-something in the **Filter** box, only the items shown change. This ticks what's
+something in the **Search** box, only the items shown change. This ticks what's
 listed now, so an artist you add to your library later still needs ticking.
 
 Everything you tick is combined: a song is synced if its artist, album, genre
@@ -241,6 +243,8 @@ have chapters, and stay out of your music and shuffle.
    ticked in each, e.g. **Authors (2)**. The search box searches the list
    that's showing: authors by name, books by title or author (**⌘F** puts
    the cursor there). **⌘**-click a box to tick or untick everything shown.
+   The Books list has **Title**, **Author**, **Length** and **Size**
+   columns: click a header to sort by it.
 4. Click **Apply**, as for music.
 
 - **Protected books can't be synced.** Most audiobooks bought in the Apple
@@ -314,8 +318,10 @@ same way the q2-podcasts app on the Q2 names them.
 4. Under **selected podcasts**, a **Shows** | **Episodes** bar appears, like
    the Audiobooks tab's Authors | Books. Tick shows under **Shows**: the rule
    copies from them, including episodes downloaded later.
-5. **Episodes** lists every downloaded episode under its show, newest first,
-   with its date, size and whether it's played. Episodes the rule copies are
+5. **Episodes** lists every downloaded episode, newest first, with its
+   show, date, size and whether it's played. Click a column header to sort
+   by it: **Show** groups the episodes by show, newest first within each.
+   Episodes the rule copies are
    ticked and dimmed. Tick any other episode to copy it too, whatever the
    rule says: with **Automatically copy** off, only the episodes you tick
    go. The bar shows how many shows and episodes you've ticked. The search
@@ -1105,7 +1111,7 @@ Choose **Help › Show Sync Logs**, or click **Show Sync Logs** on your Q2's
 | **⌘8** | Show Albums (when the sidebar has a Photos section) |
 | **⌘R** | Refresh the Music library |
 | **⇧⌘R** | Show the selected songs in Finder |
-| **⌘F** | Search your library, or filter the Music tab or the sync preview |
+| **⌘F** | Search your library or the lists on your Q2's page, or filter the sync preview |
 | **⌘**-click a checkbox | On the Music tab, tick or untick every item shown |
 | **⌘I** | Show or hide Song Info, Book Info on Books, Episode Info on Episodes, or Photo Info on Albums |
 | **⇧⌘S** | Sync Now |
