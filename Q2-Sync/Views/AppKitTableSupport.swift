@@ -129,6 +129,67 @@ enum TableCells {
         return cell
     }
 
+    /// A one-line text cell with an optional grey icon after the text (a
+    /// photo's favourite heart), reused by identifier.
+    static func text(_ tableView: NSTableView, id: String, _ string: String, trailing symbol: String?,
+                     trailingHelp: String?, toolTip: String? = nil) -> NSView {
+        let identifier = NSUserInterfaceItemIdentifier("textIcon." + id)
+        let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? NSTableCellView ?? {
+            let cell = NSTableCellView()
+            cell.identifier = identifier
+            let field = NSTextField(labelWithString: "")
+            field.lineBreakMode = .byTruncatingTail
+            field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+            let icon = NSImageView()
+            icon.symbolConfiguration = .init(pointSize: NSFont.systemFontSize, weight: .regular)
+            icon.contentTintColor = .secondaryLabelColor
+            icon.setContentHuggingPriority(.required, for: .horizontal)
+            let stack = NSStackView(views: [field, icon])
+            stack.spacing = 4
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(stack)
+            cell.textField = field
+            cell.imageView = icon
+            NSLayoutConstraint.activate([
+                stack.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                stack.trailingAnchor.constraint(lessThanOrEqualTo: cell.trailingAnchor, constant: -2),
+                stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
+            ])
+            return cell
+        }()
+        cell.textField?.stringValue = string
+        cell.imageView?.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: trailingHelp) }
+        cell.imageView?.toolTip = trailingHelp
+        cell.imageView?.isHidden = symbol == nil
+        cell.toolTip = toolTip
+        return cell
+    }
+
+    /// A section heading row ("My Albums") in a group list: small, bold
+    /// and grey, like a source list's headings.
+    static func heading(_ tableView: NSTableView, _ title: String) -> NSView {
+        let identifier = NSUserInterfaceItemIdentifier("heading")
+        let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? NSTableCellView ?? {
+            let cell = NSTableCellView()
+            cell.identifier = identifier
+            let field = NSTextField(labelWithString: "")
+            field.font = .boldSystemFont(ofSize: NSFont.smallSystemFontSize)
+            field.textColor = .secondaryLabelColor
+            field.lineBreakMode = .byTruncatingTail
+            field.translatesAutoresizingMaskIntoConstraints = false
+            cell.addSubview(field)
+            cell.textField = field
+            NSLayoutConstraint.activate([
+                field.leadingAnchor.constraint(equalTo: cell.leadingAnchor, constant: 2),
+                field.trailingAnchor.constraint(equalTo: cell.trailingAnchor, constant: -2),
+                field.bottomAnchor.constraint(equalTo: cell.bottomAnchor, constant: -3),
+            ])
+            return cell
+        }()
+        cell.textField?.stringValue = title
+        return cell
+    }
+
     /// A two-line cell (title, and a smaller grey subtitle when there is one).
     ///
     /// - Parameter symbol: With `iconSlot`, an SF Symbol before the text

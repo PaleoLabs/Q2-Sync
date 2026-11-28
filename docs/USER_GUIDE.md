@@ -419,15 +419,20 @@ While any of your Q2s has **Sync photos** on, the sidebar has a **Photos**
 section with **Albums** (**View › Albums**, **⌘8**). It shows your library as
 it relates to your Q2, even when the Q2 is unplugged:
 
-- On the left, **All Photos** and your albums, each with how many photos
-  it has, and a check when it's chosen on the Photos tab.
+- On the left, **All Photos**, Favorites, Recently Added and Hidden, then
+  your **Media Types** and **My Albums**, like the Photos app's sidebar. An
+  icon before each name shows its kind (hover over it for the words), and
+  an album in a Photos folder shows the folder under its name. Each album
+  shows whether it's on your Q2 (**On Q2**, as in the Music browser: a
+  green check, a teal half circle when only some of its photos are, a grey
+  arrow when they go over at the next sync) and how many **Photos** it has.
 - On the right, the album's photos: **Name**, **Date**, **Size** (in pixels)
-  and **Q2**, with a heart for favourites. Click a column header to sort.
+  and **On Q2**, with a heart for favourites. Click a column header to sort.
   **Search** by file name with the field in the toolbar (**⌘F**).
-- The **Q2** column shows a green check (**On Q2**), a grey arrow (**Next
-  sync**) or a dash (**Not chosen**). A photo in two albums is on the Q2 if
-  either copy is. It follows the settings you've applied, not changes you
-  haven't applied yet.
+- The **On Q2** column is an icon, as in Music: a green check (on your Q2),
+  a grey arrow (next sync) or a dash (not chosen); hover over it for the
+  words. A photo in two albums is on the Q2 if either copy is. It follows
+  the settings you've applied, not changes you haven't applied yet.
 - Double-click a photo (or click **Photo Info** in the toolbar, or press
   **⌘I**, or right-click it and choose **Show Info**) for a panel with a
   preview, its status, date, size and the albums it's in. The preview uses

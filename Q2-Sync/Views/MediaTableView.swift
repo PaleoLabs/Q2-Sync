@@ -3,15 +3,15 @@
 //  Q2-Sync › Views
 //
 //  PURPOSE
-//  The right-hand table of the Books and Episodes browsers: one row per
-//  book or episode, sortable columns, and the On Q2 icon. The columns are
+//  The right-hand table of the Books, Episodes and Photos browsers: one
+//  row per book, episode or photo, sortable columns, and the On Q2 icon. The columns are
 //  given by the caller (`MediaColumn`), so each media type keeps its own
 //  columns on one shared table.
 //
 //  HOW IT FITS
-//  Shown on the right of `AudiobookBrowserView` and `PodcastBrowserView`.
-//  An `NSTableView` wrapped for SwiftUI, like `TrackTableView` and
-//  `PhotoTableView` (see `AppKitTableSupport.swift` for why AppKit):
+//  Shown on the right of `AudiobookBrowserView`, `PodcastBrowserView` and
+//  `PhotoBrowserView`. An `NSTableView` wrapped for SwiftUI, like
+//  `TrackTableView` (see `AppKitTableSupport.swift` for why AppKit):
 //  plain reused cells however long the list is. Column widths are saved
 //  by AppKit under the caller's autosave name.
 //
@@ -34,7 +34,7 @@ struct MediaColumn<Item> {
     let cell: @MainActor (NSTableView, Item, TrackPlacement?) -> NSView
 }
 
-/// A sortable table of books or episodes.
+/// A sortable table of books, episodes or photos.
 struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == String {
 
     /// The items to show, in any order (the table sorts them).
@@ -55,8 +55,9 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
     /// Where each item stands with the Q2.
     let placement: (Item) -> TrackPlacement?
 
-    /// The files "Show in Finder" reveals for an item.
-    var files: (Item) -> [URL] = { _ in [] }
+    /// The files "Show in Finder" reveals for an item; `nil` where items
+    /// have no files (photos): then the menu has no Show in Finder.
+    var files: ((Item) -> [URL])? = { _ in [] }
 
     /// Called with the selected IDs whenever the selection changes.
     var onSelect: (Set<String>) -> Void = { _ in }
@@ -135,7 +136,7 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
 
         weak var tableView: NSTableView?
         var columns: [MediaColumn<Item>]
-        var files: (Item) -> [URL] = { _ in [] }
+        var files: ((Item) -> [URL])? = { _ in [] }
         var onSelect: (Set<String>) -> Void = { _ in }
         var onShowInfo: () -> Void = {}
         var onDoubleClick: () -> Void = {}
@@ -249,6 +250,7 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
                                   keyEquivalent: "")
             info.target = self
             menu.addItem(info)
+            guard let files else { return }
             menu.addItem(.separator())
             let urls = selected.flatMap(files)
             let finder = NSMenuItem(title: "Show in Finder", action: urls.isEmpty ? nil : #selector(showInFinder(_:)),

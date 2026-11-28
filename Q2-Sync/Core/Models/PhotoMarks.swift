@@ -65,6 +65,22 @@ struct PhotoMarks: Sendable, Equatable {
         guard let onQ2IDs else { return nil }
         return assets.count { onQ2IDs.contains($0.id) }
     }
+
+    /// An album's marks for the album list's On Q2 column, like a Music
+    /// group's: every photo counts as syncable, `onQ2` are on the Q2 and
+    /// `nextSync` are wanted but not copied yet. `nil` without a Q2.
+    func groupMarks(of assetIDs: [String]) -> GroupMarks? {
+        guard let onQ2IDs else { return nil }
+        var marks = GroupMarks(total: assetIDs.count, syncable: assetIDs.count)
+        for id in assetIDs {
+            if onQ2IDs.contains(id) {
+                marks.onQ2 += 1
+            } else if wantedIDs?.contains(id) == true {
+                marks.nextSync += 1
+            }
+        }
+        return marks
+    }
 }
 
 extension Sequence where Element == KnownDevice {

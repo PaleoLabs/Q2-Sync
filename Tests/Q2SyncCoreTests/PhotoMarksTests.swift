@@ -94,6 +94,15 @@ struct PhotoMarksTests {
         #expect(marks.onQ2Count(of: library.assets) == 2)
     }
 
+    @Test("An album's marks count its photos on the Q2 and at the next sync")
+    func albumMarks() {
+        let selection = PhotoSelection(isEnabled: true, includesAll: false, albumIDs: ["trip"])
+        let marks = PhotoMarks(record: record([("a", "trip")]), selection: selection, library: library)
+        #expect(marks.groupMarks(of: ["a", "b"]) == GroupMarks(total: 2, syncable: 2, onQ2: 1, nextSync: 1))
+        #expect(marks.groupMarks(of: ["c"]) == GroupMarks(total: 1, syncable: 1, onQ2: 0, nextSync: 0))
+        #expect(PhotoMarks(record: nil, selection: nil, library: library).groupMarks(of: ["a"]) == nil)
+    }
+
     @Test("All photos and albums brings loose photos too; Only favorites narrows it")
     func allAndFavorites() {
         let all = PhotoMarks(record: record([]), selection: PhotoSelection(isEnabled: true), library: library)

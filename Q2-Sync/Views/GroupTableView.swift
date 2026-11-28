@@ -9,8 +9,9 @@
 //  marked on the right, in the item table, not here.
 //
 //  HOW IT FITS
-//  The left pane of `LibraryCategoryView`, `AudiobookBrowserView` and
-//  `PodcastBrowserView`. An `NSTableView` wrapped for
+//  The left pane of `LibraryCategoryView`, `AudiobookBrowserView`,
+//  `PodcastBrowserView` and `PhotoBrowserView` (whose album list adds
+//  section heading rows, "Media Types" and "My Albums"). An `NSTableView` wrapped for
 //  SwiftUI, like `TrackTableView` (see `AppKitTableSupport.swift` for
 //  why): plain reused cells however long the list is.
 //
@@ -48,8 +49,12 @@ struct GroupTableView: NSViewRepresentable {
     let title: String
     /// The selected group's ID.
     @Binding var selection: String?
-    /// A group's files, for the right-click menu's "Show in Finder".
-    var files: (TrackGroup) -> [URL] = { _ in [] }
+    /// Section headings, by the ID of the row each comes before. Only the
+    /// Photos album list has them; other lists pass none.
+    var headings: [String: String] = [:]
+    /// A group's files, for the right-click menu's "Show in Finder"; `nil`
+    /// where groups have no files (Photos albums): then there's no menu.
+    var files: ((TrackGroup) -> [URL])? = { _ in [] }
     /// The count column's title, e.g. "Songs" or "Books".
     var countTitle = "Songs"
 
@@ -63,6 +68,8 @@ struct GroupTableView: NSViewRepresentable {
         tableView.allowsEmptySelection = true
         tableView.allowsColumnReordering = false
         tableView.columnAutoresizingStyle = .firstColumnOnlyAutoresizingStyle
+        // Headings scroll with the list, as in the Photos sidebar.
+        tableView.floatsGroupRows = false
 
         let name = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("name"))
         name.title = title
@@ -87,7 +94,7 @@ struct GroupTableView: NSViewRepresentable {
         context.coordinator.tableView = tableView
         let rowMenu = NSMenu()
         rowMenu.delegate = context.coordinator
-        tableView.menu = rowMenu
+        tableView.menu = files == nil ? nil : rowMenu
 
         let scrollView = NSScrollView()
         scrollView.documentView = tableView
@@ -102,7 +109,7 @@ struct GroupTableView: NSViewRepresentable {
         coordinator.files = files
         coordinator.tableView?.tableColumns.first?.title = title
         coordinator.tableView?.tableColumns.last?.title = countTitle
-        coordinator.update(rows: rows, selection: selection)
+        coordinator.update(rows: rows, headings: headings, selection: selection)
     }
 
     // MARK: - Coordinator
@@ -112,8 +119,26 @@ struct GroupTableView: NSViewRepresentable {
 
         weak var tableView: NSTableView?
         var selection: Binding<String?>
-        var files: (TrackGroup) -> [URL] = { _ in [] }
-        private var rows: [GroupRow] = []
+        var files: ((TrackGroup) -> [URL])? = { _ in [] }
+
+        /// A table row: a group, or a section heading above groups.
+        enum Entry: Equatable {
+            case group(GroupRow)
+            case heading(String)
+
+            var id: String {
+                switch self {
+                case .group(let row): row.id
+                case .heading(let title): "heading:" + title
+                }
+            }
+
+            var group: GroupRow? {
+                if case .group(let row) = self { row } else { nil }
+            }
+        }
+
+        private var rows: [Entry] = []
         private var rowIDs: [String] = []
         /// `true` when any row has a kind icon: then every row gets the
         /// slot, so titles line up.
@@ -124,12 +149,15 @@ struct GroupTableView: NSViewRepresentable {
 
         init(selection: Binding<String?>) { self.selection = selection }
 
-        func update(rows newRows: [GroupRow], selection selected: String?) {
+        func update(rows groups: [GroupRow], headings: [String: String], selection selected: String?) {
             guard let tableView else { return }
             isUpdating = true
             defer { isUpdating = false }
+            let newRows: [Entry] = groups.flatMap { row -> [Entry] in
+                headings[row.id].map { [.heading($0), .group(row)] } ?? [.group(row)]
+            }
             let newIDs = newRows.map(\.id)
-            hasIcons = newRows.contains { $0.symbol != nil }
+            hasIcons = groups.contains { $0.symbol != nil }
             if newIDs != rowIDs {
                 rows = newRows
                 rowIDs = newIDs
@@ -156,12 +184,24 @@ struct GroupTableView: NSViewRepresentable {
         func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
 
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
-            rows.indices.contains(row) && rows[row].group.subtitle != nil ? 34 : 22
+            guard rows.indices.contains(row) else { return 22 }
+            guard let group = rows[row].group else { return 26 }
+            return group.group.subtitle != nil ? 34 : 22
+        }
+
+        func tableView(_ tableView: NSTableView, isGroupRow row: Int) -> Bool {
+            rows.indices.contains(row) && rows[row].group == nil
+        }
+
+        func tableView(_ tableView: NSTableView, shouldSelectRow row: Int) -> Bool {
+            rows.indices.contains(row) && rows[row].group != nil
         }
 
         func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?, row: Int) -> NSView? {
-            guard let id = tableColumn?.identifier.rawValue, rows.indices.contains(row) else { return nil }
-            let item = rows[row]
+            guard rows.indices.contains(row) else { return nil }
+            // A heading spans the row (AppKit asks with no column).
+            if case .heading(let title) = rows[row] { return TableCells.heading(tableView, title) }
+            guard let id = tableColumn?.identifier.rawValue, let item = rows[row].group else { return nil }
             switch id {
             case "name":
                 return TableCells.twoLine(tableView, title: item.group.title, subtitle: item.group.subtitle,
@@ -182,9 +222,10 @@ struct GroupTableView: NSViewRepresentable {
         /// changing the selection.
         func menuNeedsUpdate(_ menu: NSMenu) {
             menu.removeAllItems()
-            guard let row = tableView?.clickedRow, rows.indices.contains(row) else { return }
+            guard let files, let row = tableView?.clickedRow, rows.indices.contains(row),
+                  let group = rows[row].group?.group else { return }
             // Dimmed when one Finder window can't show the whole group.
-            let items = FinderReveal.items(for: files(rows[row].group))
+            let items = FinderReveal.items(for: files(group))
             let finder = NSMenuItem(title: "Show in Finder", action: items == nil ? nil : #selector(showInFinder(_:)),
                                     keyEquivalent: "")
             finder.target = self
@@ -200,7 +241,7 @@ struct GroupTableView: NSViewRepresentable {
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !isUpdating, let tableView else { return }
             let row = tableView.selectedRow
-            let id = rows.indices.contains(row) ? rows[row].id : nil
+            let id = rows.indices.contains(row) ? rows[row].group?.id : nil
             if selection.wrappedValue != id { selection.wrappedValue = id }
         }
     }

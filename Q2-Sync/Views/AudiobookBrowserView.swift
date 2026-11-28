@@ -218,7 +218,7 @@ struct AudiobookBrowserView: View {
                     compare: { valueOrder($0.totalSize, $1.totalSize) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "size", Int64(item.totalSize).formatted(.byteCount(style: .file)),
                                             secondary: true, monospacedDigits: true, alignment: .right) }),
-        MediaColumn(id: "q2", title: "On Q2", width: 44, minWidth: 36, maxWidth: 60,
+        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60,
                     cell: { tableView, book, placement in
                         TableCells.icons(tableView, id: "q2", [TableIcon.book(book, placement: placement)],
                                          placeholder: placement == .notChosen,

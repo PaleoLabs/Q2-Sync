@@ -122,7 +122,7 @@ struct TrackTableView: NSViewRepresentable {
             ColumnSpec(id: "artist", title: "Artist", width: 160, minWidth: 60, sortKey: "artist"),
             ColumnSpec(id: "album", title: "Album", width: 180, minWidth: 60, sortKey: "album"),
             ColumnSpec(id: "time", title: "Time", width: 50, minWidth: 40, maxWidth: 80, sortKey: "time"),
-            ColumnSpec(id: "q2", title: "On Q2", width: 44, minWidth: 36, maxWidth: 60),
+            ColumnSpec(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60),
             ColumnSpec(id: "file", title: "File", width: 300, minWidth: 80, hiddenByDefault: true),
         ]
 

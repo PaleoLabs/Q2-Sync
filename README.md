@@ -94,7 +94,8 @@ Finder does for an iPod, with **Only favorites**, recent photos, and an
 optional **full-resolution** copy. Each album becomes a folder in `Photos`,
 copied as JPEGs sized for the Q2's screen without location data. Q2 Sync
 only reads your library. Browse it in the sidebar's **Photos › Albums**
-section, with **Photo Info** (**⌘I**). Needs Q2 Pod firmware.
+section, albums on the left and their photos on the right like the Music
+browser, with **Photo Info** (**⌘I**). Needs Q2 Pod firmware.
 
 ### 🔎 Browse your library against your Q2
 The **Music Library** browser marks what's on your Q2, what the next sync adds

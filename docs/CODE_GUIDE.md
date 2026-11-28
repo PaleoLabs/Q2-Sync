@@ -464,24 +464,27 @@ preview's album rows (by folder and album tag).
 > the app twice (songs, then All Photos). So a browser is a list on the
 > left in `GroupTableView` (an "All …" row first, then the groups, with the
 > On Q2 check and a count), items on the right in an `NSTableView` built
-> like `TrackTableView` / `PhotoTableView`, with cells from
+> like `TrackTableView` (or `MediaTableView`, below), with cells from
 > `AppKitTableSupport.swift` (`TableCells`, `TableIcon`), and derived marks
 > and lookups kept in a cache keyed on the library read and the Q2 record
 > (`MusicTabCache`, `PhotoBrowserCache`), not worked out on every redraw.
 > The On Q2 column is the icon alone, as in Music: check, half circle,
 > arrow, or a dash for not chosen. Extend these shared pieces rather than
-> writing a new kind of list. Books and Episodes show their items in
-> `MediaTableView`, one generic `NSTableView` whose columns (`MediaColumn`:
-> title, widths, sort, cell) each browser supplies, so a new media type adds
-> columns rather than another table. (The Photos album list is still a
-> SwiftUI `List` and its photo table still has text labels; #86 moves them
-> over.)
+> writing a new kind of list. Books, Episodes and Photos show their items
+> in `MediaTableView`, one generic `NSTableView` whose columns
+> (`MediaColumn`: title, widths, sort, cell) each browser supplies, so a new
+> media type adds columns rather than another table. A list that needs
+> grouping passes `GroupTableView.headings` (heading rows, keyed by the
+> row each comes before: the Photos album list's "Media Types" and "My
+> Albums"); headings are never folded away. Items without files (photos)
+> pass `files: nil`, which drops Show in Finder from the menu. On Q2
+> columns are 48 points wide at least, so the header never truncates.
 
 `RootView` (sidebar + detail, sheets; other set-up cards and waiting drives share one always-present sidebar row, `OtherDrivesSidebarRow`, since adding a row while a sheet was open blanked the whole sidebar list), `PinnedSidebar` (keeps that sidebar from being collapsed, through the AppKit split view; there's also no toolbar button or menu item for hiding it), `DeviceView` (header, General/Music/Audiobooks/Podcasts/Photos tabs,
 `DeviceGeneralView`), `UpdateNoticeView` (a new version, up to date, or a failed check), `DeviceMusicView` (selection checkboxes in `ChecklistTableView`, an AppKit
 table like the browser's; summary bar; the "Choose what to put on your Q2" line wraps with `frame(maxWidth:)`, not `fixedSize(vertical:)`, which made the page overflow the window on a new card; the line stays laid out but goes invisible once something is ticked, so the list doesn't jump up),
 `DevicePodcastsView` (the Podcasts tab: shows with their downloaded episodes; video, protected and, with Unplayed only on, played episodes dimmed), `PodcastBrowserView` + `EpisodeInspectorView` (the sidebar's Podcasts › Episodes: shows in `GroupTableView` with All Episodes first, that show's episodes in `MediaTableView` ("EpisodeTable" autosave; the Show column only under All Episodes), and Episode Info, marked from the Q2's *applied* settings by `PodcastMarks` and kept in `PodcastBrowserCache` (keyed on `PodcastLibraryModel.loadCount` and the Q2's record and settings); `PodcastStatusView` is its sidebar footer), `AudiobookBrowserView` + `BookInspectorView` (Audiobooks › Books, built the same way: authors with All Books first and Unknown Author last, `AudiobookBrowserCache`, "BookTable" autosave, the Author column only under All Books), `MediaTableView` (the shared item table for those two; `TableIcon.item` makes their On Q2 icons, and `GroupTableView`'s `countTitle` names its count column; the group list shows the Q2 state alone, no can't-copy lock: that's on the items and in the footer),
-`DevicePhotosView` (the Photos tab: source menu, All or Selected albums, the options, albums grouped as in Photos; loaded only when the profile has a Photos folder and photos are on, since a big library is slow to read), `PhotoBrowserView` (the sidebar's Photos › Albums: an album list and that album's photos in `PhotoTableView` (an `NSTableView` like `TrackTableView`: SwiftUI's `Table` hung on All Photos' thousands of rows; oldest first, "PhotoTable" autosave), marked by `PhotoMarks` (kept in `PhotoBrowserCache` with the lookups until the library is re-read or the Q2's record or settings change, like `MusicTabCache`: the marks plan the whole library, so working them out on every click made album clicks lag), with `PhotoInspectorView` for Photo Info (⌘I, the `offersPhotoInfo` focused value); reads the library only if it hasn't been read, Refresh Photos re-reads; `PhotoStatusView` is its sidebar footer),
+`DevicePhotosView` (the Photos tab: source menu, All or Selected albums, the options, albums grouped as in Photos; loaded only when the profile has a Photos folder and photos are on, since a big library is slow to read), `PhotoBrowserView` (the sidebar's Photos › Albums: albums in `GroupTableView` (All Photos first, `PhotoBrowserCache.listOrder`, "Media Types" and "My Albums" headings, `PhotoAlbumKind.symbolName` / `kindName` for the icons, album marks from `PhotoMarks.groupMarks(of:)`) and that album's photos in `MediaTableView` (SwiftUI's `Table` hung on All Photos' thousands of rows; oldest first, "PhotoTable" autosave), marked by `PhotoMarks` (kept in `PhotoBrowserCache` with the lookups until the library is re-read or the Q2's record or settings change, like `MusicTabCache`: the marks plan the whole library, so working them out on every click made album clicks lag), with `PhotoInspectorView` for Photo Info (⌘I, the `offersPhotoInfo` focused value); reads the library only if it hasn't been read, Refresh Photos re-reads; `PhotoStatusView` is its sidebar footer),
 `CapacityBarView` (its notes follow the same rule: outside a scroll view, `fixedSize(vertical:)` on wrapping text blanks the sidebar), `SyncSheet` (`SyncPreviewView`, `SyncProgressView`,
 `SyncResultView`), `NumberedSteps` (the next-steps list in the sync result
 and Install Firmware sheets), `NewDeviceSheet`, `FirstLaunchNoticeView`,
@@ -839,8 +842,8 @@ On the card:
 - **The card's manifest** is read in the background (`reloadManifest`),
   and a read that finishes after the card changed is dropped.
 - **Library browser and Music tab:** the lists are `NSTableView`s with
-  plain cells (`GroupTableView`, `TrackTableView`, the Albums browser's
-  `PhotoTableView`, and the Music tab's
+  plain cells (`GroupTableView`, `TrackTableView`, `MediaTableView` for
+  books, episodes and photos, and the Music tab's
   `ChecklistTableView`): a screenful of reused cells however
   long the list, instead of a hosted SwiftUI view per cell (a sample of a
   5-second hang showed all of it tearing those down). Data changes redraw

@@ -220,7 +220,7 @@ struct PodcastBrowserView: View {
                     compare: { valueOrder($0.fileSize, $1.fileSize) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "size", Int64(item.fileSize).formatted(.byteCount(style: .file)),
                                             secondary: true, monospacedDigits: true, alignment: .right) }),
-        MediaColumn(id: "q2", title: "On Q2", width: 44, minWidth: 36, maxWidth: 60,
+        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60,
                     cell: { tableView, episode, placement in
                         TableCells.icons(tableView, id: "q2", [TableIcon.episode(episode, placement: placement)],
                                          placeholder: placement == .notChosen,
