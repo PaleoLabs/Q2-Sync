@@ -207,8 +207,7 @@ At the bottom of your Q2's page, on every tab:
   onto the card another way that match your library are kept at the next
   sync rather than copied again, so less may be added (the sync preview
   checks exactly). If Q2 Sync can't read the card, the bar shows only used
-  and free space; hover over either to see why (grant access again on the
-  General tab).
+  and free space, with a note to grant access again on the General tab.
 
 Like Finder's iPod page, nothing you tick is saved straight away. As soon as
 you change anything, the **Sync** button becomes **Revert** and **Apply**:

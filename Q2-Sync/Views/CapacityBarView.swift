@@ -9,7 +9,8 @@
 //  sync would add, free space),
 //  a legend with sizes (hover an item for what it means), and a warning
 //  when the selection won't fit. When the card can't be read it shows only
-//  used and free space, and their tooltips say why.
+//  used and free space, with a short note to grant access (their tooltips
+//  say more).
 //
 //  HOW IT FITS
 //  `DeviceMusicView` builds a `CapacityEstimate` (Core) from the card's
@@ -120,10 +121,19 @@ struct CapacityBarView: View {
         .font(.caption)
     }
 
-    /// A warning when the selection doesn't fit. Explanations of what each
-    /// part means are tooltips on the legend, so they don't add a row.
+    /// Things to act on: the card can't be read, or the selection doesn't
+    /// fit. Explanations of what each part means are tooltips on the
+    /// legend, so they don't add a row.
     @ViewBuilder
     private var status: some View {
+        // Stays visible (it's something to fix); the longer why is the
+        // Used / Free tooltip.
+        if !estimate.isCardReadable {
+            Label("Q2 Sync can't read this card. Grant access in the General tab.",
+                  systemImage: "lock")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
         switch estimate.fit {
         case .fits:
             EmptyView()
