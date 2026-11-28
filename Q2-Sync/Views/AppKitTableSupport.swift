@@ -135,8 +135,10 @@ enum TableCells {
     ///   for the row's kind (smart playlist, folder, Hidden album). The slot
     ///   keeps its width when `nil`, so titles line up down the list. Lists
     ///   whose rows are all one kind (artists, authors) pass no slot.
+    /// - Parameter symbolHelp: The kind in words, shown when hovering over
+    ///   the symbol ("Smart Playlist").
     static func twoLine(_ tableView: NSTableView, title: String, subtitle: String?,
-                        iconSlot: Bool = false, symbol: String? = nil) -> NSView {
+                        iconSlot: Bool = false, symbol: String? = nil, symbolHelp: String? = nil) -> NSView {
         let identifier = NSUserInterfaceItemIdentifier(iconSlot ? "twoLine.icon" : "twoLine")
         let cell: NSTableCellView
         if let reused = tableView.makeView(withIdentifier: identifier, owner: nil) as? NSTableCellView {
@@ -182,7 +184,8 @@ enum TableCells {
         let subtitleField = (cell.textField?.superview as? NSStackView)?.arrangedSubviews.last as? NSTextField
         subtitleField?.stringValue = subtitle ?? ""
         subtitleField?.isHidden = subtitle == nil
-        cell.imageView?.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+        cell.imageView?.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: symbolHelp) }
+        cell.imageView?.toolTip = symbolHelp
         cell.toolTip = title
         return cell
     }

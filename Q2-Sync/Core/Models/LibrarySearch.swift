@@ -62,7 +62,7 @@ struct LibrarySearch: Sendable {
     ///   - snapshot: The library the groups come from.
     ///   - includingSubtitles: Whether a group's subtitle counts as part of
     ///     its name. `true` for albums (the album artist); `false` for
-    ///     playlists, whose subtitle is only "Smart Playlist".
+    ///     playlists, which have none.
     func results(in groups: [TrackGroup], of snapshot: LibrarySnapshot, includingSubtitles: Bool) -> Results {
         // Each song is checked once, however many groups hold it.
         let songs = Set(snapshot.tracks.lazy.filter { matches($0) }.map(\.id))

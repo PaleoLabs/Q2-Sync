@@ -52,4 +52,13 @@ struct Playlist: Codable, Hashable, Identifiable, Sendable {
         case .folder:  return "folder"
         }
     }
+
+    /// The kind in words, for the icon's help tag ("Smart Playlist").
+    var kindName: String {
+        switch kind {
+        case .regular: return "Playlist"
+        case .smart:   return "Smart Playlist"
+        case .folder:  return "Playlist Folder"
+        }
+    }
 }

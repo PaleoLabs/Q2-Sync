@@ -419,9 +419,8 @@ While any of your Q2s has **Sync photos** on, the sidebar has a **Photos**
 section with **Albums** (**View › Albums**, **⌘8**). It shows your library as
 it relates to your Q2, even when the Q2 is unplugged:
 
-- On the left, **All Photos** and your albums, each with how many of its
-  photos are on your Q2 ("12 of 40"), and a check when it's chosen on the
-  Photos tab.
+- On the left, **All Photos** and your albums, each with how many photos
+  it has, and a check when it's chosen on the Photos tab.
 - On the right, the album's photos: **Name**, **Date**, **Size** (in pixels)
   and **Q2**, with a heart for favourites. Click a column header to sort.
   **Search** by file name with the field in the toolbar (**⌘F**).
@@ -447,7 +446,7 @@ unplugged:
 - a green **checkmark**: on your Q2; a teal **half circle**: partly on it;
   a grey **arrow**: chosen, and copied at the next sync; nothing: not chosen.
 - In **Playlists**, an icon before each name shows its kind: a list for a
-  playlist, a gear for a smart playlist.
+  playlist, a gear for a smart playlist. Hover over it for the kind.
 - Hover over an icon for the numbers, or select the row: each song's
   **On Q2** column shows a green check (on your Q2), a grey arrow (comes at
   the next sync), a dash (not chosen), or an orange icon when the song can't

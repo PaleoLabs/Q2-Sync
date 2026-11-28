@@ -220,7 +220,8 @@ struct LibraryCategoryView: View {
             // Kind icons only where rows differ in kind: Playlists.
             let rows = groups.map {
                 GroupRow(group: $0, marks: groupMarks[$0.id], hasQ2: hasQ2,
-                         symbol: category == .playlists ? snapshot.playlistSymbol(for: $0) : nil)
+                         symbol: category == .playlists ? snapshot.playlist(for: $0)?.symbolName : nil,
+                         symbolHelp: category == .playlists ? snapshot.playlist(for: $0)?.kindName : nil)
             }
             GroupTableView(rows: rows, title: category.singularTitle, selection: $groupID,
                            files: { snapshot.tracks(for: $0.trackIDs).compactMap(\.fileURL) })
@@ -379,23 +380,24 @@ extension LibrarySnapshot {
         memoized("playlistGroups") {
             playlists
                 .filter { $0.kind != .folder }
+                // No "Smart Playlist" subtitle: the kind icon shows it.
                 .map { TrackGroup(id: "playlist:\($0.id)", title: $0.name,
-                                  subtitle: $0.kind == .smart ? "Smart Playlist" : nil,
-                                  trackIDs: $0.trackIDs) }
+                                  subtitle: nil, trackIDs: $0.trackIDs) }
                 .sorted { SortKey.compare($0.title, $1.title) }
         }
     }
 }
 
 extension LibrarySnapshot {
-    /// A playlist group's kind icon (list, gear for smart).
-    func playlistSymbol(for group: TrackGroup) -> String? {
+    /// The playlist behind a playlist group, for its kind icon (list,
+    /// gear for smart) and that icon's help tag.
+    func playlist(for group: TrackGroup) -> Playlist? {
         guard group.id.hasPrefix("playlist:") else { return nil }
         // Looked up by ID, built once per snapshot (rows redraw often).
-        let symbols: [String: String] = memoized("playlistSymbols") {
-            Dictionary(playlists.map { ("playlist:\($0.id)", $0.symbolName) }, uniquingKeysWith: { first, _ in first })
+        let byID: [String: Playlist] = memoized("playlistsByGroupID") {
+            Dictionary(playlists.map { ("playlist:\($0.id)", $0) }, uniquingKeysWith: { first, _ in first })
         }
-        return symbols[group.id]
+        return byID[group.id]
     }
 }
 

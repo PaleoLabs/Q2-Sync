@@ -27,6 +27,8 @@ struct GroupRow: Identifiable, Equatable {
     /// different kinds (Playlists: regular, smart, folder). `nil` in lists
     /// of one kind (artists, authors, shows), which show no icons.
     var symbol: String? = nil
+    /// The kind in words, shown when hovering over `symbol`.
+    var symbolHelp: String? = nil
     var id: String { group.id }
 
     /// What the row shows, without comparing every song ID in the group
@@ -34,7 +36,7 @@ struct GroupRow: Identifiable, Equatable {
     /// new library read, which rebuilds the marks too.
     static func == (a: GroupRow, b: GroupRow) -> Bool {
         a.group.id == b.group.id && a.group.title == b.group.title && a.group.subtitle == b.group.subtitle
-            && a.group.trackIDs.count == b.group.trackIDs.count && a.marks == b.marks && a.hasQ2 == b.hasQ2 && a.symbol == b.symbol
+            && a.group.trackIDs.count == b.group.trackIDs.count && a.marks == b.marks && a.hasQ2 == b.hasQ2 && a.symbol == b.symbol && a.symbolHelp == b.symbolHelp
     }
 }
 
@@ -163,7 +165,7 @@ struct GroupTableView: NSViewRepresentable {
             switch id {
             case "name":
                 return TableCells.twoLine(tableView, title: item.group.title, subtitle: item.group.subtitle,
-                                          iconSlot: hasIcons, symbol: item.symbol)
+                                          iconSlot: hasIcons, symbol: item.symbol, symbolHelp: item.symbolHelp)
             case "q2":
                 // The Q2 state alone; can't-copy locks are on the items.
                 let q2 = item.hasQ2 ? item.marks.flatMap(TableIcon.groupQ2) : nil

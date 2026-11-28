@@ -181,14 +181,12 @@ struct PhotoBrowserView: View {
             PhotoBrowserAlbumRow(title: album.title, symbol: album.kind.symbolName,
                                  folderPath: album.folderPath,
                                  count: album.assetIDs.count,
-                                 onQ2: data.onQ2ByAlbum?[album.id],
                                  isChosen: selection.map { $0.isEnabled && $0.isTicked(album) } ?? false)
                 .tag(Optional(album.id))
         }
         return List(selection: $albumID) {
             PhotoBrowserAlbumRow(title: "All Photos", symbol: "photo.on.rectangle",
                                  folderPath: [], count: library.assets.count,
-                                 onQ2: data.allOnQ2,
                                  isChosen: selection.map { $0.isEnabled && $0.includesAll } ?? false)
                 .tag(PhotoAlbum.ID?.none)
             ForEach(special) { row($0) }
@@ -261,14 +259,12 @@ struct PhotoBrowserView: View {
 }
 
 /// One album in the browser's list: icon, title (and its Photos folder),
-/// how many photos and how many are on the Q2.
+/// and how many photos, like the other browsers' lists.
 private struct PhotoBrowserAlbumRow: View {
     let title: String
     let symbol: String
     let folderPath: [String]
     let count: Int
-    /// Photos of it on the Q2, or `nil` without a Q2.
-    let onQ2: Int?
     /// Chosen on the Q2's Photos tab.
     let isChosen: Bool
 
@@ -291,11 +287,11 @@ private struct PhotoBrowserAlbumRow: View {
                     .foregroundStyle(.secondary)
                     .help("Chosen on the Q2's Photos tab.")
             }
-            Text(onQ2.map { "\($0.formatted()) of \(count.formatted())" } ?? count.formatted())
+            Text(count.formatted())
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
-                .help(onQ2 == nil ? "Photos in this album." : "Photos of this album on the Q2, of all its photos.")
+                .help("Photos in this album.")
         }
     }
 }
@@ -432,10 +428,6 @@ final class PhotoBrowserCache {
         let assetsByID: [String: PhotoAsset]
         /// All Photos: every photo except hidden ones, like Photos.
         let allPhotos: [PhotoAsset]
-        /// Photos on the Q2 for All Photos (all photos, hidden included, as
-        /// before) and for each album, or `nil` without a Q2.
-        let allOnQ2: Int?
-        let onQ2ByAlbum: [PhotoAlbum.ID: Int]?
 
         init(library: PhotoLibraryContents, record: CardContentsRecord?, selection: PhotoSelection?) {
             let marks = PhotoMarks(record: record, selection: selection, library: library)
@@ -443,12 +435,6 @@ final class PhotoBrowserCache {
             self.marks = marks
             self.assetsByID = assetsByID
             allPhotos = library.assets.filter { !$0.isHidden }
-            allOnQ2 = marks.onQ2Count(of: library.assets)
-            onQ2ByAlbum = marks.hasQ2
-                ? Dictionary(library.albums.map { album in
-                    (album.id, marks.onQ2Count(of: album.assetIDs.compactMap { assetsByID[$0] }) ?? 0)
-                }, uniquingKeysWith: { first, _ in first })
-                : nil
         }
     }
 
