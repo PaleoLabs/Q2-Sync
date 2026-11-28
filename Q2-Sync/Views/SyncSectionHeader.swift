@@ -28,7 +28,7 @@ struct SyncChoiceOption<Value: Hashable>: Identifiable {
 /// "Sync … onto [Q2]", then "Sync:" with stacked choices, then a note.
 struct SyncSectionHeader<Value: Hashable, Note: View>: View {
 
-    /// The checkbox's title, e.g. "Sync music onto Brian's Q2".
+    /// The checkbox's title, e.g. "Sync music onto User's Q2".
     let title: String
 
     /// The checkbox.
