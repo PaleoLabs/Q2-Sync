@@ -485,7 +485,7 @@ struct SyncPreviewView: View {
             if hasWork(podcastCells) { countRow("Podcasts", podcastCells) }
             if hasWork(photoCells) { countRow("Photos", photoCells) }
             if hasWork(playlistCells) { countRow("Playlists", playlistCells) }
-            if hasWork(coverCells) { countRow("Album Covers", coverCells) }
+            if hasWork(coverCells) { countRow("Covers", coverCells) }
             // Sizes and free space are in the summary at the top, so
             // they're not repeated here.
             if let line = notCopiedSummary {
@@ -738,7 +738,7 @@ struct SyncPreviewView: View {
                 row(adoption.track.title, detail: adoption.path, symbol: "checkmark.circle", color: .secondary)
             }
             playlistSection(writes: lists.playlistWrites, removals: lists.playlistRemovals)
-            collapsibleSection("covers", "Album Covers", lists.covers, footer: "From Apple Music's artwork.") { cover in
+            collapsibleSection("covers", "Covers", lists.covers, footer: "From Apple Music's artwork, the pictures in your audiobooks' files and the Podcasts app's show artwork.") { cover in
                 row(cover.albumName, detail: cover.path, symbol: "photo", color: .indigo)
             }
             audiobookSections
@@ -1245,7 +1245,7 @@ struct SyncProgressView: View {
         VStack(alignment: .leading, spacing: 12) {
             // The album-cover step comes after the music and has its own
             // bar and estimate, so the bar doesn't sit full while it runs.
-            Text(progress.isAddingCovers ? "Adding Album Covers…" : "Syncing…").font(.title2.bold())
+            Text(progress.isAddingCovers ? "Adding Covers…" : "Syncing…").font(.title2.bold())
             ProgressView(value: progress.fractionComplete)
             Text(sync.secondsRemaining.map(TimeRemainingEstimator.describe)
                  ?? (progress.totalBytes > 0 || progress.isAddingCovers || progress.isRemoving
@@ -1298,7 +1298,7 @@ struct SyncProgressView: View {
         // Covers come after the music; say so, as the estimate above is
         // for the music only until they start.
         if progress.coversTotal > 0 && progress.totalBytes > 0 {
-            parts.append("then \(pluralized(progress.coversTotal, "album cover"))")
+            parts.append("then \(pluralized(progress.coversTotal, "cover"))")
         }
         return parts.joined(separator: " · ")
     }
@@ -1431,7 +1431,7 @@ struct SyncResultView: View {
         } else if report.playlistsTakenOut > 0 {
             parts.append("no playlists need importing")
         }
-        if report.coversWritten > 0 { parts.append("\(pluralized(report.coversWritten, "album cover")) added") }
+        if report.coversWritten > 0 { parts.append("\(pluralized(report.coversWritten, "cover")) added") }
         if report.audiobooksCopied > 0 { parts.append("\(pluralized(report.audiobooksCopied, "audiobook")) copied") }
         if report.audiobooksRemoved > 0 { parts.append("\(pluralized(report.audiobooksRemoved, "audiobook")) removed") }
         if report.podcastEpisodesCopied > 0 { parts.append("\(pluralized(report.podcastEpisodesCopied, "podcast episode")) copied") }

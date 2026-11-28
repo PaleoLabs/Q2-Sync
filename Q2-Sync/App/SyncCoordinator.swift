@@ -323,7 +323,7 @@ final class SyncCoordinator {
                                       + [snapshot.mediaFolderURL].compactMap { $0 },
                                   // Music off: no covers to write, and the library isn't opened.
                                   artwork: musicSelection.isEnabled
-                                      ? library.artworkReader(for: Set(plan.coverWrites.map(\.trackID))) : nil,
+                                      ? library.artworkReader(for: Set(plan.coverWrites.compactMap(\.trackID))) : nil,
                                   photoRenderer: plan.photos.copies.isEmpty ? nil : photos)
             phase = .preview
             if automatic, let preview { decideAutomatically(preview, devices: devices) }
@@ -428,6 +428,21 @@ final class SyncCoordinator {
                                                         folderName: folderName)
             }
             if let podcastNote { adjusted.podcasts.note = podcastNote }
+        }
+
+        // Covers for book and show folders (#81, #82), by the album covers'
+        // switch and rules. Only for what was planned from a fresh read.
+        if albumCovers {
+            let spokenFiles = [profile.audiobooksFolderName, profile.podcastsFolderName]
+                .compactMap { $0 }
+                .reduce(into: [String: CardFile]()) { files, folder in
+                    files.merge(CardScanner.files(in: folder, from: wholeCard)) { first, _ in first }
+                }
+            let folderCovers = FolderCovers.plan(
+                books: profile.audiobooksFolderName == nil ? nil : books, audiobooks: adjusted.audiobooks,
+                shows: profile.podcastsFolderName == nil ? nil : shows, podcasts: adjusted.podcasts,
+                manifest: manifest, cardFiles: spokenFiles)
+            adjusted.coverWrites = (adjusted.coverWrites + folderCovers).sorted { SortKey.compare($0.path, $1.path) }
         }
 
         // Photos, in their own reserved folder (see PhotoSync.swift),

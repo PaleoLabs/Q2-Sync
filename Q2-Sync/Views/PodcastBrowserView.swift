@@ -95,7 +95,10 @@ struct PodcastBrowserView: View {
             let data = data
             let episode = selection.count == 1 ? selection.first.flatMap { data.episodesByID[$0] } : nil
             EpisodeInspectorView(episode: episode, selectedCount: selection.count,
-                                 placement: episode.flatMap { data.marks.placement(of: $0) })
+                                 placement: episode.flatMap { data.marks.placement(of: $0) },
+                                 showArtworkURL: episode.flatMap { episode in
+                                     model.shows.first { $0.id == episode.showID }?.artworkURL
+                                 })
                 .inspectorColumnWidth(min: 220, ideal: 260, max: 300)
         }
         .toolbar {

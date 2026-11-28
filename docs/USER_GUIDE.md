@@ -581,7 +581,7 @@ and the next sync leaves that kind of content on the card as it is:
    counts have a header row with the actions (**Add**, **Update**,
    **Rename**, **Remove**, **Can't Sync**), then one row per kind of
    content with something to do (**Songs**, **Audiobooks**, **Podcasts**, **Playlists**,
-   **Album Covers**), with an icon and a number under each action. The
+   **Covers**), with an icon and a number under each action. The
    counts say only what this sync will do. A count of 0 is greyed out, and
    a dash means the action doesn't apply (audiobooks are never renamed,
    for example); hold the pointer over a dash or a 0 to see why. A line
@@ -614,11 +614,11 @@ and the next sync leaves that kind of content on the card as it is:
    [Update the library on your Q2](#6-update-the-library-on-your-q2)).
 5. Click **Sync**. A progress bar shows what's being copied, with an
    estimate such as "About 12 minutes remaining" once it has measured the
-   copying speed (after about 10 seconds). If album covers are on, they're
-   added after the music: the window then reads **Adding Album Covers…**,
+   copying speed (after about 10 seconds). If covers are on, they're
+   added after the music: the window then reads **Adding Covers…**,
    with its own progress bar, "Cover 12 of 950", and its own estimate once
    a few covers are done. Until then, the line under the bar notes "then
-   950 album covers". You can click
+   950 covers". You can click
    **Cancel** at any time; songs already copied stay, and the next sync carries
    on where it stopped.
 6. When it's done, you'll see **Sync Complete** with numbered steps for what
@@ -643,15 +643,24 @@ go to your Q2's **General** tab → **Show Sync Logs**.
 playlists in `_explaylist_data/`, and Q2 Sync's own records in a hidden
 `.q2sync` folder. Q2 Sync never touches the Q2's own files and folders.
 
-**Album covers (on by default):** Apple Music often keeps artwork
+**Covers (on by default):** Apple Music often keeps artwork
 in its own library rather than inside the song files, so the Q2 would show no
-cover. With **Add album covers** on (your Q2's **General** tab), Q2 Sync puts a
+cover. With **Add covers** on (your Q2's **General** tab), Q2 Sync puts a
 `cover.jpg` in each album folder, made from the album's artwork in Apple
 Music (resized to at most 1000 pixels, in a format the Q2 reads quickly).
-The preview lists them under **Album Covers**.
-- Your library is only read, never changed.
+On Q2 Pod, each audiobook's and each show's folder gets one too:
+- An audiobook's cover is the picture inside its file. Apple Books keeps no
+  other cover for audiobooks that Q2 Sync can read, so a book whose file has
+  no picture gets no cover.
+- A show's cover is its artwork in the Podcasts app, which keeps a copy on
+  your Mac. Nothing is downloaded. A show whose artwork the Podcasts app
+  hasn't kept gets its cover once the app has it again.
+
+The preview lists them under **Covers**. **Book Info** and **Episode Info**
+show the same pictures.
+- Your libraries are only read, never changed.
 - A `cover.jpg` or `folder.jpg` you put there yourself is never replaced.
-- When an album leaves the card, its cover goes too.
+- When an album, book or show leaves the card, its cover goes too.
 - Turn it on any time: the next sync adds covers for everything already on
   the card. Turn it off and the next sync removes the covers Q2 Sync added
   (listed under **Remove Covers** in the preview).

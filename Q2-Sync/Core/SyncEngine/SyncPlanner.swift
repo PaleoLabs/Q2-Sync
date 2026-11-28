@@ -104,7 +104,7 @@ struct SyncPlan: Sendable {
     var cardOnly: [CardOnlyItem] = []
     /// Album covers to write (see `AlbumCovers`).
     var coverWrites: [CoverWrite] = []
-    /// Q2 Sync's own covers to remove, because album covers were turned off.
+    /// Q2 Sync's own covers to remove, because covers were turned off.
     var coverRemovals: [CardPath] = []
     /// Audiobooks to copy, keep or remove (Q2 Pod only; see AudiobookSync.swift).
     var audiobooks = AudiobookPlan()
@@ -343,8 +343,8 @@ extension SyncPlan {
         if applyRemovals && !removals.isEmpty { changes.append("remove \(Self.count(removals.count, "song"))") }
         if !playlistPlan.writes.isEmpty { changes.append("update \(Self.count(playlistPlan.writes.count, "playlist"))") }
         if !playlistPlan.removals.isEmpty { changes.append("remove \(Self.count(playlistPlan.removals.count, "playlist"))") }
-        if !coverWrites.isEmpty { changes.append("add \(Self.count(coverWrites.count, "album cover"))") }
-        if !coverRemovals.isEmpty { changes.append("remove \(Self.count(coverRemovals.count, "album cover"))") }
+        if !coverWrites.isEmpty { changes.append("add \(Self.count(coverWrites.count, "cover"))") }
+        if !coverRemovals.isEmpty { changes.append("remove \(Self.count(coverRemovals.count, "cover"))") }
         if audiobooks.booksToCopy > 0 {
             changes.append("copy \(Self.count(audiobooks.booksToCopy, "audiobook")) (\(Int64(audiobooks.bytesToCopy).formatted(ByteCountFormatStyle(style: .file))))")
         }

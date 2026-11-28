@@ -30,9 +30,21 @@ struct EpisodeInspectorView: View {
     /// Its place with the Q2, if known.
     let placement: TrackPlacement?
 
+    /// The show's artwork in the Podcasts app's cache, if it's there (#81).
+    var showArtworkURL: URL? = nil
+
+    /// That artwork, loaded when the episode changes.
+    @State private var artwork: NSImage?
+
     var body: some View {
         if let episode {
             details(episode)
+                .task(id: episode.id) {
+                    artwork = nil
+                    guard let url = showArtworkURL else { return }
+                    let data = await Task.detached { try? Data(contentsOf: url) }.value
+                    artwork = data.flatMap(NSImage.init(data:))
+                }
         } else {
             ContentUnavailableView(selectedCount > 1 ? "\(selectedCount) Episodes Selected" : "No Episode Selected",
                                    systemImage: "info.circle",
@@ -43,6 +55,7 @@ struct EpisodeInspectorView: View {
     private func details(_ episode: PodcastEpisode) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                InspectorArtworkView(image: artwork, placeholderSymbol: "mic", label: "Show artwork")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(episode.title).font(.title3.bold())
                         .textSelection(.enabled)

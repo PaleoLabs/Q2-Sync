@@ -30,9 +30,18 @@ struct BookInspectorView: View {
     /// Its place with the Q2, if known.
     let placement: TrackPlacement?
 
+    /// The picture in the book's file, loaded when the book changes (#82).
+    @State private var artwork: NSImage?
+
     var body: some View {
         if let book {
             details(book)
+                .task(id: book.id) {
+                    artwork = nil
+                    guard let url = book.artworkFileURL,
+                          let data = await EmbeddedArtwork.data(in: url) else { return }
+                    artwork = NSImage(data: data)
+                }
         } else {
             ContentUnavailableView(selectedCount > 1 ? "\(selectedCount) Books Selected" : "No Book Selected",
                                    systemImage: "info.circle",
@@ -43,6 +52,7 @@ struct BookInspectorView: View {
     private func details(_ book: Audiobook) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                InspectorArtworkView(image: artwork, placeholderSymbol: "book.closed", label: "Book cover")
                 VStack(alignment: .leading, spacing: 3) {
                     Text(book.title).font(.title3.bold())
                         .textSelection(.enabled)

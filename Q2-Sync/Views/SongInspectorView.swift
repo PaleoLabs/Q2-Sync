@@ -109,18 +109,7 @@ struct SongInspectorView: View {
 
     /// Square artwork, or a placeholder note.
     private var artworkView: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 6).fill(.quaternary)
-            if let artwork {
-                Image(nsImage: artwork).resizable().scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 6))
-            } else {
-                Image(systemName: "music.note").font(.largeTitle).foregroundStyle(.secondary)
-            }
-        }
-        .aspectRatio(1, contentMode: .fit)
-        .frame(maxWidth: 240)
-        .accessibilityLabel(artwork == nil ? "No artwork" : "Album artwork")
+        InspectorArtworkView(image: artwork, placeholderSymbol: "music.note", label: "Album artwork")
     }
 
     /// Can it be copied, and is it on the Q2.
@@ -178,5 +167,30 @@ struct SongInspectorView: View {
 
     static func dateText(_ date: Date) -> String {
         date.formatted(date: .abbreviated, time: .omitted)
+    }
+}
+
+/// The square picture at the top of Song Info, Book Info and Episode
+/// Info: the artwork, or a placeholder symbol on grey.
+struct InspectorArtworkView: View {
+    let image: NSImage?
+    /// Shown when there's no picture, e.g. "music.note".
+    let placeholderSymbol: String
+    /// What the picture is, for VoiceOver, e.g. "Album artwork".
+    let label: String
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 6).fill(.quaternary)
+            if let image {
+                Image(nsImage: image).resizable().scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } else {
+                Image(systemName: placeholderSymbol).font(.largeTitle).foregroundStyle(.secondary)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .frame(maxWidth: 240)
+        .accessibilityLabel(image == nil ? "No artwork" : label)
     }
 }

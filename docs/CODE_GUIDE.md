@@ -378,7 +378,8 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `SyncManifest.load` / `save` | card ↔ record of managed songs, playlist files, playlist fingerprints and covers (newer fields are optional, so older manifests load) | `save` writes `.q2sync/manifest.json` atomically |
 | `PlaylistNaming.disambiguate(_:folders:)` | selected playlists → same-named ones in a folder renamed "Folder - Name" | none |
 | `PlaylistImportRule.needsImport(...)` / `digest` | a playlist's bytes + its last fingerprint → whether it goes up for the Q2's Import (with the setting on, only changed playlists are added to `_explaylist_data`; unchanged ones come out only when `SyncOptions.playlistsWereImported` is set from the sync window's checkbox) | none |
-| `AlbumCovers.plan(tracks:finalPaths:manifest:cardFiles:)` | songs' final paths → `[CoverWrite]` (one `cover.jpg` per album folder; skips folders with the user's own cover/folder image; manifest `albumCovers` records Q2 Sync's) | none |
+| `AlbumCovers.plan(tracks:finalPaths:manifest:cardFiles:)` | songs' final paths → `[CoverWrite]` (one `cover.jpg` per album folder; skips folders with the user's own cover/folder image; manifest `albumCovers` records Q2 Sync's, album, book and show covers alike; `AlbumCovers.write(in:…)` is the per-folder rule all three share) | none |
+| `FolderCovers.plan(books:audiobooks:shows:podcasts:manifest:cardFiles:)` | the book and show folders after the sync (`bookFolders`, `showFolders`: kept, adopted and copied, minus removals) → `[CoverWrite]` for book and show folders (#81, #82). `CoverWrite.source` says where the picture comes from: `.track` (Apple Music), `.embedded` (`Audiobook.artworkFileURL`, read by `EmbeddedArtwork` at sync time) or `.imageFile` (`PodcastShow.artworkURL`). Planned in `SyncCoordinator.buildPlan` under the same **Add covers** switch; the executor's cover step keeps a cover while its folder holds a managed song, book or episode | none |
 | `CoverImage.makeJPEG(from:maxPixels:)` | artwork bytes → baseline RGB JPEG ≤ 1000 px (what the Q2 decodes cheaply) | none |
 | `PhotoImage.makeJPEG(from:fullResolution:)` | a photo (bytes or `CGImage`) → upright baseline RGB JPEG fitting 750 × 580, or at its own size; no metadata kept | none |
 | `TimeRemainingEstimator.update(bytesCopied:totalBytes:at:)` / `describe` | progress samples → seconds left, "About 12 minutes remaining". Counts bytes for music; `forCovers()` counts covers for the album-cover step (`SyncProgress.isAddingCovers`, `coversDone`/`coversTotal`), which has its own bar | none |
@@ -508,7 +509,9 @@ for it and `AppSettingsView`'s toggle, the real control),
 browser's song inspector, opened or closed by double-clicking a song, View ›
 Show Song Info (⌘I; `SongInfoCommands`, enabled by the `offersSongInfo`
 focused value) or the toolbar button, opened by Show Info, and never closed
-automatically; artwork via
+automatically; the square picture is `InspectorArtworkView`, shared with
+Book Info (the picture in `Audiobook.artworkFileURL`, read by
+`EmbeddedArtwork`) and Episode Info (the show's `artworkURL`); artwork via
 `LibraryModel.artworkData(for:)`, one whole-library `LibraryArtworkReader`
 opened on first use), `HelpView` (the Help › Q2 Sync Help window,
 `HelpCommand`; draws `UserGuide` from the copy of the guide in the app's
@@ -626,13 +629,22 @@ Albums is `PhotoBrowserView` (see Views). The Photo Info preview comes from
 `PhotoKitSource.thumbnail(for:side:)`, an async request that never downloads
 from iCloud.
 
+**Audiobook covers** (#82): `BooksList.audiobook` asks `EmbeddedArtwork.exists`
+of a copyable book's first two parts and keeps the first with a picture as
+`Audiobook.artworkFileURL` (a book's parts share their art; Books.plist's
+`cover-image-path` is only set for ebooks).
+
 **Podcasts** (#20) are read, never written, from the Podcasts app's group
 container (`~/Library/Group Containers/243LU875E5.groups.com.apple.podcasts`),
 allowed once with a read-only bookmark (`App/PodcastsAccess.swift`).
 `ApplePodcastsSource` lists the downloaded files in `Library/Cache`
 (`<ZUUID>.<ext>`) and describes each from `Documents/MTLibrary.sqlite`,
 opened `mode=ro` (it's safe while Podcasts runs): `ZMTEPISODE` joined to
-`ZMTPODCAST`. Only `ZPLAYSTATE` tracks played state reliably (0 played, 1 in
+`ZMTPODCAST`. A show's artwork comes from the app's image cache,
+`Library/Cache/Assets/Artwork/[Show-]<md5 of ZIMAGEURL>-<W>x<H>-bb.heic`
+(`PodcastArtworkCache`: the largest sharp copy per show, no links, nothing
+outside the folder; seen at 600x600 for every show), as
+`PodcastShow.artworkURL`; nothing is downloaded. Only `ZPLAYSTATE` tracks played state reliably (0 played, 1 in
 progress, 2 unplayed). A file with no row is left out; video and protected
 (`ZDRMKEYURI`) episodes are listed but can't sync. `SyncCoordinator.prepare`
 reads it fresh at each sync and calls `PodcastPlanner.plan`; on a read error
@@ -696,7 +708,8 @@ Plus: normal sync operations only inside `Music/`, `.q2sync/` and
 needs `.deleteConfirmedByUser`. The narrow exceptions are
 `checkAppleDoubleCompanion`, which allows deleting the `._` companion of a song
 Q2 Sync manages, and `Audiobooks/<book>/<audio file>`,
-`Podcasts/<show>/<audio file>` and `Photos/[<album>/]<image>` on Q2 Pod
+`Podcasts/<show>/<audio file>` and `Photos/[<album>/]<image>` on Q2 Pod,
+plus exactly `cover.jpg` directly in a book or show folder (#81, #82)
 (see §4).
 
 Copy-back has its own guard (`RecoveryCopier.checkDestination`): only inside the
@@ -813,6 +826,7 @@ On the card:
 | Playlists | `_explaylist_data/<Name>.m3u` |
 | Manifest | `.q2sync/manifest.json`: managed songs (`entries`), playlist files (`playlistFiles`), playlist fingerprints for quick imports (`playlistDigests`), Q2 Sync's album covers (`albumCovers`) |
 | Album covers (optional) | `Music/<Album Artist>/<Album>/cover.jpg` |
+| Book and show covers (optional, Q2 Pod) | `Audiobooks/<Book>/cover.jpg`, `Podcasts/<Show>/cover.jpg` |
 | Firmware waiting to install | `update.tar` at the card root |
 | Temp files | `.q2sync/tmp/` (cleaned every sync) |
 

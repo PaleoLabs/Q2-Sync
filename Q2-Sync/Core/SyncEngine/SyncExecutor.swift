@@ -549,16 +549,18 @@ struct SyncExecutor: Sendable {
                 }
             }
 
-            // 6. Album covers. First remove Q2 Sync's covers from folders
-            //    with no managed song left (so the empty folder can go),
-            //    then write the planned covers into folders that still
-            //    hold a song.
+            // 6. Covers (albums, books, shows). First remove Q2 Sync's
+            //    covers from folders with no managed song, book or episode
+            //    left (so the empty folder can go), then write the planned
+            //    covers into folders that still hold one.
             let songFolders = Set(manifest.entries.values.map { Self.folderKey($0.path) })
+                .union((manifest.audiobooks ?? [:]).values.map { CardLayout.caseKey($0.folder) })
+                .union((manifest.podcasts ?? [:]).values.map { Self.folderKey($0.path) })
             let turnedOff = Set(plan.coverRemovals)
             for (path, _) in manifest.albumCovers ?? [:]
             where turnedOff.contains(path) || !songFolders.contains(Self.folderKey(path)) {
                 try Task.checkCancellation()
-                progress.currentItem = "Removing album cover"
+                progress.currentItem = "Removing cover"
                 publish()
                 defer { if turnedOff.contains(path) { try? finishOperation() } }
                 do {
@@ -579,11 +581,17 @@ struct SyncExecutor: Sendable {
                 // and the JPEG are freed as we go, not at the end of the
                 // whole loop (thousands of albums would otherwise pile
                 // up, as copying did before it got its own pools).
+                // A book's picture is read from its file first (async).
+                let inManagedFolder = songFolders.contains(Self.folderKey(cover.path))
+                var embedded: Data?
+                if inManagedFolder, case .embedded(let url) = cover.source {
+                    embedded = await EmbeddedArtwork.data(in: url)
+                }
                 try autoreleasepool {
-                if songFolders.contains(Self.folderKey(cover.path)), let artwork {
+                if inManagedFolder, let image = Self.coverPicture(cover.source, embedded: embedded, artwork: artwork) {
                     progress.currentItem = "Adding cover for “\(cover.albumName)”"
                     publish()
-                    if let image = artwork.artworkData(for: cover.trackID), let jpeg = CoverImage.makeJPEG(from: image) {
+                    if let jpeg = CoverImage.makeJPEG(from: image) {
                         do {
                             try fileSystem.writeAtomically(jpeg, to: cover.path)
                             fileSystem.removeAppleDoubleCompanion(of: cover.path)
@@ -598,6 +606,8 @@ struct SyncExecutor: Sendable {
                     } else {
                         log.write("NOTE  No usable artwork for \(cover.albumName)")
                     }
+                } else if inManagedFolder {
+                    log.write("NOTE  No artwork found for \(cover.albumName)")
                 }
                 progress.coversDone += 1
                 try finishOperation()
@@ -714,6 +724,18 @@ struct SyncExecutor: Sendable {
     /// The album folder of a card path, as a case-insensitive key.
     static func folderKey(_ path: CardPath) -> String {
         CardLayout.caseKey((path as NSString).deletingLastPathComponent)
+    }
+
+    /// A cover's picture: a song's artwork from Apple Music, a book's
+    /// picture already read from its file, or a show's cached image file.
+    /// Reading only.
+    static func coverPicture(_ source: CoverSource, embedded: Data?,
+                             artwork: (any AlbumArtworkProviding)?) -> Data? {
+        switch source {
+        case .track(let id): return artwork?.artworkData(for: id)
+        case .embedded: return embedded
+        case .imageFile(let url): return try? Data(contentsOf: url)
+        }
     }
 
     /// A new manifest entry for a copied or adopted track.

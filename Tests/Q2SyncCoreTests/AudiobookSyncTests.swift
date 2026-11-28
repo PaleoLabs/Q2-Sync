@@ -67,7 +67,7 @@ private func write(_ card: TestCard, _ path: String, bytes: Int) throws {
 @Suite("Audiobooks on the card: path guard")
 struct AudiobookGuardTests {
 
-    @Test("Q2 Pod: book folders and audio files directly inside them are allowed")
+    @Test("Q2 Pod: book folders, audio files directly inside them and a book's cover.jpg are allowed")
     func allowed() throws {
         let card = try TestCard(); defer { card.cleanUp() }
         let g = card.pathGuard
@@ -77,13 +77,20 @@ struct AudiobookGuardTests {
         _ = try g.check("Audiobooks/Contact/01 Part 1.M4B", for: .write)
         _ = try g.check("Audiobooks/The Martian/The Martian.m4b", for: .delete)
         _ = try g.check("Audiobooks/The Martian", for: .delete)
+        // Its cover (#82), and a show's (#81).
+        _ = try g.check("Audiobooks/The Martian/cover.jpg", for: .write)
+        _ = try g.check("Audiobooks/The Martian/cover.jpg", for: .delete)
+        _ = try g.check("Podcasts/Up First/cover.jpg", for: .write)
     }
 
     @Test("Anything else in Audiobooks is refused", arguments: [
         ("Audiobooks/Loose.m4b", PathGuard.Operation.write),
         ("Audiobooks/Book/Sub/Part.m4b", .write),
         ("Audiobooks/Book/Sub", .createDirectory),
-        ("Audiobooks/Book/cover.jpg", .write),
+        ("Audiobooks/cover.jpg", .write),
+        ("Audiobooks/Book/Sub/cover.jpg", .write),
+        ("Audiobooks/Book/folder.jpg", .write),
+        ("Audiobooks/Book/cover.png", .write),
         ("Audiobooks/Book/notes.txt", .write),
         ("Audiobooks/Book/.hidden.m4b", .write),
         ("Audiobooks/.Book/Part.m4b", .write),

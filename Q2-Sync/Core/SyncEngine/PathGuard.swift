@@ -196,7 +196,9 @@ struct PathGuard: Sendable {
         // book/show folder; write an audio file directly inside a book/show
         // folder; delete such a file or an (empty) book/show folder.
         // Photos: the same with `.jpg`/`.jpeg`/`.png` files, which may also
-        // sit loose in `Photos/` (All Photos shows them).
+        // sit loose in `Photos/` (All Photos shows them). A book or show
+        // folder may also get its cover: exactly `cover.jpg`, directly
+        // inside it (#81, #82).
         let isPhotoItem = profile.isPhotoItem(components)
         let isAudiobookItem = profile.isAudiobookItem(components) || profile.isPodcastItem(components)
             || isPhotoItem
@@ -204,13 +206,15 @@ struct PathGuard: Sendable {
             let ext = (components.last.map { ($0 as NSString).pathExtension } ?? "").lowercased()
             let fileTypes = isPhotoItem ? DeviceProfile.photoExtensions : CardScanner.audioExtensions
             let isRightType = fileTypes.contains(ext)
+            let isFolderCover = !isPhotoItem && components.count == 3
+                && components[2].lowercased() == AlbumCovers.fileName
             var isFolder: ObjCBool = false
             let exists = FileManager.default.fileExists(atPath: resolved, isDirectory: &isFolder)
             let allowed: Bool
             switch operation {
             case .createDirectory: allowed = components.count <= 2
             case .write:
-                allowed = isRightType && (components.count == 3 || (isPhotoItem && components.count == 2))
+                allowed = (isRightType || isFolderCover) && (components.count == 3 || (isPhotoItem && components.count == 2))
             case .delete:
                 // A file directly in the top folder was never Q2 Sync's,
                 // except a loose photo: at that depth only a (book/show/

@@ -32,17 +32,33 @@
 
 import Foundation
 
+/// Where a cover's picture comes from.
+enum CoverSource: Sendable, Hashable {
+    /// A song's artwork in Apple Music (album covers).
+    case track(PersistentID)
+    /// The picture inside an audio file (an audiobook's part).
+    case embedded(URL)
+    /// An image file (a show's artwork in the Podcasts app's cache).
+    case imageFile(URL)
+}
+
 /// A cover to write on the card.
 struct CoverWrite: Sendable, Hashable, Identifiable {
     /// e.g. `Music/Adele/25/cover.jpg`.
     let path: CardPath
-    /// The track whose artwork is used.
-    let trackID: PersistentID
+    /// Where the picture comes from.
+    let source: CoverSource
     /// Identifies the artwork source, to notice changes later.
     let sourceKey: String
-    /// For the preview, e.g. "Adele — 25".
+    /// For the preview, e.g. "Adele — 25", a book's or a show's title.
     let albumName: String
     var id: CardPath { path }
+
+    /// The song whose artwork is used, for album covers.
+    var trackID: PersistentID? {
+        if case .track(let id) = source { return id }
+        return nil
+    }
 }
 
 /// Reads an album's artwork from the library: raw image bytes (JPEG, PNG…).
@@ -83,37 +99,145 @@ enum AlbumCovers {
             folders[CardLayout.caseKey(folder), default: (folder, [])].tracks.append(track)
         }
 
-        let ours = Dictionary((manifest.albumCovers ?? [:]).map { (CardLayout.caseKey($0.key), $0.value) },
-                              uniquingKeysWith: { first, _ in first })
+        let ours = ourCovers(in: manifest)
         var writes: [CoverWrite] = []
         for (_, group) in folders {
-            let coverPath = "\(group.folder)/\(fileName)"
-            let coverKey = CardLayout.caseKey(coverPath)
-            let existing = ours[coverKey]
-
-            // Someone else's artwork in this folder? Leave the folder alone.
-            if existing == nil {
-                let hasOwnArt = artworkNames.contains { cardFiles[CardLayout.caseKey("\(group.folder)/\($0)")] != nil }
-                if hasOwnArt { continue }
-            }
-
             // The first song (by disc and track) that has artwork.
             let ordered = group.tracks.sorted {
                 ($0.discNumber, $0.trackNumber, $0.title) < ($1.discNumber, $1.trackNumber, $1.title)
             }
             guard let source = ordered.first(where: { $0.hasArtwork == true }) else { continue }
-            let key = sourceKey(for: source)
-
-            if let existing, existing.sourceKey == key, cardFiles[coverKey] != nil { continue }
-            writes.append(CoverWrite(path: coverPath, trackID: source.id, sourceKey: key,
-                                     albumName: "\(source.effectiveAlbumArtist) — \(source.displayAlbum)"))
+            if let write = write(in: group.folder, source: .track(source.id), sourceKey: sourceKey(for: source),
+                                 name: "\(source.effectiveAlbumArtist) — \(source.displayAlbum)",
+                                 ours: ours, cardFiles: cardFiles) {
+                writes.append(write)
+            }
         }
         return writes.sorted { SortKey.compare($0.path, $1.path) }
+    }
+
+    /// Q2 Sync's covers from the manifest, keyed by `caseKey`.
+    static func ourCovers(in manifest: SyncManifest) -> [String: SyncManifest.CoverEntry] {
+        Dictionary((manifest.albumCovers ?? [:]).map { (CardLayout.caseKey($0.key), $0.value) },
+                   uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The cover to write in one folder, or `nil` if the folder has your
+    /// own artwork or Q2 Sync's cover there is up to date.
+    ///
+    /// - Parameters:
+    ///   - folder: The folder on the card.
+    ///   - source, sourceKey, name: The picture, its change key, and the
+    ///     name the preview shows.
+    ///   - ours: `ourCovers(in:)`.
+    ///   - cardFiles: Files on the card around `folder`, keyed by `caseKey`.
+    static func write(in folder: CardPath, source: CoverSource, sourceKey: String, name: String,
+                      ours: [String: SyncManifest.CoverEntry], cardFiles: [String: CardFile]) -> CoverWrite? {
+        let coverPath = "\(folder)/\(fileName)"
+        let coverKey = CardLayout.caseKey(coverPath)
+        let existing = ours[coverKey]
+
+        // Someone else's artwork in this folder? Leave the folder alone.
+        if existing == nil {
+            let hasOwnArt = artworkNames.contains { cardFiles[CardLayout.caseKey("\(folder)/\($0)")] != nil }
+            if hasOwnArt { return nil }
+        }
+        if let existing, existing.sourceKey == sourceKey, cardFiles[coverKey] != nil { return nil }
+        return CoverWrite(path: coverPath, source: source, sourceKey: sourceKey, albumName: name)
     }
 
     /// The track and its modification date: changes when the album's first
     /// song changes or is edited in Music (which is when artwork changes).
     static func sourceKey(for track: Track) -> String {
         "\(track.id)@\(Int(track.modifiedDate?.timeIntervalSince1970 ?? 0))"
+    }
+}
+
+/// Covers for audiobook and podcast folders (#81, #82): a `cover.jpg` in
+/// each book's folder and each show's folder, by the same rules as album
+/// covers. Q2 Pod shows these folders with its folder browser, which uses
+/// a folder's `cover.jpg`; Now Playing uses a file's own picture first,
+/// then the folder's (Q2 Pod docs/internals.md).
+///
+/// SOURCES (read-only)
+/// • A book: the picture inside its first part that has one
+///   (`Audiobook.artworkFileURL`). Apple Books keeps no other cover for
+///   audiobooks that Q2 Sync can read, so a book without one gets none.
+/// • A show: its artwork in the Podcasts app's image cache
+///   (`PodcastShow.artworkURL`). Nothing is downloaded; a show whose
+///   artwork isn't cached gets none until it is.
+enum FolderCovers {
+
+    /// The covers to write for books and shows that will be on the card
+    /// after the sync.
+    ///
+    /// - Parameters:
+    ///   - books: All of Apple Books' audiobooks, or `nil` if not read.
+    ///   - audiobooks: This sync's audiobook plan.
+    ///   - shows: The Podcasts app's shows, or `nil` if not read.
+    ///   - podcasts: This sync's podcast plan.
+    ///   - manifest: The card's manifest.
+    ///   - cardFiles: Files in the Audiobooks and Podcasts folders, keyed
+    ///     by `caseKey`.
+    static func plan(books: [Audiobook]?, audiobooks: AudiobookPlan,
+                     shows: [PodcastShow]?, podcasts: PodcastPlan,
+                     manifest: SyncManifest, cardFiles: [String: CardFile]) -> [CoverWrite] {
+        let ours = AlbumCovers.ourCovers(in: manifest)
+        var writes: [CoverWrite] = []
+
+        if let books {
+            let byID = Dictionary(books.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for (id, folder) in bookFolders(audiobooks: audiobooks, manifest: manifest) {
+                guard let book = byID[id], let art = book.artworkFileURL else { continue }
+                let size = book.parts.first { $0.fileURL == art }?.fileSize ?? 0
+                if let write = AlbumCovers.write(in: folder, source: .embedded(art),
+                                                 sourceKey: "book:\(id)@\(art.lastPathComponent)#\(size)",
+                                                 name: book.title, ours: ours, cardFiles: cardFiles) {
+                    writes.append(write)
+                }
+            }
+        }
+
+        if let shows {
+            let byID = Dictionary(shows.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            for (folder, id) in showFolders(podcasts: podcasts, manifest: manifest) {
+                guard let show = byID[id], let art = show.artworkURL else { continue }
+                if let write = AlbumCovers.write(in: folder, source: .imageFile(art),
+                                                 sourceKey: "show:\(id)@\(art.lastPathComponent)",
+                                                 name: show.title, ours: ours, cardFiles: cardFiles) {
+                    writes.append(write)
+                }
+            }
+        }
+        return writes.sorted { SortKey.compare($0.path, $1.path) }
+    }
+
+    /// Each book's folder after the sync, by book ID. Books being removed
+    /// are left out.
+    static func bookFolders(audiobooks: AudiobookPlan, manifest: SyncManifest) -> [String: CardPath] {
+        var folders = (manifest.audiobooks ?? [:]).mapValues(\.folder)
+        for (id, record) in audiobooks.adoptions { folders[id] = record.folder }
+        for copy in audiobooks.copies { folders[copy.bookID] = copy.folder }
+        for id in audiobooks.forgotten { folders[id] = nil }
+        for removal in audiobooks.bookRemovals { folders[removal.bookID] = nil }
+        return folders
+    }
+
+    /// Each show folder after the sync, with its show's ID. Episodes being
+    /// removed are left out; a folder holding two shows' episodes (it
+    /// shouldn't) takes the first by path.
+    static func showFolders(podcasts: PodcastPlan, manifest: SyncManifest) -> [CardPath: String] {
+        var paths: [String: (path: CardPath, showID: String)] = [:]
+        for (id, record) in manifest.podcasts ?? [:] { paths[id] = (record.path, record.showID) }
+        for id in podcasts.forgotten { paths[id] = nil }
+        for removal in podcasts.removals { paths[removal.episodeID] = nil }
+        for copy in podcasts.copies { paths[copy.episodeID] = (copy.destination, copy.showID) }
+        var folders: [CardPath: String] = [:]
+        for (path, showID) in paths.values.sorted(by: { SortKey.compare($0.path, $1.path) }) {
+            guard let slash = path.lastIndex(of: "/") else { continue }
+            let folder = String(path[..<slash])
+            if folders[folder] == nil { folders[folder] = showID }
+        }
+        return folders
     }
 }

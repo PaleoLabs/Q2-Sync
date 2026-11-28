@@ -144,10 +144,13 @@ login (in Settings, and suggested when you turn on auto-sync).
 A **Connect Your Q2** page walks you through USB Storage mode, and music you
 already copied to the card by hand is recognized instead of copied twice.
 
-### 🖼️ Album covers
+### 🖼️ Covers
 A `cover.jpg` in each album folder (on by default), made from Apple Music's
-artwork, so the Q2 shows covers even for songs without embedded art. Turn it
-off and they're removed again. Your own cover files are never touched.
+artwork, so the Q2 shows covers even for songs without embedded art. On Q2
+Pod, audiobook and podcast folders get one too: from the picture in the
+audiobook's file, and from the show's artwork the Podcasts app already has
+on your Mac. Turn it off and they're removed again. Your own cover files are
+never touched.
 
 ### 🛠️ Firmware, handled
 Install, update or switch between **[Q2 Pod](https://github.com/DiamondBond/q2-pod)**
@@ -291,6 +294,7 @@ New to the app? Read the [User Guide](docs/USER_GUIDE.md), also in the app under
 | Audiobooks (`Audiobooks/`) | ✅ Library › Audiobooks, with chapters and your place | ❌ needs Q2 Pod |
 | Playlists (`_explaylist_data/*.m3u`) | ✅ confirmed on Q2 Pod 1.8.9 | ✅ same folder, to verify on device |
 | Album covers (`cover.jpg`, optional) | ✅ Cover Flow and Library (refresh Cover Flow after changes) | ✅ Now Playing and Album Wall (to verify on device) |
+| Audiobook and podcast covers (`cover.jpg` in each book and show folder) | ✅ (to verify on device) | ❌ needs Q2 Pod |
 | "Update the library on your Q2" steps | Library → Update Library → Scan music now | Local Songs → Update Library → Scan music now |
 | Install / switch firmware | ✅ latest GitHub release (checksum-verified) | ✅ latest from Shanling's download page |
 | Firmware update notices | ✅ from GitHub releases | Checked when you ask |

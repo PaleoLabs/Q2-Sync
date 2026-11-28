@@ -14,7 +14,11 @@
 //      episode the app knows, downloaded or not. From `ZMTEPISODE`: ZUUID,
 //      ZTITLE, ZPUBDATE (seconds since 2001-01-01), ZPLAYSTATE (0 played,
 //      1 in progress, 2 unplayed), ZDRMKEYURI (protected episodes), and
-//      ZPODCAST → `ZMTPODCAST.Z_PK` (ZUUID, ZTITLE, ZAUTHOR).
+//      ZPODCAST → `ZMTPODCAST.Z_PK` (ZUUID, ZTITLE, ZAUTHOR, ZIMAGEURL).
+//    • Library/Cache/Assets/Artwork/[Show-]<md5>-<W>x<H>-bb[-blurred].heic:
+//      the app's image cache. `<md5>` is the MD5 of the show's ZIMAGEURL,
+//      so a show's artwork is found without downloading it (#81). Seen on
+//      macOS 27.2: every downloaded show had a 600x600 copy.
 //  Seen on macOS 27.2 with 8 shows and 6 downloads. `ZPLAYCOUNT` and
 //  `ZHASBEENPLAYED` didn't change when episodes were played, so they're
 //  not used.
@@ -33,6 +37,7 @@
 //  never the real Podcasts app.
 //
 
+import CryptoKit
 import Foundation
 import SQLite3
 
@@ -109,7 +114,9 @@ struct ApplePodcastsSource: PodcastSource {
         guard !files.isEmpty else { return [] }
         let rows = try PodcastDatabase.rows(at: folder.appending(path: Self.databasePath),
                                             episodeIDs: Set(files.map(\.id)))
-        return PodcastLibrary.shows(files: files, rows: rows)
+        let artwork = PodcastArtworkCache.index(
+            in: folder.appending(path: PodcastArtworkCache.path, directoryHint: .isDirectory), folder: folder)
+        return PodcastLibrary.shows(files: files, rows: rows, artwork: artwork)
     }
 
     func health() -> LibraryHealth {
@@ -161,6 +168,58 @@ enum PodcastDownloads {
     }
 }
 
+// MARK: - Artwork cache
+
+/// The Podcasts app's image cache, read-only: finds a show's artwork by
+/// its image URL (#81). Not a supported interface, so anything unexpected
+/// just means no cover.
+enum PodcastArtworkCache {
+
+    /// The cache, inside the Podcasts folder.
+    static let path = "Library/Cache/Assets/Artwork"
+
+    /// The cache's key for an image URL: its MD5, in lowercase hex.
+    static func key(forImageURL url: String) -> String {
+        Insecure.MD5.hash(data: Data(url.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// For each key, the largest sharp (not blurred) image's file name.
+    /// Names look like `Show-<key>-600x600-bb.heic` or `<key>-1080x1080-bb.heic`.
+    static func bestFiles(among names: [String]) -> [String: String] {
+        let pattern = /^(?:Show-)?([0-9a-f]{32})-([0-9]+)x([0-9]+)-bb\.(?:heic|jpg|jpeg|png)$/
+            .ignoresCase()
+        var best: [String: (name: String, pixels: Int)] = [:]
+        for name in names {
+            guard let match = name.wholeMatch(of: pattern),
+                  let width = Int(match.2), let height = Int(match.3) else { continue }
+            let key = String(match.1).lowercased()
+            let pixels = width * height
+            if let current = best[key], current.pixels > pixels
+                || (current.pixels == pixels && current.name < name) { continue }
+            best[key] = (name, pixels)
+        }
+        return best.mapValues(\.name)
+    }
+
+    /// The cache's best file per key. Links, folders and anything whose
+    /// real path is outside `folder` are left out. A missing or unreadable
+    /// cache gives no artwork.
+    static func index(in cache: URL, folder: URL) -> [String: URL] {
+        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey]
+        guard let items = try? FileManager.default.contentsOfDirectory(
+            at: cache, includingPropertiesForKeys: keys, options: [.skipsHiddenFiles]) else { return [:] }
+        let folderPath = PathGuard.realPath(folder.path) ?? folder.standardizedFileURL.path
+        var byName: [String: URL] = [:]
+        for url in items {
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            guard values?.isSymbolicLink != true, values?.isRegularFile == true,
+                  let real = PathGuard.realPath(url.path), PathGuard.isInside(real, folder: folderPath) else { continue }
+            byName[url.lastPathComponent] = url
+        }
+        return bestFiles(among: Array(byName.keys)).compactMapValues { byName[$0] }
+    }
+}
+
 // MARK: - Database
 
 /// What the database says about one episode.
@@ -174,6 +233,8 @@ struct PodcastEpisodeRow: Hashable, Sendable {
     var showID: String?
     var showTitle: String?
     var showAuthor: String?
+    /// `ZMTPODCAST.ZIMAGEURL`: the show artwork's web address.
+    var showImageURL: String?
 }
 
 /// Reads `MTLibrary.sqlite`, read-only.
@@ -183,7 +244,7 @@ enum PodcastDatabase {
     /// `ZPODCAST` are required; any other that's missing reads as `NULL`,
     /// so a later Podcasts version that drops one still works.
     private static let episodeColumns = ["ZTITLE", "ZPUBDATE", "ZPLAYSTATE", "ZDRMKEYURI"]
-    private static let showColumns = ["ZUUID", "ZTITLE", "ZAUTHOR"]
+    private static let showColumns = ["ZUUID", "ZTITLE", "ZAUTHOR", "ZIMAGEURL"]
 
     /// The rows for these episode UUIDs (others are never read).
     ///
@@ -241,7 +302,8 @@ enum PodcastDatabase {
             rows.append(PodcastEpisodeRow(
                 episodeID: id, title: text(statement, 1), published: double(statement, 2),
                 playState: double(statement, 3).map { Int($0) }, drmKeyURI: text(statement, 4),
-                showID: text(statement, 5), showTitle: text(statement, 6), showAuthor: text(statement, 7)))
+                showID: text(statement, 5), showTitle: text(statement, 6), showAuthor: text(statement, 7),
+                showImageURL: text(statement, 8)))
         }
         return rows
     }
@@ -281,18 +343,23 @@ enum PodcastLibrary {
 
     /// The shows with downloaded episodes: titles sorted like Finder,
     /// episodes newest first. A download with no row is left out.
-    static func shows(files: [PodcastDownload], rows: [PodcastEpisodeRow]) -> [PodcastShow] {
+    ///
+    /// - Parameter artwork: The image cache's files by key (see
+    ///   `PodcastArtworkCache.index`); a show whose image URL has one gets
+    ///   its `artworkURL`.
+    static func shows(files: [PodcastDownload], rows: [PodcastEpisodeRow],
+                      artwork: [String: URL] = [:]) -> [PodcastShow] {
         var rowByID: [String: PodcastEpisodeRow] = [:]
         for row in rows { rowByID[row.episodeID] = row }
 
         var episodesByShow: [String: [PodcastEpisode]] = [:]
-        var showInfo: [String: (title: String, author: String?)] = [:]
+        var showInfo: [String: (title: String, author: String?, image: String?)] = [:]
         for file in files {
             guard let row = rowByID[file.id] else { continue }
             let showTitle = cleaned(row.showTitle) ?? "Podcast"
             // Episodes without a show row are grouped under their title.
             let showID = cleaned(row.showID) ?? "untitled:\(showTitle)"
-            showInfo[showID] = showInfo[showID] ?? (showTitle, cleaned(row.showAuthor))
+            showInfo[showID] = showInfo[showID] ?? (showTitle, cleaned(row.showAuthor), cleaned(row.showImageURL))
             episodesByShow[showID, default: []].append(PodcastEpisode(
                 id: file.id, showID: showID, showTitle: showTitle,
                 title: cleaned(row.title) ?? "Episode",
@@ -303,7 +370,8 @@ enum PodcastLibrary {
         }
         return episodesByShow.map { id, episodes in
             PodcastShow(id: id, title: showInfo[id]?.title ?? "Podcast", author: showInfo[id]?.author,
-                        episodes: episodes.sorted(by: newestFirst))
+                        episodes: episodes.sorted(by: newestFirst),
+                        artworkURL: showInfo[id]?.image.flatMap { artwork[PodcastArtworkCache.key(forImageURL: $0)] })
         }
         .sorted {
             let order = $0.title.localizedStandardCompare($1.title)

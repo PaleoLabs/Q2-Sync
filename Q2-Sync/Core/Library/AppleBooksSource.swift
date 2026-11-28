@@ -95,10 +95,15 @@ struct AppleBooksSource: AudiobookSource {
     /// audio). Replaceable for tests.
     let isProtected: @Sendable (URL) async -> Bool?
 
+    /// Answers "does this file have a picture in it?". Replaceable for tests.
+    let hasArtwork: @Sendable (URL) async -> Bool
+
     init(folder: URL = AppleBooksSource.defaultFolder,
-         isProtected: @escaping @Sendable (URL) async -> Bool? = AudiobookProtection.isProtected) {
+         isProtected: @escaping @Sendable (URL) async -> Bool? = AudiobookProtection.isProtected,
+         hasArtwork: @escaping @Sendable (URL) async -> Bool = EmbeddedArtwork.exists) {
         self.folder = folder
         self.isProtected = isProtected
+        self.hasArtwork = hasArtwork
     }
 
     func loadAudiobooks() async throws -> [Audiobook] {
@@ -113,12 +118,14 @@ struct AppleBooksSource: AudiobookSource {
         }
         let entries = try BooksList.audiobookEntries(from: data, folder: folder)
         let isProtected = self.isProtected
+        let hasArtwork = self.hasArtwork
         let folderPath = PathGuard.realPath(folder.path) ?? folder.standardizedFileURL.path
 
         let books = await withTaskGroup(of: Audiobook.self) { group in
             for entry in entries {
                 group.addTask {
-                    await BooksList.audiobook(from: entry, folderPath: folderPath, isProtected: isProtected)
+                    await BooksList.audiobook(from: entry, folderPath: folderPath, isProtected: isProtected,
+                                              hasArtwork: hasArtwork)
                 }
             }
             var books: [Audiobook] = []
@@ -142,6 +149,26 @@ enum AudiobookProtection {
     /// as audio.
     @Sendable static func isProtected(_ url: URL) async -> Bool? {
         try? await AVURLAsset(url: url).load(.hasProtectedContent)
+    }
+}
+
+/// The picture embedded in an audio file (an M4B's `covr`, an MP3's ID3
+/// `APIC`), read with AVFoundation. Reading only.
+enum EmbeddedArtwork {
+
+    /// The picture's bytes (JPEG or PNG), or `nil` if there's none or the
+    /// file can't be read.
+    @Sendable static func data(in url: URL) async -> Data? {
+        guard let items = try? await AVURLAsset(url: url).load(.commonMetadata) else { return nil }
+        for item in AVMetadataItem.metadataItems(from: items, filteredByIdentifier: .commonIdentifierArtwork) {
+            if let data = try? await item.load(.dataValue), !data.isEmpty { return data }
+        }
+        return nil
+    }
+
+    /// `true` if the file has a picture in it.
+    @Sendable static func exists(in url: URL) async -> Bool {
+        await data(in: url) != nil
     }
 }
 
@@ -228,7 +255,8 @@ enum BooksList {
     /// only be checked on files that are there. Then missing files: none
     /// there means not downloaded; some means a file is missing.
     static func audiobook(from entry: Entry, folderPath: String,
-                          isProtected: @Sendable (URL) async -> Bool?) async -> Audiobook {
+                          isProtected: @Sendable (URL) async -> Bool?,
+                          hasArtwork: @Sendable (URL) async -> Bool = { _ in false }) async -> Audiobook {
         let fileManager = FileManager.default
         var parts: [AudiobookPart] = []
         var missing = 0
@@ -268,8 +296,19 @@ enum BooksList {
         // A book's own length, or the sum of its parts if it has none.
         let duration = entry.durationSeconds > 0
             ? entry.durationSeconds : parts.reduce(0) { $0 + $1.durationSeconds }
-        return Audiobook(id: entry.id, title: entry.title, author: entry.author,
-                         durationSeconds: duration, parts: parts, availability: availability)
+        var book = Audiobook(id: entry.id, title: entry.title, author: entry.author,
+                             durationSeconds: duration, parts: parts, availability: availability)
+        // The cover: the first part with a picture in it (#82). Only for
+        // books that can be copied; the others' files may not be there.
+        // A book's parts share their art, so only the first two are
+        // opened: a book in 80 MP3s with none isn't opened 80 times.
+        if availability == .available {
+            for part in parts.prefix(2) where await hasArtwork(part.fileURL) {
+                book.artworkFileURL = part.fileURL
+                break
+            }
+        }
+        return book
     }
 
     /// Books by title (Finder's order), then id so equal titles stay put.

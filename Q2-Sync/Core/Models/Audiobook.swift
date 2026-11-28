@@ -67,6 +67,10 @@ struct Audiobook: Codable, Hashable, Identifiable, Sendable {
     /// Whether the book can be copied, and if not, why not.
     let availability: TrackAvailability
 
+    /// The first part with a picture embedded in it, if any. Used for the
+    /// book folder's `cover.jpg` and Book Info.
+    var artworkFileURL: URL? = nil
+
     /// Total size of all parts in bytes.
     var totalSize: UInt64 { parts.reduce(0) { $0 + $1.fileSize } }
 

@@ -299,14 +299,14 @@ struct DeviceGeneralView: View {
             }
 
             Section {
-                Toggle("Add album covers", isOn: Binding(
+                Toggle("Add covers", isOn: Binding(
                     get: { connected.device.effectiveAlbumCovers },
                     set: { devices.setAlbumCovers($0) }))
             } header: {
-                Text("Album Covers")
+                Text("Covers")
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Puts a cover.jpg in each album folder, made from the album's artwork in Apple Music, so the Q2 shows covers even for songs without embedded artwork. Turning it on adds covers at your next sync; turning it off removes the covers Q2 Sync added. Artwork is only read from your library, never changed, and your own cover.jpg or folder.jpg files are never touched.")
+                    Text("Puts a cover.jpg in each album folder, made from the album's artwork in Apple Music, so the Q2 shows covers even for songs without embedded artwork. Audiobook and podcast folders get one too, from the picture in the audiobook's file and the show's artwork in the Podcasts app. Turning it on adds covers at your next sync; turning it off removes the covers Q2 Sync added. Artwork is only read, never changed, and your own cover.jpg or folder.jpg files are never touched.")
                     if connected.device.firmware == .q2Pod {
                         Text("After changing this and syncing, refresh Cover Flow on the Q2: System settings → Display → Coverflow → Refresh Coverflow, then open Cover Flow. The rebuild needs at least 16 MB free on the card.")
                     } else {

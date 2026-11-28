@@ -121,6 +121,11 @@ struct PodcastShow: Codable, Hashable, Identifiable, Sendable {
     /// Downloaded episodes, newest first.
     let episodes: [PodcastEpisode]
 
+    /// The show's artwork in the Podcasts app's image cache, if it's there
+    /// (see `PodcastArtworkCache`). Used for the show folder's `cover.jpg`
+    /// and Episode Info.
+    var artworkURL: URL? = nil
+
     /// Total size of the downloaded episodes, in bytes.
     var totalSize: UInt64 { episodes.reduce(0) { $0 + $1.fileSize } }
 }
