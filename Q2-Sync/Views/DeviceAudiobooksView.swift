@@ -117,16 +117,18 @@ struct DeviceAudiobooksView: View {
                     if shown.isEmpty {
                         ContentUnavailableView.search(text: searchText)
                     } else {
-                        List(shown) { book in
-                            AudiobookRow(book: book, settings: settings) { ticked in
-                                // ⌘-click: every book shown takes this box's
-                                // new state, like the Music tab and Finder.
-                                let isForAll = NSApp.currentEvent?.modifierFlags.contains(.command) == true
-                                let ids = isForAll ? Set(shown.map(\.id)) : [book.id]
-                                devices.editSyncSettings { $0.audiobooks.setTicked(ticked, ids: ids, in: books) }
-                            }
+                        // AppKit, not a SwiftUI `List`: the same checklist
+                        // as the Q2 page's Music tab (see `ChecklistTableView`).
+                        ChecklistTableView(rows: shown.map(checklistRow),
+                                           ticked: Set(shown.filter(settings.isTicked).map(\.id)),
+                                           columns: [ChecklistColumn(id: "length", width: 70),
+                                                     ChecklistColumn(id: "size", width: 70)],
+                                           isEnabled: !settings.includesAll) { id, isOn, isForAll in
+                            // ⌘-click: every book shown takes this box's
+                            // new state, like the Music tab and Finder.
+                            let ids = isForAll ? Set(shown.map(\.id)) : [id]
+                            devices.editSyncSettings { $0.audiobooks.setTicked(isOn, ids: ids, in: books) }
                         }
-                        .listStyle(.inset(alternatesRowBackgrounds: true))
                     }
                 }
                 // Like Finder: audiobooks off dims everything below the box.
@@ -171,6 +173,30 @@ struct DeviceAudiobooksView: View {
         AudiobookSearch.filter(books, matching: searchText)
     }
 
+    /// A book as a checklist row: title and author, length, size, and why
+    /// it can't be synced if it can't.
+    private func checklistRow(_ book: Audiobook) -> ChecklistRow {
+        let length = book.durationSeconds >= 60
+            ? Duration.seconds(book.durationSeconds)
+                .formatted(.units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 2))
+            : ""
+        let size = Int64(book.totalSize).formatted(ByteCountFormatStyle(style: .file))
+        let availability = book.availability
+        var note: ChecklistRow.Note?
+        if availability != .available {
+            note = .init(icon: TableIcon(symbol: availability.symbolName, color: availability.nsTint,
+                                         help: availability.audiobookExplanation),
+                         text: availability.audiobookReason)
+        } else if book.hasLongPart {
+            note = .init(icon: TableIcon(symbol: "exclamationmark.triangle", color: .systemOrange,
+                                         help: "A file of this book is over 35 hours. Q2 Pod may say it's too long to play; if it does, split it into parts."),
+                         text: "May be too long")
+        }
+        return ChecklistRow(id: book.id, title: book.title, subtitle: book.author,
+                            columns: [length, size], note: note,
+                            isEnabled: availability == .available)
+    }
+
     private func footer(_ books: [Audiobook]) -> some View {
         let chosen = settings.books(from: books)
         let skipped = settings.isEnabled
@@ -203,54 +229,6 @@ struct DeviceAudiobooksView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(.bar)
-    }
-}
-
-/// One book: tick box, title and author, length, size, and why it can't
-/// be synced if it can't.
-private struct AudiobookRow: View {
-
-    let book: Audiobook
-    let settings: AudiobookSelection
-    let setTicked: @MainActor @Sendable (Bool) -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Toggle("", isOn: Binding(get: { settings.isTicked(book) }, set: setTicked))
-                .toggleStyle(.checkbox)
-                .labelsHidden()
-                .disabled(settings.includesAll || book.availability != .available)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(book.title).lineLimit(1)
-                if let author = book.author {
-                    Text(author).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            Spacer()
-            if book.availability != .available {
-                Label(book.availability.audiobookReason, systemImage: book.availability.symbolName)
-                    .foregroundStyle(book.availability.tint)
-                    .font(.callout)
-                    .help(book.availability.audiobookExplanation)
-            } else if book.hasLongPart {
-                Label("May be too long", systemImage: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-                    .font(.callout)
-                    .help("A file of this book is over 35 hours. Q2 Pod may say it's too long to play; if it does, split it into parts.")
-            }
-            if book.durationSeconds >= 60 {
-                Text(Duration.seconds(book.durationSeconds)
-                        .formatted(.units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 2)))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .frame(width: 70, alignment: .trailing)
-            }
-            Text(Int64(book.totalSize).formatted(ByteCountFormatStyle(style: .file)))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .frame(width: 70, alignment: .trailing)
-        }
-        .padding(.vertical, 2)
     }
 }
 

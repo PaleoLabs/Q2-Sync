@@ -480,6 +480,17 @@ extension TrackAvailability {
         case .unsupported:  return .secondary
         }
     }
+
+    /// `tint` for AppKit tables (`TableIcon`).
+    var nsTint: NSColor {
+        switch self {
+        case .available:    return .secondaryLabelColor
+        case .cloudOnly:    return .systemBlue
+        case .drmProtected: return .systemOrange
+        case .fileMissing:  return .systemRed
+        case .unsupported:  return .secondaryLabelColor
+        }
+    }
 }
 
 // MARK: - Shared wording and the "not read yet" placeholder

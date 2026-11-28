@@ -172,10 +172,19 @@ struct DeviceMusicView: View {
         } else {
             // AppKit, not a SwiftUI `List`: plain reused rows however long
             // the list (see `ChecklistTableView`).
-            ChecklistTableView(rows: rows, ticked: ticked) { rowIDs, isOn in
-                setTicked(rowIDs, isOn, in: section)
+            ChecklistTableView(rows: rows.map(checklistRow), ticked: ticked) { id, isOn, isForAll in
+                // ⌘-click: every listed row takes this box's new state, as
+                // in Finder's iPod sync, so items the filter hides are left
+                // alone.
+                setTicked(isForAll ? rows.map(\.id) : [id], isOn, in: section)
             }
         }
+    }
+
+    /// A group as a checklist row: its name, subtitle and song count.
+    private func checklistRow(_ group: TrackGroup) -> ChecklistRow {
+        ChecklistRow(id: group.id, title: group.title, subtitle: group.subtitle,
+                     columns: [group.trackIDs.count.formatted()])
     }
 
     /// The current section's rows, filtered by the filter text.

@@ -369,11 +369,16 @@ album; its **All Photos** shows every photo on the card.
 3. Tick **Sync photos onto** your Q2, then choose:
    - **All photos and albums:** every album of yours, plus the photos in no
      album, loose in `Photos` so they show in All Photos.
-   - **Selected albums:** only the albums you tick. **Favorites**, **Recently
-     Added**, **Media Types** (Selfies, Portrait, Live Photos, Panoramas,
-     Screenshots and more) and **Hidden** are listed with your own albums.
-     The **Search Albums** box finds albums; **⌘**-click a box to tick or
-     untick every album in that group.
+   - **Selected albums:** only the albums you tick. The list is in the same
+     order as the sidebar's Photos browser: **Favorites**, **Recently
+     Added** and **Hidden**, then **Media Types** (Selfies, Portrait, Live
+     Photos, Panoramas, Screenshots and more) and **My Albums** under
+     headings. An icon before each name shows its kind, an album in a Photos
+     folder shows the folder under its name, and the number on the right is
+     its photo count. The **Search Albums** box finds albums. **⌘**-click a
+     box under **Media Types** or **My Albums** to tick or untick every
+     album shown under that heading; on Favorites, Recently Added or Hidden
+     it changes every album shown.
 4. Options:
    - **Automatically include photos from** (Selected albums only): also copy
      the photos taken in the last week, month, 2, 3 or 6 months or year,

@@ -12,8 +12,9 @@
 //  HOW IT FITS
 //  Shown by `DeviceView`. Changes are edits until Apply (the Sync bar
 //  below every tab). Albums come from `PhotoLibraryModel`, access from
-//  `PhotosAccess`. The list's order: Favorites, Recently Added, Media
-//  Types, Hidden, then your own albums (folders flattened, the folder
+//  `PhotosAccess`. The list (`ChecklistTableView`) is in the sidebar's
+//  Photos browser order: Favorites, Recently Added, Hidden, then Media
+//  Types and My Albums under headings (folders flattened, the folder
 //  shown under the title). "All photos and albums" ticks your own albums
 //  only, plus photos in no album (loose in Photos/, so All Photos on the
 //  Q2 shows everything). PhotoKit can't read People or Recently Deleted.
@@ -214,10 +215,14 @@ struct DevicePhotosView: View {
             $0.title.localizedCaseInsensitiveContains(query)
                 || $0.folderPath.contains { $0.localizedCaseInsensitiveContains(query) }
         }
-        let special = shown.filter { [.favorites, .recentlyAdded].contains($0.kind) }
-        let mediaTypes = shown.filter { $0.kind == .mediaType }
-        let hidden = shown.filter { $0.kind == .hidden }
-        let user = shown.filter { $0.kind == .user }
+        // The sidebar's Photos browser order: Favorites, Recently Added and
+        // Hidden, then Media Types and My Albums under headings.
+        let ordered = PhotoBrowserCache.listOrder(shown)
+        let mediaTypes = ordered.filter { $0.kind == .mediaType }.map(\.id)
+        let user = ordered.filter { $0.kind == .user }.map(\.id)
+        var headings: [String: String] = [:]
+        if let first = mediaTypes.first { headings[first] = "Media Types" }
+        if let first = user.first { headings[first] = "My Albums" }
         return Group {
             if shown.isEmpty {
                 if query.isEmpty {
@@ -229,32 +234,43 @@ struct DevicePhotosView: View {
                     ContentUnavailableView.search(text: searchText)
                 }
             } else {
-                List {
-                    ForEach(special) { row($0, in: shown) }
-                    if !mediaTypes.isEmpty {
-                        DisclosureGroup("Media Types") {
-                            ForEach(mediaTypes) { row($0, in: mediaTypes) }
-                        }
+                // AppKit, not a SwiftUI `List`: the same checklist as the
+                // Q2 page's Music tab (see `ChecklistTableView`).
+                ChecklistTableView(rows: ordered.map(checklistRow),
+                                   ticked: Set(ordered.filter(settings.isTicked).map(\.id)),
+                                   headings: headings,
+                                   isEnabled: !settings.includesAll) { id, isOn, isForAll in
+                    // ⌘-click: every album shown under the same heading
+                    // takes the box's new state (all shown above them).
+                    let ids: Set<String>
+                    if !isForAll {
+                        ids = [id]
+                    } else if mediaTypes.contains(id) {
+                        ids = Set(mediaTypes)
+                    } else if user.contains(id) {
+                        ids = Set(user)
+                    } else {
+                        ids = Set(ordered.map(\.id))
                     }
-                    ForEach(hidden) { row($0, in: shown) }
-                    if !user.isEmpty {
-                        Section("My Albums") {
-                            ForEach(user) { row($0, in: user) }
-                        }
-                    }
+                    devices.editSyncSettings { $0.photos.setTicked(isOn, ids: ids) }
                 }
-                .listStyle(.inset(alternatesRowBackgrounds: true))
             }
         }
     }
 
-    private func row(_ album: PhotoAlbum, in group: [PhotoAlbum]) -> some View {
-        PhotoAlbumRow(album: album, settings: settings) { ticked in
-            // ⌘-click: every album in this group takes the box's new state.
-            let isForAll = NSApp.currentEvent?.modifierFlags.contains(.command) == true
-            let ids = isForAll ? Set(group.map(\.id)) : [album.id]
-            devices.editSyncSettings { $0.photos.setTicked(ticked, ids: ids) }
-        }
+    /// An album as a checklist row: its kind's icon, title, the Photos
+    /// folder it's in, a warning past the Q2's 500 a grid, and its count.
+    private func checklistRow(_ album: PhotoAlbum) -> ChecklistRow {
+        let count = album.assetIDs.count
+        let note = count > PhotoPlanner.maximumPerGrid
+            ? ChecklistRow.Note(icon: TableIcon(symbol: "exclamationmark.triangle", color: .systemOrange,
+                                                help: "The Q2 shows only the first \(PhotoPlanner.maximumPerGrid) photos of an album. All are copied."))
+            : nil
+        return ChecklistRow(id: album.id, title: album.title,
+                            subtitle: album.folderPath.isEmpty ? nil : album.folderPath.joined(separator: " › "),
+                            symbol: album.kind.symbolName, symbolHelp: album.kind.kindName,
+                            columns: [count.formatted()], note: note,
+                            toolTip: album.kind == .hidden ? "Hidden photos are copied only when you tick this album." : nil)
     }
 
     private func footer(_ library: PhotoLibraryContents) -> some View {
@@ -275,41 +291,5 @@ struct DevicePhotosView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(.bar)
-    }
-}
-
-/// An album: tick box, title (and the Photos folder it's in), photo count.
-private struct PhotoAlbumRow: View {
-
-    let album: PhotoAlbum
-    let settings: PhotoSelection
-    let setTicked: @MainActor @Sendable (Bool) -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Toggle("", isOn: Binding(get: { settings.isTicked(album) }, set: setTicked))
-                .toggleStyle(.checkbox)
-                .labelsHidden()
-                .disabled(settings.includesAll)
-            Image(systemName: album.kind.symbolName).foregroundStyle(.secondary).frame(width: 18)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(album.title).lineLimit(1)
-                if !album.folderPath.isEmpty {
-                    Text(album.folderPath.joined(separator: " › "))
-                        .font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            Spacer()
-            if album.assetIDs.count > PhotoPlanner.maximumPerGrid {
-                Image(systemName: "exclamationmark.triangle")
-                    .foregroundStyle(.orange)
-                    .help("The Q2 shows only the first \(PhotoPlanner.maximumPerGrid) photos of an album. All are copied.")
-            }
-            Text(pluralized(album.assetIDs.count, "photo"))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-        }
-        .padding(.vertical, 1)
-        .help(album.kind == .hidden ? "Hidden photos are copied only when you tick this album." : "")
     }
 }

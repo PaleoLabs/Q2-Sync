@@ -90,7 +90,9 @@ firmware.
 
 ### 🖼️ Photos from your Photos library
 On Q2 Pod, sync **all photos and albums or just the albums you tick**, like
-Finder does for an iPod, with **Only favorites**, recent photos, and an
+Finder does for an iPod (the albums listed in the same order as the Photos
+browser, under **Media Types** and **My Albums** headings), with **Only
+favorites**, recent photos, and an
 optional **full-resolution** copy. Each album becomes a folder in `Photos`,
 copied as JPEGs sized for the Q2's screen without location data. Q2 Sync
 only reads your library. Browse it in the sidebar's **Photos › Albums**
