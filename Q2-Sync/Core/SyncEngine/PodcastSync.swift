@@ -88,8 +88,9 @@ struct PodcastRemoval: Sendable, Hashable, Identifiable {
         case notDownloaded
         /// Its show isn't chosen any more.
         case showNotChosen
-        /// It's been played and "Unplayed only" is on.
-        case played
+        /// Its show is still chosen, but the rule no longer covers it
+        /// (played, or no longer among the most recent).
+        case notCovered
         /// "Sync podcasts" is off.
         case podcastsOff
     }
@@ -157,9 +158,7 @@ enum PodcastPlanner {
             }
         }
         let wantedIDs = Set(wanted.map(\.id))
-        plan.skipped = selection.isEnabled ? all.filter {
-            !$0.canSync && (selection.includesAll || selection.showIDs.contains($0.showID))
-        } : []
+        plan.skipped = selection.skipped(from: shows)
         let keepIDs = wantedIDs.union(plan.skipped.map(\.id))
 
         // Paths spoken for by Q2 Sync's own episodes, and which show owns
@@ -214,10 +213,10 @@ enum PodcastPlanner {
                 reason = .podcastsOff
             } else if !downloadedIDs.contains(id) {
                 reason = .notDownloaded
-            } else if let episode = byID[id], !(selection.includesAll || selection.showIDs.contains(episode.showID)) {
+            } else if let episode = byID[id], !selection.ruleApplies(toShow: episode.showID) {
                 reason = .showNotChosen
             } else {
-                reason = .played
+                reason = .notCovered
             }
             plan.removals.append(PodcastRemoval(episodeID: id, showTitle: record.showTitle, title: record.title,
                                                 path: record.path, cardSize: onCard.size, reason: reason))

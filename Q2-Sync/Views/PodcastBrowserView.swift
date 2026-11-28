@@ -225,7 +225,7 @@ struct PodcastBrowserView: View {
                         TableCells.icons(tableView, id: "q2", [TableIcon.episode(episode, placement: placement)],
                                          placeholder: placement == .notChosen,
                                          placeholderHelp: episode.playState == .played
-                                             ? "Not chosen for your Q2, or played while Unplayed only is on. Choose it on the Q2's Podcasts tab."
+                                             ? "Not chosen for your Q2: the Automatically copy rule doesn't cover it and it isn't ticked. Tick it on the Q2's Podcasts tab."
                                              : "Not chosen for your Q2. Choose it on the Q2's Podcasts tab.")
                     }),
     ]
@@ -310,7 +310,7 @@ final class PodcastBrowserCache {
         let groupMarks: [String: GroupMarks]
 
         init(shows: [PodcastShow], record: CardContentsRecord?, selection: PodcastSelection?) {
-            let marks = PodcastMarks(record: record, selection: selection)
+            let marks = PodcastMarks(record: record, selection: selection, shows: shows)
             let episodes = shows.flatMap(\.episodes)
             self.marks = marks
             episodesByID = Dictionary(episodes.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })

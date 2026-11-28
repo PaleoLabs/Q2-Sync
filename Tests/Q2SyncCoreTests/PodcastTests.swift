@@ -190,32 +190,105 @@ struct PodcastReaderTests {
 @Suite("Podcasts: selection")
 struct PodcastSelectionTests {
 
-    @Test("Unplayed only skips played episodes but keeps ones in progress")
-    func unplayedOnly() {
-        var selection = PodcastSelection(isEnabled: true, unplayedOnly: true)
-        #expect(!selection.includes(episode("1", state: .played)))
-        #expect(selection.includes(episode("2", state: .inProgress)))
-        #expect(selection.includes(episode("3", state: .unplayed)))
-        selection.unplayedOnly = false
-        #expect(selection.includes(episode("1", state: .played)))
+    /// Episodes "1"…"n" one day apart, "1" oldest, with these states.
+    func dated(_ states: [PodcastPlayState], show id: String = "show-a") -> PodcastShow {
+        show(states.enumerated().map { i, state in
+            episode(String(i + 1), show: id, published: oct7 + Double(i) * 86_400, state: state)
+        })
     }
 
-    @Test("Video, protected, unticked shows and podcasts off are never included")
+    func chosen(_ rule: PodcastRule, _ shows: [PodcastShow]) -> [String] {
+        PodcastSelection(isEnabled: true, rule: rule).chosenIDs(in: shows).sorted()
+    }
+
+    @Test("Finder's menu: 23 rules with Finder's wording")
+    func menu() {
+        #expect(PodcastRule.menu.count == 23)
+        #expect(Set(PodcastRule.menu).count == 23)
+        #expect(PodcastRule.menu.first?.title == "all")
+        #expect(PodcastRule(.all, count: 3).title == "3 most recent")
+        #expect(PodcastRule.allUnplayed.title == "all unplayed")
+        #expect(PodcastRule(.new, count: 5, mostRecent: false).title == "5 least recent new")
+    }
+
+    @Test("All, unplayed and new: unplayed keeps episodes in progress, new doesn't")
+    func kinds() {
+        let shows = [dated([.played, .inProgress, .unplayed])]
+        #expect(chosen(.all, shows) == ["1", "2", "3"])
+        #expect(chosen(.allUnplayed, shows) == ["2", "3"])
+        #expect(chosen(.allNew, shows) == ["3"])
+    }
+
+    @Test("Most and least recent count per show, after the kind")
+    func counts() {
+        let a = dated([.unplayed, .played, .unplayed, .unplayed, .played])
+        let b = show([episode("b1", show: "show-b", published: oct7), episode("b2", show: "show-b", published: nil)])
+        #expect(chosen(PodcastRule(.all, count: 1), [a, b]) == ["5", "b1"])
+        #expect(chosen(PodcastRule(.all, count: 3), [a]) == ["3", "4", "5"])
+        #expect(chosen(PodcastRule(.unplayed, count: 2), [a]) == ["3", "4"])
+        #expect(chosen(PodcastRule(.unplayed, count: 2, mostRecent: false), [a]) == ["1", "3"])
+        #expect(chosen(PodcastRule(.all, count: 10), [a]) == ["1", "2", "3", "4", "5"])
+        // Undated episodes count as oldest.
+        #expect(chosen(PodcastRule(.all, count: 1, mostRecent: false), [b]) == ["b2"])
+    }
+
+    @Test("The rule counts only episodes that can be copied")
+    func countsCopyable() {
+        let s = show([episode("old", published: oct7), episode("audio", published: oct7 + 10),
+                      episode("video", published: oct7 + 20, ext: "m4v", kind: .video),
+                      episode("drm", published: oct7 + 30, protected: true)])
+        #expect(chosen(PodcastRule(.all, count: 2), [s]) == ["audio", "old"])
+        #expect(PodcastSelection(isEnabled: true).skipped(from: [s]).map(\.id) == ["video", "drm"])
+    }
+
+    @Test("Hand ticks are copied in any show, with the rule on or off")
+    func handTicks() {
+        let a = dated([.played, .unplayed])
+        let b = dated([.played], show: "show-b")
+        var selection = PodcastSelection(isEnabled: true, rule: .allUnplayed, includesAll: false,
+                                         showIDs: ["show-a"], episodeIDs: ["1"])
+        #expect(selection.chosenIDs(in: [a, b]) == ["1", "2"])
+        selection.setTicked(true, episodes: ["1x"])
+        #expect(selection.episodeIDs == ["1", "1x"])
+        selection.autoCopy = false
+        #expect(selection.chosenIDs(in: [a, b]) == ["1"])
+        #expect(!selection.choosesNothing)
+        selection.setTicked(false, episodes: ["1", "1x"])
+        #expect(selection.chosenIDs(in: [a, b]).isEmpty)
+        #expect(selection.choosesNothing)
+        // A hand-ticked video can't go, but is listed as skipped.
+        let v = show([episode("v", show: "show-c", kind: .video)])
+        selection.episodeIDs = ["v"]
+        #expect(selection.chosenIDs(in: [v]).isEmpty)
+        #expect(selection.skipped(from: [v]).map(\.id) == ["v"])
+        selection.isEnabled = false
+        #expect(selection.chosenIDs(in: [a, b]).isEmpty && selection.skipped(from: [v]).isEmpty)
+    }
+
+    @Test("Unticked shows and podcasts off choose nothing")
     func exclusions() {
         let on = PodcastSelection(isEnabled: true, includesAll: false, showIDs: ["show-a"])
-        #expect(on.includes(episode("1")))
-        #expect(!on.includes(episode("2", show: "show-b")))
-        #expect(!on.includes(episode("3", ext: "m4v", kind: .video)))
-        #expect(!on.includes(episode("4", protected: true)))
-        #expect(!PodcastSelection().includes(episode("5")))
+        let shows = [show([episode("1")]), show([episode("2", show: "show-b")])]
+        #expect(on.chosenIDs(in: shows) == ["1"])
+        #expect(PodcastSelection().chosenIDs(in: shows).isEmpty)
         #expect(PodcastSelection(isEnabled: true, includesAll: false).choosesNothing)
+        #expect(PodcastSelection(isEnabled: true, autoCopy: false).choosesNothing)
         #expect(!on.choosesNothing)
     }
 
-    @Test("Old saved settings decode with defaults")
+    @Test("Old saved settings decode with defaults; Unplayed only becomes all unplayed")
     func decoding() throws {
-        let decoded = try JSONDecoder().decode(PodcastSelection.self, from: Data(#"{"isEnabled":true}"#.utf8))
-        #expect(decoded == PodcastSelection(isEnabled: true))
+        func decode(_ json: String) throws -> PodcastSelection {
+            try JSONDecoder().decode(PodcastSelection.self, from: Data(json.utf8))
+        }
+        #expect(try decode(#"{"isEnabled":true}"#) == PodcastSelection(isEnabled: true))
+        let old = try decode(#"{"isEnabled":true,"includesAll":false,"showIDs":["a"],"unplayedOnly":true}"#)
+        #expect(old == PodcastSelection(isEnabled: true, autoCopy: true, rule: .allUnplayed,
+                                        includesAll: false, showIDs: ["a"]))
+        #expect(try decode(#"{"unplayedOnly":false}"#).rule == .all)
+        let full = PodcastSelection(isEnabled: true, autoCopy: false, rule: PodcastRule(.new, count: 3, mostRecent: false),
+                                    includesAll: false, showIDs: ["a"], episodeIDs: ["e"])
+        #expect(try JSONDecoder().decode(PodcastSelection.self, from: JSONEncoder().encode(full)) == full)
     }
 }
 
@@ -371,10 +444,10 @@ struct PodcastPlannerTests {
                              "missing": record("Podcasts/The Daily/missing.mp3")]
         let shows = [show([episode("played", state: .played), episode("kept", state: .inProgress)]),
                      show([episode("other", show: "show-b")])]
-        let selection = PodcastSelection(isEnabled: true, includesAll: false, showIDs: ["show-a"], unplayedOnly: true)
+        let selection = PodcastSelection(isEnabled: true, rule: .allUnplayed, includesAll: false, showIDs: ["show-a"])
         let p = plan(shows, selection, card: card, manifest: manifest)
         let reasons = Dictionary(uniqueKeysWithValues: p.removals.map { ($0.episodeID, $0.reason) })
-        #expect(reasons == ["gone": .notDownloaded, "played": .played, "other": .showNotChosen])
+        #expect(reasons == ["gone": .notDownloaded, "played": .notCovered, "other": .showNotChosen])
         #expect(p.forgotten == ["missing"])
         #expect(p.unchangedEpisodes == 1)
         #expect(p.bytesFreedByRemovals == 30)
@@ -460,9 +533,9 @@ struct PodcastExecutorTests {
 
         #expect(plan([show([one, two])], card: card, manifest: manifest).isEmpty)
 
-        // "One" is played; with Unplayed only it's planned for removal.
+        // "One" is played; with "all unplayed" it's planned for removal.
         let played = try realEpisode("1", title: "One", in: mac, state: .played)
-        let selection = PodcastSelection(isEnabled: true, unplayedOnly: true)
+        let selection = PodcastSelection(isEnabled: true, rule: .allUnplayed)
         let second = plan([show([played, two])], selection, card: card, manifest: manifest)
         #expect(second.removals.map(\.episodeID) == ["1"])
         report = try await run(second, manifest: manifest, card: card, removals: false)
@@ -494,7 +567,7 @@ struct PodcastExecutorTests {
     func autoSync() {
         var syncPlan = SyncPlan()
         syncPlan.podcasts.removals = [PodcastRemoval(episodeID: "1", showTitle: "S", title: "T", path: "Podcasts/S/T.mp3",
-                                                     cardSize: 1, reason: .played)]
+                                                     cardSize: 1, reason: .notCovered)]
         guard case .needsReview = AutoSyncPolicy.decide(plan: syncPlan, assessment: SafetyAssessment()) else {
             Issue.record("expected review"); return
         }
@@ -509,7 +582,7 @@ struct PodcastExecutorTests {
         let shows = [show([episode("1", size: 100), episode("2", size: 50, state: .played), episode("3", size: 30)])]
         let estimate = CapacityEstimate.compute(totalBytes: 10_000_000_000, freeBytes: 9_000_000_000, manifest: manifest,
                                                 selection: nil,
-                                                podcasts: (shows, PodcastSelection(isEnabled: true, unplayedOnly: true)))
+                                                podcasts: (shows, PodcastSelection(isEnabled: true, rule: .allUnplayed)))
         #expect(estimate.podcastBytes == 100)
         #expect(estimate.deselectedMusicBytes == 50)
         #expect(estimate.toAddBytes == 30)

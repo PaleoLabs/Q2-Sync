@@ -60,12 +60,12 @@ struct PodcastMarksTests {
         let loaded = try #require(CardContentsStore(directory: folder).load(volumeUUID: "ABCD"))
         #expect(loaded.audiobookIDs == [])
         #expect(loaded.podcastEpisodeIDs == nil)
-        #expect(!PodcastMarks(record: loaded, selection: PodcastSelection(isEnabled: true)).hasQ2)
+        #expect(!PodcastMarks(record: loaded, selection: PodcastSelection(isEnabled: true), shows: []).hasQ2)
     }
 
     @Test("Without a Q2, only episodes that can't be copied are marked")
     func noQ2() {
-        let marks = PodcastMarks(record: nil, selection: nil)
+        let marks = PodcastMarks(record: nil, selection: nil, shows: [])
         #expect(!marks.hasQ2)
         #expect(marks.placement(of: episode("a")) == nil)
         #expect(marks.placement(of: episode("v", kind: .video)) == .cantSync)
@@ -74,9 +74,14 @@ struct PodcastMarksTests {
 
     @Test("On Q2, next sync and not chosen follow the record and the Q2's settings")
     func placements() {
-        let selection = PodcastSelection(isEnabled: true, includesAll: false, showIDs: ["show-a"],
-                                         unplayedOnly: true)
-        let marks = PodcastMarks(record: record(["on"]), selection: selection)
+        let selection = PodcastSelection(isEnabled: true, rule: .allUnplayed, includesAll: false, showIDs: ["show-a"])
+        let all = [episode("on"), episode("next"), episode("inProgress", state: .inProgress),
+                   episode("played", state: .played), episode("other", show: "show-b"),
+                   episode("video", kind: .video)]
+        let shows = Dictionary(grouping: all, by: \.showID).values.map {
+            PodcastShow(id: $0[0].showID, title: "Show", author: nil, episodes: $0)
+        }
+        let marks = PodcastMarks(record: record(["on"]), selection: selection, shows: shows)
         #expect(marks.hasQ2)
         #expect(marks.placement(of: episode("on")) == .onQ2)
         #expect(marks.placement(of: episode("next")) == .nextSync)
@@ -88,7 +93,8 @@ struct PodcastMarksTests {
 
     @Test("With podcasts off, nothing is copied at the next sync")
     func podcastsOff() {
-        let marks = PodcastMarks(record: record([]), selection: PodcastSelection(isEnabled: false))
+        let shows = [PodcastShow(id: "show-a", title: "Show", author: nil, episodes: [episode("a")])]
+        let marks = PodcastMarks(record: record([]), selection: PodcastSelection(isEnabled: false), shows: shows)
         #expect(marks.placement(of: episode("a")) == .notChosen)
     }
 

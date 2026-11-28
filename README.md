@@ -80,8 +80,10 @@ shows each book's length, size and whether it's on your Q2, with search and
 firmware.
 
 ### 🎙️ Podcasts from the Podcasts app
-On Q2 Pod, sync the episodes the **Podcasts** app has downloaded, for **all
-shows or just the ones you tick**, with an **Unplayed only** option. Episodes
+On Q2 Pod, sync the episodes the **Podcasts** app has downloaded, like Finder:
+**Automatically copy** [**3 most recent** / **all unplayed** / …] **episodes
+of** [**all podcasts** / **selected podcasts**], with a **Shows** | **Episodes**
+bar to tick shows and single episodes by hand. Episodes
 go in `Podcasts/<show>`, where Q2 Pod lists them under Library › Podcasts and
 remembers your place. Q2 Sync only reads the Podcasts app, and leaves episodes
 the q2-podcasts card app downloaded alone. Browse them in the sidebar's

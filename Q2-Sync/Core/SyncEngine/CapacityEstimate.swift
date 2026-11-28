@@ -168,10 +168,7 @@ struct CapacityEstimate: Sendable, Equatable {
         var podcastOnCard: Int64 = 0
         let episodeRecords = manifest?.podcasts ?? [:]
         let keptEpisodes: Set<String>? = podcasts.map { shows, settings in
-            Set(shows.flatMap(\.episodes).filter {
-                settings.includes($0)
-                    || (settings.isEnabled && !$0.canSync && (settings.includesAll || settings.showIDs.contains($0.showID)))
-            }.map(\.id))
+            settings.chosenIDs(in: shows).union(settings.skipped(from: shows).map(\.id))
         }
         for (id, record) in episodeRecords {
             if keptEpisodes?.contains(id) ?? true { podcastOnCard += Int64(record.cardSize) }

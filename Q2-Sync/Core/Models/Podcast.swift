@@ -27,7 +27,7 @@ enum PodcastPlayState: String, Codable, Sendable, Hashable {
     case unplayed
 
     /// The state for a `ZPLAYSTATE` value. Anything unknown counts as
-    /// unplayed, so it still syncs under "Unplayed only".
+    /// unplayed, so an "unplayed" rule still copies it.
     init(databaseValue: Int?) {
         switch databaseValue {
         case 0: self = .played

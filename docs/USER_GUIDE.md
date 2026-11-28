@@ -304,14 +304,24 @@ same way the q2-podcasts app on the Q2 names them.
 2. The first time, click **Allow Access to Podcasts…**. A window opens at the
    Podcasts app's folder, already selected: click **Allow Access**. Q2 Sync
    only reads it, and remembers the permission.
-3. Tick **Sync podcasts onto** your Q2, then under **Sync:** choose **All
-   shows** or **Selected shows** and tick the shows you want. Each show lists
-   its downloaded episodes under it. The **Search Podcasts** box finds shows
-   and episodes (**⌘F** puts the cursor there). **⌘**-click a box to tick or
-   untick every show listed.
-4. Tick **Unplayed only** to leave out episodes the Podcasts app has marked
-   played. Episodes you're partway through still sync.
-5. Click **Apply**, as for music.
+3. Tick **Sync podcasts onto** your Q2. Then, as in Finder, tick
+   **Automatically copy** and pick which episodes and which shows:
+   **Automatically copy** [**all** / **3 most recent** / **all unplayed** /
+   **5 least recent new** …] **episodes of** [**all podcasts** / **selected
+   podcasts**]. **Unplayed** includes episodes you're partway through; **new**
+   means not started. The rule counts only episodes downloaded to this Mac
+   that can be synced, so **3 most recent** puts 3 of each show on your Q2.
+4. Under **selected podcasts**, a **Shows** | **Episodes** bar appears, like
+   the Audiobooks tab's Authors | Books. Tick shows under **Shows**: the rule
+   copies from them, including episodes downloaded later.
+5. **Episodes** lists every downloaded episode under its show, newest first,
+   with its date, size and whether it's played. Episodes the rule copies are
+   ticked and dimmed. Tick any other episode to copy it too, whatever the
+   rule says: with **Automatically copy** off, only the episodes you tick
+   go. The bar shows how many shows and episodes you've ticked. The search
+   box finds shows or episodes, whichever list is showing (**⌘F** puts the
+   cursor there). **⌘**-click a box to tick or untick everything listed.
+6. Click **Apply**, as for music.
 
 - **Only downloaded episodes are listed.** Q2 Sync doesn't download
   episodes: download them in the Podcasts app (by default it downloads the
@@ -324,13 +334,18 @@ same way the q2-podcasts app on the Q2 names them.
   Podcasts app, never changes it, so an episode you finish on the Q2 stays
   unplayed on your Mac (see the [FAQ](#11-frequently-asked-questions)).
 - An episode the Podcasts app no longer has downloaded, a show you untick, or
-  a played episode while **Unplayed only** is on is removed from the card at
+  an episode the rule no longer covers (played, say, or no longer among the
+  most recent) and you haven't ticked is removed from the card at
   the next sync if you tick **Remove Them** in the preview. The preview says
   why for each one. Q2 Sync only removes episodes it copied: anything else in
   `Podcasts`, such as episodes the q2-podcasts app downloaded, is left alone.
   If an episode is already on the card under the same name (from
   q2-podcasts, say), Q2 Sync counts it as on the card and doesn't copy it
   again.
+- An episode you tick stays ticked if the Podcasts app deletes its download:
+  download it again and it syncs again.
+- Settings from an earlier version carry over: **Unplayed only** becomes
+  **all unplayed**, otherwise **all**.
 - On **stock firmware**, the tab explains that podcast sync needs Q2 Pod.
 - A sync always reads the Podcasts app first, so it never misses an episode.
 
@@ -349,8 +364,8 @@ unplugged. It works like the Music Library browser:
   to sort. **Search** with the field in the toolbar (**⌘F** puts the cursor
   there): it narrows both lists.
 - The **On Q2** column shows a green check (on your Q2), a grey arrow
-  (copied at the next sync), a dash (not chosen: its show isn't ticked, or
-  it's played while **Unplayed only** is on), or an orange lock or film when
+  (copied at the next sync), a dash (not chosen: neither the **Automatically
+  copy** rule nor your ticks choose it), or an orange lock or film when
   it's protected or a video and can't be synced. Hover over it for why. It
   follows the settings you've applied, not changes you haven't applied yet.
 - Double-click an episode (or click **Episode Info** in the toolbar, or press
@@ -580,8 +595,8 @@ and the next sync leaves that kind of content on the card as it is:
    reads 0 and the line below the counts says what will stay; tick it and
    the count shows what will be removed. Removed songs, books and episodes are deleted from the card only.
    Each podcast episode to remove says why: no longer downloaded in
-   Podcasts, its show isn't chosen any more, played (with **Unplayed
-   only** on), or podcasts turned off for this Q2.
+   Podcasts, its show isn't chosen any more, no longer covered by the
+   **Automatically copy** rule, or podcasts turned off for this Q2.
    They're still in your library, so ticking them again puts them back at
    the next sync. If that's more than 20% of the songs on the card, you'll
    be asked to confirm.
@@ -989,9 +1004,9 @@ apps to change it, and its library syncs with your iPhone through iCloud, so
 writing to it could cause trouble. Mark the episode played on your Mac or
 iPhone instead. With Apple's default setting (**Remove Played Downloads**),
 the Podcasts app removes the download within about a day, and the next sync
-removes the episode from the card if you tick **Remove Them**. With
-**Unplayed only** on, a played episode is removed at the next sync straight
-away.
+removes the episode from the card if you tick **Remove Them**. With an
+**unplayed** or **new** rule, a played episode is removed at the next sync
+straight away, unless you ticked it by hand.
 
 **Why can't this podcast episode be synced?**
 It's a video episode (video podcasts aren't synced yet) or it's protected,

@@ -3,18 +3,21 @@
 //  Q2-Sync › Views
 //
 //  PURPOSE
-//  The Q2's Podcasts tab, shaped like the Audiobooks tab: "Sync podcasts
-//  onto <Q2>", then all shows or only the ticked ones, "Unplayed only",
-//  and the shows with the episodes the Podcasts app has downloaded, with a
-//  search field above the list.
+//  The Q2's Podcasts tab, like Finder's (#90): "Sync podcasts onto <Q2>",
+//  "Automatically copy [rule] episodes of [all podcasts / selected
+//  podcasts]", then a Shows | Episodes bar over one tick-box list, like
+//  the Audiobooks tab's Authors | Books bar, with a search field.
 //
 //  HOW IT FITS
 //  Shown by `DeviceView`. Changes are edits until Apply (the Sync bar
 //  below every tab). Shows come from `PodcastLibraryModel`. Video and
-//  protected episodes are listed dimmed with the reason; played episodes
-//  are dimmed while "Unplayed only" is on. Q2 Sync only reads the Podcasts
-//  app, so episodes played on the Q2 stay unplayed on the Mac: the tab
-//  says so. Podcasts need Q2 Pod (its Library › Podcasts browses and
+//  protected episodes are listed dimmed with the reason. Episodes the rule
+//  copies are ticked and dimmed; others can be ticked by hand (kept in
+//  `PodcastSelection.episodeIDs`). Both lists are `ChecklistTableView`s.
+//  The bar only shows when show ticks matter (selected podcasts, with
+//  Automatically copy on); otherwise Episodes shows alone. Q2 Sync only
+//  reads the Podcasts app, so episodes played on the Q2 stay unplayed on
+//  the Mac: the tab says so. Podcasts need Q2 Pod (its Library › Podcasts browses and
 //  resumes them); on stock firmware the tab says so.
 //
 
@@ -30,6 +33,14 @@ struct DevicePodcastsView: View {
     @State private var accessProblem: String?
     @State private var showingSkipped = false
     @State private var searchText = ""
+    @State private var section: PodcastList = .shows
+
+    /// The Shows | Episodes bar's sections.
+    private enum PodcastList: String, CaseIterable, Identifiable {
+        case shows = "Shows"
+        case episodes = "Episodes"
+        var id: Self { self }
+    }
 
     private var model: PodcastLibraryModel { autoSync.podcasts }
 
@@ -105,35 +116,24 @@ struct DevicePodcastsView: View {
                 Button("Check Again") { Task { await model.load() } }
             }
         case .loaded(let shows):
-            let shown = PodcastSearch.filter(shows, matching: searchText)
             VStack(spacing: 0) {
                 header
                 VStack(spacing: 0) {
                     HStack {
+                        if showsBar {
+                            sectionPicker(shows)
+                        }
                         Spacer()
-                        FilterTextField(text: $searchText, prompt: "Search Podcasts", field: .podcastsTab)
+                        FilterTextField(text: $searchText, prompt: "Search \(shownSection.rawValue)",
+                                        field: .podcastsTab)
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
                     Divider()
-                    if shown.isEmpty {
-                        ContentUnavailableView.search(text: searchText)
+                    if shownSection == .shows {
+                        showsList(shows)
                     } else {
-                        List {
-                            ForEach(shown) { show in
-                                PodcastShowRow(show: show, settings: settings) { ticked in
-                                    // ⌘-click: every show listed takes this box's
-                                    // new state, like the other tabs and Finder.
-                                    let isForAll = NSApp.currentEvent?.modifierFlags.contains(.command) == true
-                                    let ids = isForAll ? Set(shown.map(\.id)) : [show.id]
-                                    devices.editSyncSettings { $0.podcasts.setTicked(ticked, ids: ids) }
-                                }
-                                ForEach(show.episodes) { episode in
-                                    PodcastTabEpisodeRow(episode: episode, settings: settings)
-                                }
-                            }
-                        }
-                        .listStyle(.inset(alternatesRowBackgrounds: true))
+                        episodesList(shows)
                     }
                 }
                 // Like Finder: podcasts off dims everything below the box.
@@ -141,28 +141,83 @@ struct DevicePodcastsView: View {
                 Divider()
                 footer(shows)
             }
+            .onChange(of: section) { searchText = "" }
         }
     }
 
-    /// "Sync podcasts onto [Q2]", all or selected shows, Unplayed only.
+    /// `true` when show ticks mean something: "selected podcasts" with
+    /// Automatically copy on. Otherwise only Episodes shows, like the
+    /// Audiobooks tab shows only Books under "All audiobooks".
+    private var showsBar: Bool {
+        settings.autoCopy && !settings.includesAll
+    }
+
+    /// The list that shows.
+    private var shownSection: PodcastList {
+        showsBar ? section : .episodes
+    }
+
+    /// The Shows | Episodes bar, with the number ticked in each, like the
+    /// Audiobooks tab's Authors | Books bar. Episodes counts the hand ticks
+    /// the list shows: not ones the rule covers anyway, or for episodes no
+    /// longer downloaded.
+    private func sectionPicker(_ shows: [PodcastShow]) -> some View {
+        let ruleIDs = Set(shows.flatMap { settings.ruleEpisodes(in: $0) }.map(\.id))
+        let handTicked = shows.flatMap(\.episodes).filter {
+            $0.canSync && settings.episodeIDs.contains($0.id) && !ruleIDs.contains($0.id)
+        }.count
+        let tickedShows = settings.showIDs.intersection(shows.map(\.id)).count
+        return Picker("Section", selection: $section) {
+            ForEach(PodcastList.allCases) { choice in
+                let count = choice == .shows ? tickedShows : handTicked
+                Text(count > 0 ? "\(choice.rawValue) (\(count))" : choice.rawValue).tag(choice)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    /// "Sync podcasts onto [Q2]", then Finder's "Automatically copy [rule]
+    /// episodes of [all podcasts / selected podcasts]".
     private var header: some View {
-        SyncSectionHeader(
-            title: "Sync podcasts onto \(connected.device.name)",
-            isEnabled: Binding(get: { settings.isEnabled },
-                               set: { on in devices.editSyncSettings { $0.podcasts.isEnabled = on } }),
-            choice: Binding(get: { settings.includesAll },
-                            set: { all in devices.editSyncSettings { $0.podcasts.includesAll = all } }),
-            options: [
-                SyncChoiceOption(label: "All shows", value: true),
-                SyncChoiceOption(label: "Selected shows", value: false),
-            ]) {
-            Toggle("Unplayed only", isOn: Binding(
-                get: { settings.unplayedOnly },
-                set: { on in devices.editSyncSettings { $0.podcasts.unplayedOnly = on } }))
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("Sync podcasts onto \(connected.device.name)", isOn: Binding(
+                get: { settings.isEnabled },
+                set: { on in devices.editSyncSettings { $0.podcasts.isEnabled = on } }))
                 .toggleStyle(.checkbox)
-                .padding(.leading, 22)
-                .disabled(!settings.isEnabled)
-                .help("Leaves out episodes the Podcasts app has marked played. Episodes you're partway through still sync.")
+
+            HStack(spacing: 6) {
+                Toggle("Automatically copy", isOn: Binding(
+                    get: { settings.autoCopy },
+                    set: { on in devices.editSyncSettings { $0.podcasts.autoCopy = on } }))
+                    .toggleStyle(.checkbox)
+                    .help("Copies episodes by this rule, newest or oldest by release date. Episodes you tick by hand are copied too.")
+                Picker("Episodes", selection: Binding(
+                    get: { settings.rule },
+                    set: { rule in devices.editSyncSettings { $0.podcasts.rule = rule } })) {
+                    ForEach(Array(PodcastRule.menu.enumerated()), id: \.offset) { index, rule in
+                        // Finder's menu: a line before unplayed and before new.
+                        if index > 0 && rule.count == nil { Divider() }
+                        Text(rule.title).tag(rule)
+                    }
+                }
+                .labelsHidden()
+                .fixedSize()
+                .help("Unplayed includes episodes you're partway through. New means not started.")
+                Text("episodes of")
+                Picker("Shows", selection: Binding(
+                    get: { settings.includesAll },
+                    set: { all in devices.editSyncSettings { $0.podcasts.includesAll = all } })) {
+                    Text("all podcasts").tag(true)
+                    Text("selected podcasts").tag(false)
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            .padding(.leading, 22)
+            .disabled(!settings.isEnabled)
+
             if !settings.isEnabled && hasQ2SyncEpisodes {
                 SyncSectionNote(text: "Podcasts are off. When you sync, the review lets you remove the episodes Q2 Sync put on this card.",
                                 systemImage: "exclamationmark.triangle", color: .orange)
@@ -174,6 +229,90 @@ struct DevicePodcastsView: View {
                     .help("Q2 Sync only reads the Podcasts app, never changes it. Mark an episode played on this Mac or your iPhone: once the Podcasts app removes its download, the next sync can remove it from the Q2.")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    /// Each show with a tick box and its episode count. Ticking one lets
+    /// the rule copy from it, including episodes downloaded later.
+    @ViewBuilder
+    private func showsList(_ shows: [PodcastShow]) -> some View {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let shown = shows.filter { query.isEmpty || $0.title.localizedStandardContains(query) }
+        if shown.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else {
+            ChecklistTableView(
+                rows: shown.map { show in
+                    ChecklistRow(id: show.id, title: show.title, subtitle: nil,
+                                 columns: [show.episodes.count.formatted()],
+                                 toolTip: show.author.map { "\(show.title), by \($0)" })
+                },
+                ticked: settings.showIDs.intersection(shown.map(\.id))) { id, isOn, isForAll in
+                // ⌘-click: every show listed takes this box's new state.
+                let ids = isForAll ? Set(shown.map(\.id)) : [id]
+                devices.editSyncSettings { $0.podcasts.setTicked(isOn, ids: ids) }
+            }
+            // Rebuilt when the bar switches: the lists have different columns.
+            .id(PodcastList.shows)
+        }
+    }
+
+    /// Every episode under its show's heading, newest first. Ones the rule
+    /// copies are ticked and dimmed; the rest can be ticked by hand. Video
+    /// and protected ones are dimmed with the reason.
+    @ViewBuilder
+    private func episodesList(_ shows: [PodcastShow]) -> some View {
+        let shown = PodcastSearch.filter(shows, matching: searchText)
+        if shown.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else {
+            // The rule counts whole shows, not only episodes the search finds.
+            let ruleIDs = Set(shows.flatMap { settings.ruleEpisodes(in: $0) }.map(\.id))
+            let groups = shown.map { show in
+                (show, show.episodes.sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) })
+            }
+            let episodes = groups.flatMap(\.1)
+            let headings = Dictionary(groups.compactMap { show, episodes in
+                episodes.first.map { ($0.id, show.title) }
+            }, uniquingKeysWith: { first, _ in first })
+            let handTickable = episodes.filter { $0.canSync && !ruleIDs.contains($0.id) }.map(\.id)
+            ChecklistTableView(
+                rows: episodes.map { episodeRow($0, byRule: ruleIDs.contains($0.id)) },
+                ticked: ruleIDs.union(episodes.map(\.id).filter(settings.episodeIDs.contains)),
+                headings: headings,
+                columns: [ChecklistColumn(id: "date", width: 105, minWidth: 95, maxWidth: 125),
+                          ChecklistColumn(id: "size", width: 70)],
+                isEnabled: settings.isEnabled) { id, isOn, isForAll in
+                // ⌘-click: every episode listed that can be ticked.
+                let ids = isForAll ? Set(handTickable) : [id]
+                devices.editSyncSettings { $0.podcasts.setTicked(isOn, episodes: ids) }
+            }
+            .id(PodcastList.episodes)
+        }
+    }
+
+    private func episodeRow(_ episode: PodcastEpisode, byRule: Bool) -> ChecklistRow {
+        let date = episode.published?.formatted(date: .abbreviated, time: .omitted) ?? ""
+        let size = Int64(episode.fileSize).formatted(ByteCountFormatStyle(style: .file))
+        var note: ChecklistRow.Note?
+        if let reason = episode.unsyncableReason {
+            note = .init(icon: TableIcon(symbol: episode.isProtected ? "lock.fill" : "film", color: .systemOrange,
+                                         help: reason),
+                         text: episode.isProtected ? "Protected" : "Video")
+        } else if episode.playState == .played {
+            note = .init(icon: TableIcon(symbol: "checkmark.circle", color: .secondaryLabelColor,
+                                         help: "Played in the Podcasts app."),
+                         text: "Played")
+        } else if episode.playState == .inProgress {
+            note = .init(icon: TableIcon(symbol: "circle.lefthalf.filled", color: .secondaryLabelColor,
+                                         help: "Partway through in the Podcasts app."),
+                         text: "In progress")
+        }
+        return ChecklistRow(id: episode.id, title: episode.title, columns: [date, size], note: note,
+                            isEnabled: episode.canSync && !byRule,
+                            toolTip: byRule ? "\(episode.title): copied by the Automatically copy rule" : nil)
     }
 
     /// `true` if the card holds episodes Q2 Sync copied there.
@@ -184,9 +323,7 @@ struct DevicePodcastsView: View {
     private func footer(_ shows: [PodcastShow]) -> some View {
         let chosen = settings.episodes(from: shows)
         // Episodes in chosen shows that can't be copied (video, protected).
-        let skipped = shows.flatMap(\.episodes).filter {
-            !$0.canSync && (!settings.isEnabled || settings.includesAll || settings.showIDs.contains($0.showID))
-        }
+        let skipped = settings.skipped(from: shows)
         let bytes = chosen.reduce(UInt64(0)) { $0 + $1.fileSize }
         return HStack(spacing: 12) {
             Image(systemName: "mic").foregroundStyle(.secondary)
@@ -208,87 +345,6 @@ struct DevicePodcastsView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(.bar)
-    }
-}
-
-/// A show: tick box, title and author, episode count and size.
-private struct PodcastShowRow: View {
-
-    let show: PodcastShow
-    let settings: PodcastSelection
-    let setTicked: @MainActor @Sendable (Bool) -> Void
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Toggle("", isOn: Binding(get: { settings.isTicked(show) }, set: setTicked))
-                .toggleStyle(.checkbox)
-                .labelsHidden()
-                .disabled(settings.includesAll)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(show.title).fontWeight(.medium).lineLimit(1)
-                if let author = show.author {
-                    Text(author).font(.callout).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-            Spacer()
-            Text(pluralized(show.episodes.count, "episode"))
-                .foregroundStyle(.secondary)
-            Text(Int64(show.totalSize).formatted(ByteCountFormatStyle(style: .file)))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .frame(width: 70, alignment: .trailing)
-        }
-        .padding(.vertical, 2)
-    }
-}
-
-/// An episode under its show: date, title, played state, size, and why it
-/// can't be synced if it can't. Dimmed when it won't be copied.
-private struct PodcastTabEpisodeRow: View {
-
-    let episode: PodcastEpisode
-    let settings: PodcastSelection
-
-    /// Left out only because it's played and "Unplayed only" is on.
-    private var isSkippedAsPlayed: Bool {
-        settings.unplayedOnly && episode.playState == .played
-    }
-
-    var body: some View {
-        HStack(spacing: 10) {
-            // Lines up with the show's title, past its tick box.
-            Color.clear.frame(width: 16, height: 1)
-            Text(episode.published?.formatted(date: .abbreviated, time: .omitted) ?? "")
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .frame(width: 100, alignment: .leading)
-            Text(episode.title).lineLimit(1)
-            Spacer()
-            if let reason = episode.unsyncableReason {
-                Label(episode.isProtected ? "Protected" : "Video",
-                      systemImage: episode.isProtected ? "lock.fill" : "film")
-                    .foregroundStyle(.secondary)
-                    .font(.callout)
-                    .help(reason)
-            } else {
-                switch episode.playState {
-                case .played:
-                    Text("Played").font(.callout).foregroundStyle(.secondary)
-                        .help(isSkippedAsPlayed ? "Played in the Podcasts app, so it isn't synced while Unplayed only is on."
-                                                : "Played in the Podcasts app.")
-                case .inProgress:
-                    Text("In progress").font(.callout).foregroundStyle(.secondary)
-                case .unplayed:
-                    EmptyView()
-                }
-            }
-            Text(Int64(episode.fileSize).formatted(ByteCountFormatStyle(style: .file)))
-                .foregroundStyle(.secondary)
-                .monospacedDigit()
-                .frame(width: 70, alignment: .trailing)
-        }
-        .opacity(episode.canSync && !isSkippedAsPlayed ? 1 : 0.5)
-        .padding(.vertical, 1)
     }
 }
 

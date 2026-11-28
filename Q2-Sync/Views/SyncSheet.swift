@@ -1458,7 +1458,7 @@ extension PodcastRemoval.Reason {
         switch self {
         case .notDownloaded: "No longer downloaded in Podcasts"
         case .showNotChosen: "Its show isn't chosen any more"
-        case .played: "Played, and “Unplayed only” is on"
+        case .notCovered: "No longer covered by the Automatically copy rule"
         case .podcastsOff: "Podcasts are turned off for this Q2"
         }
     }

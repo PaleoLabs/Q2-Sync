@@ -25,8 +25,10 @@ struct PodcastMarks: Sendable, Equatable {
     /// (no Q2 read yet, or a record saved before podcasts were recorded).
     let onQ2IDs: Set<String>?
 
-    /// The Q2's saved podcast settings, or `nil` without a Q2.
-    let selection: PodcastSelection?
+    /// The episodes the Q2's saved settings copy, or `nil` without a Q2.
+    /// Worked out per show, since a rule like "3 most recent" needs the
+    /// show's other episodes.
+    let chosenIDs: Set<String>?
 
     /// `true` when there's a Q2's episodes to compare with.
     var hasQ2: Bool { onQ2IDs != nil }
@@ -36,9 +38,10 @@ struct PodcastMarks: Sendable, Equatable {
     /// - Parameters:
     ///   - record: The Q2's last known contents, if any.
     ///   - selection: Its saved podcast settings, if any.
-    init(record: CardContentsRecord?, selection: PodcastSelection?) {
+    ///   - shows: The Podcasts app's downloads.
+    init(record: CardContentsRecord?, selection: PodcastSelection?, shows: [PodcastShow]) {
         onQ2IDs = record?.podcastEpisodeIDs
-        self.selection = onQ2IDs == nil ? nil : selection
+        chosenIDs = onQ2IDs == nil ? nil : selection?.chosenIDs(in: shows)
     }
 
     /// Where one episode stands, or `nil` when there's no Q2 to compare
@@ -47,7 +50,7 @@ struct PodcastMarks: Sendable, Equatable {
         if onQ2IDs?.contains(episode.id) == true { return .onQ2 }
         guard episode.canSync else { return .cantSync }
         guard onQ2IDs != nil else { return nil }
-        return selection?.includes(episode) == true ? .nextSync : .notChosen
+        return chosenIDs?.contains(episode.id) == true ? .nextSync : .notChosen
     }
 }
 
