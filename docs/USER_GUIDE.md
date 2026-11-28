@@ -445,8 +445,13 @@ album; its **All Photos** shows every photo on the card.
   folder instead comes later.
 - On **stock firmware**, the tab explains that photo sync needs Q2 Pod.
 - A sync always reads your Photos library first, so it never misses a photo.
-  The first read of a big library takes a little while; after that, only
-  photos added since are looked at closely, so it's quicker.
+  The first read of a big library takes a little while, so Q2 Sync shows
+  how far it's got with a bar ("Reading your Photos library… 1,200 of
+  4,418") on the Photos tab, in the sidebar's Photos browser and its
+  footer, in the sidebar footer on your Q2's page, and in the sync sheet,
+  with a reminder that this happens once. If you quit before it finishes,
+  it carries on from where it got to next time. After that, only photos
+  added since are looked at closely, so it's quicker.
 
 ### Browse your photos
 

@@ -210,7 +210,7 @@ struct PhotoStatusView: View {
             case .loading:
                 HStack(spacing: 6) {
                     ProgressView().controlSize(.small)
-                    Text("Reading Photos…")
+                    Text(model.readProgress.map { "Reading Photos… \($0.text)" } ?? "Reading Photos…")
                 }
             case .failed(let message):
                 Label(message, systemImage: "exclamationmark.triangle.fill")
@@ -414,7 +414,7 @@ struct DeviceSourcesStatusView: View {
         case .idle:
             line.text = photos.source == nil ? "not allowed yet" : "not read yet"
         case .loading:
-            line.text = "reading…"
+            line.text = photos.readProgress.map { "reading… \($0.text)" } ?? "reading…"
         case .failed(let message):
             line.text = "couldn't be read"
             line.failure = message

@@ -33,6 +33,10 @@ final class PhotoLibraryModel {
     /// `true` while the library is being read, including re-reads.
     private(set) var isReading = false
 
+    /// How far a first read has got (photos looked up of those to look
+    /// up), while one runs; `nil` otherwise and on quick re-reads.
+    private(set) var readProgress: PhotoReadProgress?
+
     /// The "looks healthy" check from the last read; `nil` until read.
     private(set) var health: LibraryHealth?
 
@@ -72,11 +76,18 @@ final class PhotoLibraryModel {
         }
         if case .loaded = state {} else { state = .loading }
         isReading = true
-        defer { isReading = false }
+        readProgress = nil
+        defer {
+            isReading = false
+            readProgress = nil
+        }
         let clock = ContinuousClock()
         let started = clock.now
+        let thisRead = loadCount
         do {
-            let contents = try await source.loadPhotos()
+            let contents = try await source.loadPhotos { progress in
+                Task { @MainActor in self.show(progress, forRead: thisRead) }
+            }
             health = source.health()
             readDuration = clock.now - started
             state = .loaded(contents)
@@ -85,6 +96,14 @@ final class PhotoLibraryModel {
             state = .failed(error.localizedDescription)
         }
         loadCount += 1
+    }
+
+    /// Shows `progress` if it's for the read still running and further on
+    /// than what's shown (updates hop here from PhotoKit's thread and may
+    /// arrive late or out of order).
+    private func show(_ progress: PhotoReadProgress, forRead read: Int) {
+        guard isReading, loadCount == read, progress.done >= (readProgress?.done ?? 0) else { return }
+        readProgress = progress
     }
 
     /// Asks macOS for access to Photos (its privacy prompt, the first

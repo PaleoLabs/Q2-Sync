@@ -82,7 +82,7 @@ struct DevicePhotosView: View {
     private var albumsView: some View {
         switch model.state {
         case .idle, .loading:
-            ProgressView("Reading your Photos library…")
+            PhotoReadProgressView(progress: model.readProgress)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
             ContentUnavailableView {

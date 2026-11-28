@@ -126,10 +126,13 @@ protocol PhotoSource: Sendable {
 
     /// Reads every photo and album.
     ///
+    /// - Parameter progress: Called now and then while photos are looked
+    ///   up for the first time (the slow part of a first read), on a
+    ///   background thread. Not called when every photo is already known.
     /// - Throws: `PhotoError` if Photos access isn't allowed or the
     ///   library can't be read.
     /// - Side effects: None. Reading only.
-    func loadPhotos() async throws -> PhotoLibraryContents
+    func loadPhotos(progress: @escaping @Sendable (PhotoReadProgress) -> Void) async throws -> PhotoLibraryContents
 
     /// The "looks healthy" check (see `PhotoHealthCheck`).
     func health() -> LibraryHealth
@@ -137,8 +140,35 @@ protocol PhotoSource: Sendable {
 
 extension PhotoSource {
 
+    /// Reads every photo and album, without reporting progress.
+    func loadPhotos() async throws -> PhotoLibraryContents {
+        try await loadPhotos(progress: { _ in })
+    }
+
     /// Fixtures have no library to check.
     func health() -> LibraryHealth { .healthy }
+}
+
+/// How far a first read of the Photos library has got: photos looked up
+/// so far, of those that need looking up.
+struct PhotoReadProgress: Equatable, Sendable {
+    let done: Int
+    let total: Int
+
+    /// "1,200 of 4,418", for "Reading your Photos library… 1,200 of 4,418".
+    var text: String { "\(done.formatted()) of \(total.formatted())" }
+
+    /// Said under the count, so a first read doesn't look like something
+    /// to sit through at every sync. Photos are looked up once each, so it
+    /// holds for photos added later too.
+    static let onceNote = "This happens once. After this, it's quick."
+
+    /// The text shown while the library is read: with the count and
+    /// `onceNote` on a second line when there is a count.
+    static func readingText(_ progress: PhotoReadProgress?) -> String {
+        guard let progress else { return "Reading your Photos library…" }
+        return "Reading your Photos library… \(progress.text)\n\(onceNote)"
+    }
 }
 
 /// Problems reading the Photos library.
@@ -163,5 +193,7 @@ enum PhotoError: LocalizedError, Equatable {
 /// Fixed photos, for tests and previews.
 struct FixturePhotoSource: PhotoSource {
     let contents: PhotoLibraryContents
-    func loadPhotos() async throws -> PhotoLibraryContents { contents }
+    func loadPhotos(progress: @escaping @Sendable (PhotoReadProgress) -> Void) async throws -> PhotoLibraryContents {
+        contents
+    }
 }

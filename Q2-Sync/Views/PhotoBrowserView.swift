@@ -142,7 +142,7 @@ struct PhotoBrowserView: View {
     private var content: some View {
         switch model.state {
         case .idle, .loading:
-            ProgressView("Reading your Photos library…")
+            PhotoReadProgressView(progress: model.readProgress)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .failed(let message):
             ContentUnavailableView {
@@ -468,5 +468,26 @@ final class PhotoBrowserCache {
         self.key = key
         stored = made
         return made
+    }
+}
+
+/// "Reading your Photos library…" while the library is read: a spinner, or
+/// during a first read a bar with the count and `PhotoReadProgress.onceNote`.
+/// Used by the sidebar's Photos browser, the Q2 page's Photos tab and the
+/// sync sheet.
+struct PhotoReadProgressView: View {
+    let progress: PhotoReadProgress?
+
+    var body: some View {
+        if let progress {
+            VStack(spacing: 8) {
+                ProgressView(value: Double(progress.done), total: Double(max(progress.total, 1)))
+                    .frame(width: 280)
+                Text(PhotoReadProgress.readingText(progress))
+                    .multilineTextAlignment(.center)
+            }
+        } else {
+            ProgressView(PhotoReadProgress.readingText(nil))
+        }
     }
 }

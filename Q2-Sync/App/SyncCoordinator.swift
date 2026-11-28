@@ -264,9 +264,12 @@ final class SyncCoordinator {
             if !photoSelection.isEnabled {
                 photoLibrary = PhotoLibraryContents()
             } else if let photos {
-                phase = .planning("Reading your Photos library…")
+                photoReadProgress = nil
+                phase = .planning(PhotoReadProgress.readingText(nil))
                 do {
-                    photoLibrary = try await photos.loadPhotos()
+                    photoLibrary = try await photos.loadPhotos { progress in
+                        Task { @MainActor in self.showPhotoReadProgress(progress, generation: generation) }
+                    }
                 } catch {
                     photoNote = error.localizedDescription + " Photos on the card weren't changed."
                 }
@@ -332,6 +335,22 @@ final class SyncCoordinator {
             fail(error.localizedDescription)
         }
     }
+
+    /// Shows how far the Photos library read has got, while the planning
+    /// run numbered `generation` is still reading photos and the count is
+    /// further on than the one shown (updates hop here from PhotoKit's
+    /// thread and may arrive late or out of order).
+    private func showPhotoReadProgress(_ progress: PhotoReadProgress, generation: Int) {
+        guard isCurrentPlanning(generation), case .planning(let shown) = phase,
+              shown == PhotoReadProgress.readingText(photoReadProgress),
+              progress.done >= (photoReadProgress?.done ?? 0) else { return }
+        photoReadProgress = progress
+        phase = .planning(PhotoReadProgress.readingText(progress))
+    }
+
+    /// The count `showPhotoReadProgress` last showed, during a Photos read
+    /// (the sync sheet shows it as a bar).
+    private(set) var photoReadProgress: PhotoReadProgress?
 
     /// `true` if the planning run numbered `generation` is still the one
     /// the user is waiting for (not cancelled, not replaced by another).

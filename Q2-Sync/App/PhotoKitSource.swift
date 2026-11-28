@@ -47,9 +47,9 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
 
     // MARK: - PhotoSource
 
-    func loadPhotos() async throws -> PhotoLibraryContents {
+    func loadPhotos(progress: @escaping @Sendable (PhotoReadProgress) -> Void) async throws -> PhotoLibraryContents {
         guard Self.isAllowed else { throw PhotoError.notAllowed }
-        return await Self.read()
+        return await Self.read(progress: progress)
     }
 
     func health() -> LibraryHealth {
@@ -66,10 +66,10 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
 
     /// Reads everything, off the main thread (a big library takes a while).
     @concurrent
-    private static func read() async -> PhotoLibraryContents {
+    private static func read(progress: @escaping @Sendable (PhotoReadProgress) -> Void) async -> PhotoLibraryContents {
         let clock = ContinuousClock()
         let started = clock.now
-        let assets = readAssets()
+        let assets = readAssets(progress: progress)
         let assetsRead = clock.now
         var albums: [PhotoAlbum] = []
         func smartAlbum(_ subtype: PHAssetCollectionSubtype, kind: PhotoAlbumKind) {
@@ -106,7 +106,7 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
     /// Each photo's original file name and type come from
     /// `PhotoNameCache`; only photos it doesn't know yet are looked up with
     /// `PHAssetResource`, which is slow (a few ms a photo). The cache is saved, minus deleted photos, after.
-    private static func readAssets() -> [PhotoAsset] {
+    private static func readAssets(progress: @escaping @Sendable (PhotoReadProgress) -> Void) -> [PhotoAsset] {
         let found = PHAsset.fetchAssets(with: photoOptions(sorted: true))
         var listed: [PHAsset] = []
         listed.reserveCapacity(found.count)
@@ -117,8 +117,21 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
         let missing = ids.indices.filter { cache[ids[$0]] == nil }
         let clock = ContinuousClock()
         let started = clock.now
-        for (index, entry) in zip(missing, lookUpOriginals(of: missing.map { listed[$0] })) {
-            cache[ids[index]] = entry
+        // Saved every 30 s as well as at the end, so a first read that's
+        // cut short (quit, sleep, crash) carries on from there next time.
+        // Not more often: each save rewrites the whole file.
+        var lastSaved = started
+        if !missing.isEmpty { progress(PhotoReadProgress(done: 0, total: missing.count)) }
+        for (done, index) in missing.enumerated() {
+            cache[ids[index]] = lookUpOriginal(of: listed[index])
+            let count = done + 1
+            if count % 100 == 0 || count == missing.count {
+                progress(PhotoReadProgress(done: count, total: missing.count))
+            }
+            if clock.now - lastSaved >= .seconds(30), count < missing.count {
+                cache.save()
+                lastSaved = clock.now
+            }
         }
         logger.info("""
             Photos read: looked up \(missing.count) of \(ids.count) file names in \
@@ -145,17 +158,15 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
         }
     }
 
-    /// The original file's name and type (not an edited render's) for each
-    /// photo, in order. Run one after another: PhotoKit answers these
-    /// lookups one at a time anyway (spreading them over the cores was
-    /// measured no faster: 11.3 s for 4,418 photos either way).
-    private static func lookUpOriginals(of assets: [PHAsset]) -> [PhotoNameCache.Entry] {
-        assets.map { asset in
-            autoreleasepool {
-                let resources = PHAssetResource.assetResources(for: asset)
-                let original = resources.first { $0.type == .photo } ?? resources.first
-                return PhotoNameCache.Entry(name: original?.originalFilename, type: original?.uniformTypeIdentifier)
-            }
+    /// The original file's name and type (not an edited render's) for a
+    /// photo. Looked up one after another: PhotoKit answers these lookups
+    /// one at a time anyway (spreading them over the cores was measured no
+    /// faster: 11.3 s for 4,418 photos either way).
+    private static func lookUpOriginal(of asset: PHAsset) -> PhotoNameCache.Entry {
+        autoreleasepool {
+            let resources = PHAssetResource.assetResources(for: asset)
+            let original = resources.first { $0.type == .photo } ?? resources.first
+            return PhotoNameCache.Entry(name: original?.originalFilename, type: original?.uniformTypeIdentifier)
         }
     }
 

@@ -29,8 +29,14 @@ struct SyncSheet: View {
                 EmptyView()
             case .planning(let message):
                 VStack(spacing: 14) {
-                    ProgressView()
-                    Text(message)
+                    if let progress = sync.photoReadProgress,
+                       message == PhotoReadProgress.readingText(progress) {
+                        PhotoReadProgressView(progress: progress)
+                    } else {
+                        ProgressView()
+                        Text(message)
+                            .multilineTextAlignment(.center)
+                    }
                     Button("Cancel") { sync.close() }
                 }
                 .padding(32)
