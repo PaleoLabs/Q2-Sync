@@ -44,7 +44,8 @@ enum GeneralTabSection: Hashable {
 final class AppNavigation {
 
     /// The selected sidebar row. Starts on "Connect Your Q2" until a Q2
-    /// has been set up on this Mac, then on Artists.
+    /// has been set up on this Mac, then on Artists, or on the Q2's page
+    /// if it's connected when the window first appears.
     var selection: SidebarItem? {
         didSet {
             // The Q2's page opens on General, like Finder: forget the tab
@@ -55,6 +56,10 @@ final class AppNavigation {
             if case .device = oldValue { onLeaveDevicePage?() }
         }
     }
+
+    /// `false` until the main window has appeared once since launch. Q2
+    /// Sync can run in the menu bar with no window, so this isn't launch.
+    @ObservationIgnored private var hasWindowAppeared = false
 
     /// Called when the sidebar leaves the Q2's page. Set by
     /// `AutoSyncController` to throw away unapplied edits.
@@ -118,8 +123,15 @@ final class AppNavigation {
     }
 
     /// Puts the sidebar right when the window appears: a Q2 may have come
-    /// or gone while it was closed. A library row stays selected.
+    /// or gone while it was closed. A library row stays selected, except
+    /// the first time the window appears: a Q2 already connected then is
+    /// shown, like Finder shows a connected iPod when it opens (#95).
     func reconcile(connected uuid: String?) {
+        defer { hasWindowAppeared = true }
+        if !hasWindowAppeared, let uuid {
+            deviceChanged(to: uuid)
+            return
+        }
         switch selection {
         case .device(let shown) where shown != uuid: deviceChanged(to: uuid)
         case .connectQ2 where uuid != nil: deviceChanged(to: uuid)

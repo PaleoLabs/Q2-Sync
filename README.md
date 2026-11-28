@@ -45,7 +45,7 @@ up to date.
 The Shanling Q2 is a wonderful little player, but on a Mac it's just a drive.
 No sidebar, no sync, no playlists. **Q2 Sync brings that iPod experience back** for
 the music collection you keep in the Music app. Your Q2 appears in its own
-window the moment you plug it in. Choose your artists, albums, genres and
+window the moment you plug it in, or when you open Q2 Sync with it plugged in. Choose your artists, albums, genres and
 playlists, preview exactly what will change, and
 click Sync. Next time, only what's new is copied.
 

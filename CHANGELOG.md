@@ -24,6 +24,7 @@ Release notes for each Q2 Sync build. Downloads are on [Releases](https://github
 - **Q2 Sync gives up on a stuck Music library sooner.** If the library doesn't answer, it says "The Music library isn't responding" after 30 seconds instead of a minute, with **Try Again**.
 
 ### Fixed
+- **Q2 Sync opens on your Q2's page when it's connected.** If your Q2 is already plugged in when Q2 Sync's window opens, the sidebar selects it and its page shows on the **General** tab, like Finder with an iPod, instead of the Artists browser. With no Q2 connected, it still opens on **Artists**. ([#95](https://github.com/PaleoLabs/Q2-Sync/issues/95))
 - **The capacity bar ends cleanly.** A light grey piece no longer sticks out past the bar's right end, before the **Sync** button. ([#91](https://github.com/PaleoLabs/Q2-Sync/issues/91))
 
 ## 0.4.0 (2026-11-27)

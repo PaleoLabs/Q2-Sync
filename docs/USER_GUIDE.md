@@ -110,7 +110,9 @@ in a card reader.
      click **Ask Again About "Not My Q2" Drives**.
 
 From now on, Q2 Sync recognizes your card automatically and shows it under
-**Devices** in the sidebar, like Finder does. It works with one card at a
+**Devices** in the sidebar, like Finder does. When you plug it in, or open
+Q2 Sync's window with it already connected, its page opens on the
+**General** tab; with no Q2 connected, the window opens on **Artists**. It works with one card at a
 time: if more than one card you've set up is connected (say your Q2 by USB
 and a spare card in a reader), one is shown (the one you just set up or last clicked), and the
 others are listed below it in grey. Click one to switch to it (not while a
