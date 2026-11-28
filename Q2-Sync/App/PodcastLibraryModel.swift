@@ -28,7 +28,13 @@ final class PodcastLibraryModel {
         case failed(String)
     }
 
-    private(set) var state: State = .idle
+    private(set) var state: State = .idle {
+        didSet { loadCount += 1 }
+    }
+
+    /// Counts changes to `state`, so the browser's cache can tell a re-read
+    /// apart without comparing whole libraries.
+    private(set) var loadCount = 0
 
     /// `true` while the Podcasts app is being read, including re-reads.
     private(set) var isReading = false

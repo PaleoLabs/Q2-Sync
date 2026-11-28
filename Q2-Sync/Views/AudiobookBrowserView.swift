@@ -3,18 +3,20 @@
 //  Q2-Sync › Views
 //
 //  PURPOSE
-//  The sidebar's Audiobooks › Books page: every audiobook in Apple Books in
-//  one table (title, author, length, size) and where it stands with the Q2:
-//  on it, copied at the next sync, not chosen, or why it can't sync. From
-//  the Mac-side record of the card, so it works while the Q2 is unplugged.
-//  The toolbar's search field narrows the table; Book Info (⌘I) shows the
-//  selected book's details. Read-only; choosing books happens on the Q2's
-//  Audiobooks tab.
+//  The sidebar's Audiobooks › Books page: authors on the left (All Books
+//  first, Unknown Author last), the chosen author's books on the right
+//  (title, length, size; the author too under All Books) and where each
+//  stands with the Q2: on it, copied at the next sync, not chosen, or why
+//  it can't sync. From the Mac-side record of the card, so it works while
+//  the Q2 is unplugged. The toolbar's search field narrows both lists;
+//  Book Info (⌘I) shows the selected book's details. Read-only; choosing
+//  books happens on the Q2's Audiobooks tab.
 //
 //  HOW IT FITS
 //  Shown by `RootView` when Books is selected. The sidebar section shows
-//  while any Q2 syncs audiobooks (#70). The template for later kinds
-//  (podcasts, videos): one sidebar section, a browser and an info panel.
+//  while any Q2 syncs audiobooks (#70). Built like the Music browser
+//  (CODE_GUIDE, Views): `GroupTableView` on the left, `MediaTableView` on
+//  the right, marks kept in `AudiobookBrowserCache`.
 //
 
 import AppKit
@@ -33,11 +35,14 @@ struct AudiobookBrowserView: View {
 
     @Environment(AutoSyncController.self) private var autoSync
 
+    /// The author shown on the right (All Books to start with).
+    @State private var groupID: String? = AudiobookBrowserCache.allID
+
     /// The selected books.
     @State private var selection: Set<Audiobook.ID> = []
 
-    /// Column sorting; by title to start with, like the Audiobooks tab.
-    @State private var sortOrder = [KeyPathComparator(\Audiobook.title, comparator: .localizedStandard)]
+    /// The marks and lookups, kept between clicks (see `AudiobookBrowserCache`).
+    @State private var cache = AudiobookBrowserCache()
 
     /// Whether the book inspector is open (remembered across launches).
     @AppStorage("showBookInfo") private var showBookInfo = false
@@ -48,10 +53,17 @@ struct AudiobookBrowserView: View {
 
     private var model: AudiobookLibraryModel { autoSync.audiobooks }
 
-    /// The Q2 compared with, and its books.
-    private var marks: AudiobookMarks {
+    /// The marks against the Q2 compared with, and the lookups the lists
+    /// need, worked out once per read, Q2 record or settings change.
+    private var data: AudiobookBrowserCache.Values {
         let reference = devices.referenceContents
-        return AudiobookMarks(record: reference?.record, selection: reference?.device.effectiveAudiobooks)
+        let settings = reference?.device.effectiveAudiobooks
+        let key = AudiobookBrowserCache.Key(libraryLoad: model.loadCount, device: reference?.device.volumeUUID,
+                                            checkedAt: reference?.record.checkedAt,
+                                            onQ2Count: reference?.record.audiobookIDs?.count, settings: settings)
+        return cache.data(for: key) {
+            AudiobookBrowserCache.Values(books: model.books, record: reference?.record, selection: settings)
+        }
     }
 
     var body: some View {
@@ -76,12 +88,14 @@ struct AudiobookBrowserView: View {
             if autoSync.navigation.filterField == .library { isSearchFocused = true }
         }
         .task { await model.load() }
+        .onChange(of: groupID) { selection = [] }
         // Enables View › Show Book Info while this view is showing.
         .focusedSceneValue(\.offersBookInfo, true)
         .inspector(isPresented: $showBookInfo) {
-            let book = selection.count == 1 ? model.books.first { selection.contains($0.id) } : nil
+            let data = data
+            let book = selection.count == 1 ? selection.first.flatMap { data.booksByID[$0] } : nil
             BookInspectorView(book: book, selectedCount: selection.count,
-                              placement: book.flatMap { marks.placement(of: $0) })
+                              placement: book.flatMap { data.marks.placement(of: $0) })
                 .inspectorColumnWidth(min: 220, ideal: 260, max: 300)
         }
         .toolbar {
@@ -141,63 +155,76 @@ struct AudiobookBrowserView: View {
                 Button("Check Again") { Task { await model.load() } }
             }
         case .loaded(let books):
-            let shown = AudiobookSearch.filter(books, matching: searchText).sorted(using: sortOrder)
-            if shown.isEmpty {
+            let data = data
+            let found = AudiobookSearch.filter(books, matching: searchText)
+            if found.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
-                table(shown)
+                let groups = searchText.trimmingCharacters(in: .whitespaces).isEmpty
+                    ? data.groups : AudiobookBrowserCache.groups(for: found)
+                HSplitView {
+                    authorList(groups, data: data)
+                        .frame(minWidth: 180, idealWidth: 230, maxWidth: 360, maxHeight: .infinity)
+                    // Both panes fill the height, as in the Albums browser.
+                    bookTable(groups, data: data)
+                        .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
         }
     }
 
-    private func table(_ books: [Audiobook]) -> some View {
-        let marks = marks
-        return Table(books, selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Title", value: \.title, comparator: .localizedStandard) { book in
-                Text(book.title).help(book.title)
-            }
-            .width(min: 160, ideal: 260)
-            TableColumn("Author", value: \.authorSortKey, comparator: .localizedStandard) { book in
-                Text(book.author ?? "").foregroundStyle(.secondary)
-            }
-            .width(min: 100, ideal: 160)
-            TableColumn("Length", value: \.durationSeconds) { book in
-                Text(book.lengthText).monospacedDigit().foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .width(min: 60, ideal: 70, max: 90)
-            TableColumn("Size", value: \.totalSize) { book in
-                Text(Int64(book.totalSize).formatted(.byteCount(style: .file)))
-                    .monospacedDigit().foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .width(min: 60, ideal: 75, max: 90)
-            TableColumn("Q2") { book in
-                BookStatusLabel(book: book, placement: marks.placement(of: book))
-            }
-            .width(min: 120, ideal: 170)
-        }
-        .contextMenu(forSelectionType: Audiobook.ID.self) { ids in
-            Button("Show Info") {
-                selection = ids
-                showBookInfo = true
-            }
-            .disabled(ids.isEmpty)
-            Button("Show in Finder") { showInFinder(ids, in: books) }
-                .disabled(ids.isEmpty)
-        } primaryAction: { ids in
-            // Double-click, like the song table.
-            selection = ids
-            showBookInfo.toggle()
+    /// All Books, then each author, with the On Q2 icon and book count.
+    private func authorList(_ groups: [TrackGroup], data: AudiobookBrowserCache.Values) -> some View {
+        let rows = groups.map { GroupRow(group: $0, marks: data.groupMarks[$0.id], hasQ2: data.marks.hasQ2) }
+        return GroupTableView(rows: rows, title: "Author", selection: $groupID,
+                              files: { $0.trackIDs.compactMap { data.booksByID[$0]?.parts.first?.fileURL } },
+                              countTitle: "Books")
+    }
+
+    /// The chosen author's books (the table sorts them, by title).
+    @ViewBuilder
+    private func bookTable(_ groups: [TrackGroup], data: AudiobookBrowserCache.Values) -> some View {
+        if let group = groups.first(where: { $0.id == groupID }) {
+            MediaTableView(items: group.trackIDs.compactMap { data.booksByID[$0] },
+                           columns: Self.columns,
+                           hiddenColumns: group.id == AudiobookBrowserCache.allID ? [] : ["author"],
+                           initialSort: ("title", true), autosaveName: "BookTable",
+                           placement: { data.marks.placement(of: $0) },
+                           // Each book's first part.
+                           files: { $0.parts.first.map { [$0.fileURL] } ?? [] },
+                           onSelect: { selection = $0 },
+                           onShowInfo: { showBookInfo = true },
+                           // Double-click, like the song, episode and photo tables.
+                           onDoubleClick: { showBookInfo.toggle() })
+        } else {
+            ContentUnavailableView("Select an Author", systemImage: "book.closed",
+                                   description: Text("Choose one on the left to see their books."))
         }
     }
 
-    /// Reveals the selected books' files (their first part each).
-    private func showInFinder(_ ids: Set<Audiobook.ID>, in books: [Audiobook]) {
-        let files = books.filter { ids.contains($0.id) }.compactMap(\.parts.first?.fileURL)
-        guard !files.isEmpty else { return }
-        NSWorkspace.shared.activateFileViewerSelecting(files)
-    }
+    /// The book table's columns. Author only appears under All Books.
+    private static let columns: [MediaColumn<Audiobook>] = [
+        MediaColumn(id: "title", title: "Title", width: 260, minWidth: 160,
+                    compare: { $0.title.localizedStandardCompare($1.title) },
+                    cell: { tableView, item, _ in TableCells.text(tableView, id: "title", item.title, toolTip: item.title) }),
+        MediaColumn(id: "author", title: "Author", width: 160, minWidth: 100,
+                    compare: { $0.authorSortKey.localizedStandardCompare($1.authorSortKey) },
+                    cell: { tableView, item, _ in TableCells.text(tableView, id: "author", item.author ?? "", secondary: true, toolTip: item.author) }),
+        MediaColumn(id: "length", title: "Length", width: 70, minWidth: 60, maxWidth: 90, alignRight: true,
+                    compare: { valueOrder($0.durationSeconds, $1.durationSeconds) },
+                    cell: { tableView, item, _ in TableCells.text(tableView, id: "length", item.lengthText, secondary: true,
+                                            monospacedDigits: true, alignment: .right) }),
+        MediaColumn(id: "size", title: "Size", width: 75, minWidth: 60, maxWidth: 90, alignRight: true,
+                    compare: { valueOrder($0.totalSize, $1.totalSize) },
+                    cell: { tableView, item, _ in TableCells.text(tableView, id: "size", Int64(item.totalSize).formatted(.byteCount(style: .file)),
+                                            secondary: true, monospacedDigits: true, alignment: .right) }),
+        MediaColumn(id: "q2", title: "On Q2", width: 44, minWidth: 36, maxWidth: 60,
+                    cell: { tableView, book, placement in
+                        TableCells.icons(tableView, id: "q2", [TableIcon.book(book, placement: placement)],
+                                         placeholder: placement == .notChosen,
+                                         placeholderHelp: "Not chosen for your Q2. Choose it on the Q2's Audiobooks tab.")
+                    }),
+    ]
 
     /// "Compared with Shanling-Q2 · as of Nov 22, 10:14", or a hint.
     private var comparisonSubtitle: String {
@@ -212,28 +239,13 @@ struct AudiobookBrowserView: View {
     }
 }
 
-/// A book's place with the Q2, or why it can't sync.
-struct BookStatusLabel: View {
-    let book: Audiobook
-    let placement: TrackPlacement?
-
-    var body: some View {
-        switch placement {
-        case .onQ2:
-            Label("On Q2", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-        case .nextSync:
-            Label("Next sync", systemImage: "arrow.down.circle").foregroundStyle(.secondary)
-                .help("Copied to the Q2 at the next sync.")
-        case .notChosen:
-            Label("Not chosen", systemImage: "minus.circle").foregroundStyle(.secondary)
-                .help("Not chosen on the Q2's Audiobooks tab.")
-        case .cantSync:
-            Label(book.availability.audiobookReason, systemImage: book.availability.symbolName)
-                .foregroundStyle(book.availability.tint)
-                .help(book.availability.audiobookExplanation)
-        case nil:
-            EmptyView()
-        }
+extension TableIcon {
+    /// A book's On Q2 icon; a book that can't sync (protected, say) gets
+    /// its orange lock or other symbol with the reason.
+    static func book(_ book: Audiobook, placement: TrackPlacement?) -> TableIcon? {
+        let cantSync = TableIcon(symbol: book.availability.symbolName, color: .systemOrange,
+                                 help: book.availability.audiobookExplanation + " Select it and open Book Info for more.")
+        return item(placement, cantSync: cantSync)
     }
 }
 
@@ -246,5 +258,96 @@ extension Audiobook {
         guard durationSeconds >= 60 else { return "" }
         return Duration.seconds(durationSeconds)
             .formatted(.units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 2))
+    }
+}
+
+/// The Books browser's author list and lookups, kept until Apple Books is
+/// re-read or the Q2's record or settings change, like `PhotoBrowserCache`.
+/// A class held in `@State`: updating it doesn't redraw the view.
+final class AudiobookBrowserCache {
+
+    /// The All Books row's ID.
+    static let allID = "all"
+
+    /// Everything the data depends on.
+    struct Key: Equatable {
+        /// `AudiobookLibraryModel.loadCount`, not the books.
+        var libraryLoad: Int
+        /// The Q2 compared with, when its record was taken and how many
+        /// books it records.
+        var device: String?
+        var checkedAt: Date?
+        var onQ2Count: Int?
+        /// Its applied audiobook settings (what "next sync" means).
+        var settings: AudiobookSelection?
+    }
+
+    /// What the lists and Book Info read.
+    struct Values {
+        let marks: AudiobookMarks
+        let booksByID: [String: Audiobook]
+        /// All Books, then the authors.
+        let groups: [TrackGroup]
+        /// Each row's counts, by group ID.
+        let groupMarks: [String: GroupMarks]
+
+        init(books: [Audiobook], record: CardContentsRecord?, selection: AudiobookSelection?) {
+            let marks = AudiobookMarks(record: record, selection: selection)
+            self.marks = marks
+            let booksByID = Dictionary(books.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            self.booksByID = booksByID
+            let groups = AudiobookBrowserCache.groups(for: books)
+            self.groups = groups
+            var counts: [String: GroupMarks] = [:]
+            for group in groups {
+                var count = GroupMarks()
+                for book in group.trackIDs.compactMap({ booksByID[$0] }) {
+                    count.total += 1
+                    if book.availability == .available { count.syncable += 1 }
+                    switch marks.placement(of: book) {
+                    case .onQ2: count.onQ2 += 1
+                    case .nextSync: count.nextSync += 1
+                    default: break
+                    }
+                }
+                counts[group.id] = count
+            }
+            groupMarks = counts
+        }
+    }
+
+    /// All Books, then each author by name, then Unknown Author (books
+    /// with none), like Music's Unknown Genre. The rows' IDs are the book
+    /// IDs. Authors that differ only in case are one row.
+    static func groups(for books: [Audiobook]) -> [TrackGroup] {
+        let all = TrackGroup(id: allID, title: "All Books", subtitle: nil, trackIDs: books.map(\.id))
+        var names: [String: String] = [:]
+        var ids: [String: [String]] = [:]
+        var unknown: [String] = []
+        for book in books {
+            guard let author = book.author?.trimmingCharacters(in: .whitespaces), !author.isEmpty else {
+                unknown.append(book.id)
+                continue
+            }
+            let key = author.lowercased()
+            if names[key] == nil { names[key] = author }
+            ids[key, default: []].append(book.id)
+        }
+        let authors = names.sorted { SortKey.compare($0.value, $1.value) }
+            .map { TrackGroup(id: "author:" + $0.key, title: $0.value, subtitle: nil, trackIDs: ids[$0.key] ?? []) }
+        let none = unknown.isEmpty ? [] : [TrackGroup(id: "author:", title: "Unknown Author", subtitle: nil, trackIDs: unknown)]
+        return [all] + authors + none
+    }
+
+    private var key: Key?
+    private var stored: Values?
+
+    /// The kept data if `key` matches, else `make()`'s (then kept).
+    func data(for key: Key, _ make: () -> Values) -> Values {
+        if key == self.key, let stored { return stored }
+        let made = make()
+        self.key = key
+        stored = made
+        return made
     }
 }

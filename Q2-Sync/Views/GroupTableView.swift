@@ -3,12 +3,14 @@
 //  Q2-Sync › Views
 //
 //  PURPOSE
-//  The library browser's list of artists, albums, genres or playlists,
-//  with where each stands with the Q2 (lock for songs that can't be
-//  copied, then on the Q2 / partly / next sync) and its song count.
+//  A browser's list on the left (artists, albums, genres, playlists,
+//  authors, shows), with where each stands with the Q2 (on the Q2 /
+//  partly / next sync) and its item count. Items that can't be copied are
+//  marked on the right, in the item table, not here.
 //
 //  HOW IT FITS
-//  The left pane of `LibraryCategoryView`. An `NSTableView` wrapped for
+//  The left pane of `LibraryCategoryView`, `AudiobookBrowserView` and
+//  `PodcastBrowserView`. An `NSTableView` wrapped for
 //  SwiftUI, like `TrackTableView` (see `AppKitTableSupport.swift` for
 //  why): plain reused cells however long the list is.
 //
@@ -21,6 +23,10 @@ struct GroupRow: Identifiable, Equatable {
     let group: TrackGroup
     let marks: GroupMarks?
     let hasQ2: Bool
+    /// An SF Symbol for the row's kind, only in lists whose rows are of
+    /// different kinds (Playlists: regular, smart, folder). `nil` in lists
+    /// of one kind (artists, authors, shows), which show no icons.
+    var symbol: String? = nil
     var id: String { group.id }
 
     /// What the row shows, without comparing every song ID in the group
@@ -28,7 +34,7 @@ struct GroupRow: Identifiable, Equatable {
     /// new library read, which rebuilds the marks too.
     static func == (a: GroupRow, b: GroupRow) -> Bool {
         a.group.id == b.group.id && a.group.title == b.group.title && a.group.subtitle == b.group.subtitle
-            && a.group.trackIDs.count == b.group.trackIDs.count && a.marks == b.marks && a.hasQ2 == b.hasQ2
+            && a.group.trackIDs.count == b.group.trackIDs.count && a.marks == b.marks && a.hasQ2 == b.hasQ2 && a.symbol == b.symbol
     }
 }
 
@@ -40,8 +46,10 @@ struct GroupTableView: NSViewRepresentable {
     let title: String
     /// The selected group's ID.
     @Binding var selection: String?
-    /// A group's song files, for the right-click menu's "Show in Finder".
+    /// A group's files, for the right-click menu's "Show in Finder".
     var files: (TrackGroup) -> [URL] = { _ in [] }
+    /// The count column's title, e.g. "Songs" or "Books".
+    var countTitle = "Songs"
 
     func makeCoordinator() -> Coordinator { Coordinator(selection: $selection) }
 
@@ -65,7 +73,7 @@ struct GroupTableView: NSViewRepresentable {
         q2.maxWidth = 48
         tableView.addTableColumn(q2)
         let songs = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("songs"))
-        songs.title = "Songs"
+        songs.title = countTitle
         songs.width = 48
         songs.minWidth = 40
         songs.maxWidth = 80
@@ -91,6 +99,7 @@ struct GroupTableView: NSViewRepresentable {
         coordinator.selection = $selection
         coordinator.files = files
         coordinator.tableView?.tableColumns.first?.title = title
+        coordinator.tableView?.tableColumns.last?.title = countTitle
         coordinator.update(rows: rows, selection: selection)
     }
 
@@ -104,6 +113,9 @@ struct GroupTableView: NSViewRepresentable {
         var files: (TrackGroup) -> [URL] = { _ in [] }
         private var rows: [GroupRow] = []
         private var rowIDs: [String] = []
+        /// `true` when any row has a kind icon: then every row gets the
+        /// slot, so titles line up.
+        private var hasIcons = false
         /// `true` while applying an update from SwiftUI (see
         /// `TrackTableView.Coordinator.isUpdating`).
         private var isUpdating = false
@@ -115,6 +127,7 @@ struct GroupTableView: NSViewRepresentable {
             isUpdating = true
             defer { isUpdating = false }
             let newIDs = newRows.map(\.id)
+            hasIcons = newRows.contains { $0.symbol != nil }
             if newIDs != rowIDs {
                 rows = newRows
                 rowIDs = newIDs
@@ -149,12 +162,12 @@ struct GroupTableView: NSViewRepresentable {
             let item = rows[row]
             switch id {
             case "name":
-                return TableCells.twoLine(tableView, title: item.group.title, subtitle: item.group.subtitle)
+                return TableCells.twoLine(tableView, title: item.group.title, subtitle: item.group.subtitle,
+                                          iconSlot: hasIcons, symbol: item.symbol)
             case "q2":
-                // Two fixed slots: can't-copy lock, then the Q2 state.
-                let lock = item.marks.flatMap(TableIcon.groupLock)
+                // The Q2 state alone; can't-copy locks are on the items.
                 let q2 = item.hasQ2 ? item.marks.flatMap(TableIcon.groupQ2) : nil
-                return TableCells.icons(tableView, id: id, [lock, q2])
+                return TableCells.icons(tableView, id: id, [q2])
             case "songs":
                 return TableCells.text(tableView, id: id, (item.marks?.total ?? item.group.trackIDs.count).formatted(),
                                        secondary: true, monospacedDigits: true, alignment: .right)

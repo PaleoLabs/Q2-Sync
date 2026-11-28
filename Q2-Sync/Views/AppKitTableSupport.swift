@@ -53,17 +53,22 @@ extension TableIcon {
         }
     }
 
-    /// A group's lock: some (outline) or all (filled) songs can't be copied.
-    static func groupLock(_ marks: GroupMarks) -> TableIcon? {
-        if marks.syncable == 0 {
-            return TableIcon(symbol: "lock.fill", color: .systemOrange,
-                             help: "None of these songs can be copied. Select it to see why for each song.")
+    /// A book's or episode's On Q2 icon, as for songs: on the Q2 (green
+    /// check), next sync (grey arrow), not chosen (none: the cell shows a
+    /// dash), or `cantSync` (orange, with the reason) when it can't sync.
+    static func item(_ placement: TrackPlacement?, cantSync: TableIcon?) -> TableIcon? {
+        switch placement {
+        case .onQ2:
+            return TableIcon(symbol: "checkmark.circle.fill", color: .systemGreen,
+                             help: "On your Q2, as of Q2 Sync's record of the card.")
+        case .nextSync:
+            return TableIcon(symbol: "arrow.down.circle", color: .secondaryLabelColor,
+                             help: "Chosen for your Q2 but not copied yet. It goes over at the next sync.")
+        case .cantSync:
+            return cantSync
+        case .notChosen, nil:
+            return nil
         }
-        if marks.syncable < marks.total {
-            return TableIcon(symbol: "lock", color: .systemOrange,
-                             help: "\(marks.syncable) of \(pluralized(marks.total, "song")) can be copied. Select it to see why the others can't.")
-        }
-        return nil
     }
 
     /// A group's Q2 state: on the Q2 (green check), partly (teal half
@@ -90,6 +95,7 @@ extension TableIcon {
 }
 
 /// Builds and fills reusable table cells.
+@MainActor
 enum TableCells {
 
     /// A one-line text cell, reused by identifier.
@@ -124,8 +130,14 @@ enum TableCells {
     }
 
     /// A two-line cell (title, and a smaller grey subtitle when there is one).
-    static func twoLine(_ tableView: NSTableView, title: String, subtitle: String?) -> NSView {
-        let identifier = NSUserInterfaceItemIdentifier("twoLine")
+    ///
+    /// - Parameter symbol: With `iconSlot`, an SF Symbol before the text
+    ///   for the row's kind (smart playlist, folder, Hidden album). The slot
+    ///   keeps its width when `nil`, so titles line up down the list. Lists
+    ///   whose rows are all one kind (artists, authors) pass no slot.
+    static func twoLine(_ tableView: NSTableView, title: String, subtitle: String?,
+                        iconSlot: Bool = false, symbol: String? = nil) -> NSView {
+        let identifier = NSUserInterfaceItemIdentifier(iconSlot ? "twoLine.icon" : "twoLine")
         let cell: NSTableCellView
         if let reused = tableView.makeView(withIdentifier: identifier, owner: nil) as? NSTableCellView {
             cell = reused
@@ -141,10 +153,22 @@ enum TableCells {
             for field in [titleField, subtitleField] {
                 field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
             }
-            let stack = NSStackView(views: [titleField, subtitleField])
-            stack.orientation = .vertical
-            stack.alignment = .leading
-            stack.spacing = 1
+            let text = NSStackView(views: [titleField, subtitleField])
+            text.orientation = .vertical
+            text.alignment = .leading
+            text.spacing = 1
+            var views: [NSView] = [text]
+            if iconSlot {
+                let icon = NSImageView()
+                icon.symbolConfiguration = .init(pointSize: NSFont.systemFontSize, weight: .regular)
+                icon.contentTintColor = .secondaryLabelColor
+                icon.translatesAutoresizingMaskIntoConstraints = false
+                icon.widthAnchor.constraint(equalToConstant: 16).isActive = true
+                cell.imageView = icon
+                views.insert(icon, at: 0)
+            }
+            let stack = NSStackView(views: views)
+            stack.spacing = 6
             stack.translatesAutoresizingMaskIntoConstraints = false
             cell.addSubview(stack)
             cell.textField = titleField
@@ -154,12 +178,11 @@ enum TableCells {
                 stack.centerYAnchor.constraint(equalTo: cell.centerYAnchor),
             ])
         }
-        let fields = (cell.subviews.first as? NSStackView)?.arrangedSubviews.compactMap { $0 as? NSTextField } ?? []
-        fields.first?.stringValue = title
-        if fields.count > 1 {
-            fields[1].stringValue = subtitle ?? ""
-            fields[1].isHidden = subtitle == nil
-        }
+        cell.textField?.stringValue = title
+        let subtitleField = (cell.textField?.superview as? NSStackView)?.arrangedSubviews.last as? NSTextField
+        subtitleField?.stringValue = subtitle ?? ""
+        subtitleField?.isHidden = subtitle == nil
+        cell.imageView?.image = symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
         cell.toolTip = title
         return cell
     }
@@ -167,7 +190,9 @@ enum TableCells {
     /// A cell with up to two icons side by side, each in a fixed 16-point
     /// slot so icons line up down the column. `nil` leaves a slot empty;
     /// `placeholder` shows a grey dash when both are empty.
-    static func icons(_ tableView: NSTableView, id: String, _ icons: [TableIcon?], placeholder: Bool = false) -> NSView {
+    /// `placeholderHelp` is the dash's tooltip.
+    static func icons(_ tableView: NSTableView, id: String, _ icons: [TableIcon?], placeholder: Bool = false,
+                      placeholderHelp: String = "Not chosen for your Q2. Choose it on the Q2's Music tab.") -> NSView {
         let identifier = NSUserInterfaceItemIdentifier("icons." + id)
         let cell: NSTableCellView
         if let reused = tableView.makeView(withIdentifier: identifier, owner: nil) as? NSTableCellView {
@@ -205,7 +230,7 @@ enum TableCells {
         let showDash = placeholder && icons.allSatisfy { $0 == nil }
         stack?.arrangedSubviews.last?.isHidden = !showDash
         imageViews.forEach { $0.isHidden = showDash }
-        cell.toolTip = tips.isEmpty ? (showDash ? "Not chosen for your Q2. Choose it on the Q2's Music tab." : nil) : tips.joined(separator: "\n")
+        cell.toolTip = tips.isEmpty ? (showDash ? placeholderHelp : nil) : tips.joined(separator: "\n")
         return cell
     }
 }

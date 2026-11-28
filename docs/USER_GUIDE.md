@@ -258,14 +258,19 @@ have chapters, and stay out of your music and shuffle.
 While any of your Q2s has **Sync audiobooks** on, the sidebar has an
 **Audiobooks** section with **Books**, below Music Library (**View › Books**,
 **⌘6**). It lists the audiobooks in Apple Books as they relate to your Q2,
-even when the Q2 is unplugged:
+even when the Q2 is unplugged. It works like the Music Library browser:
 
-- The **Q2** column shows a green check (**On Q2**), a grey arrow (**Next
-  sync**: copied at the next sync), a dash (**Not chosen**), or an orange icon
-  when the book can't be synced (protected, not downloaded, files missing or
-  unreadable; hover for why).
-- Click a column header (Title, Author, Length, Size) to sort. **Search** with
-  the field in the toolbar (**⌘F** puts the cursor there).
+- On the left, **All Books** and then each author, with an **On Q2** icon
+  and how many books they have. Books with no author are under **Unknown
+  Author**, at the end. Click one to see its books on the right.
+- The **On Q2** column shows a green check (on your Q2), a grey arrow
+  (copied at the next sync), a dash (not chosen), or an orange icon when
+  the book can't be synced (a lock for protected books; others for not
+  downloaded, files missing or unreadable). Hover over it for why. For an
+  author, a teal half circle means some of their books are on your Q2.
+- Click a column header (Title, Length, Size, and Author under **All
+  Books**) to sort. **Search** with the field in the toolbar (**⌘F** puts the
+  cursor there): it narrows both lists.
 - Double-click a book (or click **Book Info** in the toolbar, or press
   **⌘I**, or right-click it and choose **Show Info**) for a panel with its
   status, author, length, size and files in order, with **Show in Finder**.
@@ -327,16 +332,20 @@ same way the q2-podcasts app on the Q2 names them.
 While any of your Q2s has **Sync podcasts** on, the sidebar has a
 **Podcasts** section with **Episodes** (**View › Episodes**, **⌘7**). It
 lists the downloaded episodes as they relate to your Q2, even when the Q2 is
-unplugged:
+unplugged. It works like the Music Library browser:
 
-- Columns: **Show**, **Title**, **Date**, **Played** (Played or In
-  progress), **Size** and **Q2**. Click a column header to sort. **Search**
-  with the field in the toolbar (**⌘F** puts the cursor there).
-- The **Q2** column shows a green check (**On Q2**), a grey arrow (**Next
-  sync**), a dash (**Not chosen**: its show isn't ticked, or it's played
-  while **Unplayed only** is on), or **Video** / **Protected** when it can't
-  be synced. It follows the settings you've applied, not changes you haven't
-  applied yet.
+- On the left, **All Episodes** and then each show, with an **On Q2** icon
+  and how many episodes are downloaded. Click one to see its episodes on the
+  right, newest first.
+- Columns: **Title**, **Date**, **Played** (Played or In progress), **Size**
+  and **On Q2**, plus **Show** under **All Episodes**. Click a column header
+  to sort. **Search** with the field in the toolbar (**⌘F** puts the cursor
+  there): it narrows both lists.
+- The **On Q2** column shows a green check (on your Q2), a grey arrow
+  (copied at the next sync), a dash (not chosen: its show isn't ticked, or
+  it's played while **Unplayed only** is on), or an orange lock or film when
+  it's protected or a video and can't be synced. Hover over it for why. It
+  follows the settings you've applied, not changes you haven't applied yet.
 - Double-click an episode (or click **Episode Info** in the toolbar, or press
   **⌘I**, or right-click it and choose **Show Info**) for a panel with its
   status and file, with **Show in Finder**.
@@ -437,8 +446,8 @@ unplugged:
 
 - a green **checkmark**: on your Q2; a teal **half circle**: partly on it;
   a grey **arrow**: chosen, and copied at the next sync; nothing: not chosen.
-- an orange **lock**: some (outline) or all (filled) of these songs can't be
-  copied.
+- In **Playlists**, an icon before each name shows its kind: a list for a
+  playlist, a gear for a smart playlist.
 - Hover over an icon for the numbers, or select the row: each song's
   **On Q2** column shows a green check (on your Q2), a grey arrow (comes at
   the next sync), a dash (not chosen), or an orange icon when the song can't

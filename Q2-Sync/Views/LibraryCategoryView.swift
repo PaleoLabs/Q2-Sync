@@ -217,7 +217,11 @@ struct LibraryCategoryView: View {
             // counts sit in aligned columns and long lists scroll
             // without building a SwiftUI view per cell.
             let hasQ2 = marks?.hasQ2 ?? false
-            let rows = groups.map { GroupRow(group: $0, marks: groupMarks[$0.id], hasQ2: hasQ2) }
+            // Kind icons only where rows differ in kind: Playlists.
+            let rows = groups.map {
+                GroupRow(group: $0, marks: groupMarks[$0.id], hasQ2: hasQ2,
+                         symbol: category == .playlists ? snapshot.playlistSymbol(for: $0) : nil)
+            }
             GroupTableView(rows: rows, title: category.singularTitle, selection: $groupID,
                            files: { snapshot.tracks(for: $0.trackIDs).compactMap(\.fileURL) })
             // The chosen width, or less if the songs would be left
@@ -380,6 +384,18 @@ extension LibrarySnapshot {
                                   trackIDs: $0.trackIDs) }
                 .sorted { SortKey.compare($0.title, $1.title) }
         }
+    }
+}
+
+extension LibrarySnapshot {
+    /// A playlist group's kind icon (list, gear for smart).
+    func playlistSymbol(for group: TrackGroup) -> String? {
+        guard group.id.hasPrefix("playlist:") else { return nil }
+        // Looked up by ID, built once per snapshot (rows redraw often).
+        let symbols: [String: String] = memoized("playlistSymbols") {
+            Dictionary(playlists.map { ("playlist:\($0.id)", $0.symbolName) }, uniquingKeysWith: { first, _ in first })
+        }
+        return symbols[group.id]
     }
 }
 
