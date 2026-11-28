@@ -7,9 +7,9 @@
 //  split into coloured parts (files not from Q2 Sync, your synced music,
 //  audiobooks, podcast episodes and photos, what's no longer selected, what the
 //  sync would add, free space),
-//  a legend with sizes, and a warning when the selection won't fit. When
-//  the card can't be read it shows only used and free space; when the card
-//  holds a lot Q2 Sync didn't add, a note says less may be copied.
+//  a legend with sizes (hover an item for what it means), and a warning
+//  when the selection won't fit. When the card can't be read it shows only
+//  used and free space, and their tooltips say why.
 //
 //  HOW IT FITS
 //  `DeviceMusicView` builds a `CapacityEstimate` (Core) from the card's
@@ -37,24 +37,35 @@ struct CapacityBarView: View {
     /// The parts, in Finder's left-to-right order. Empty parts are dropped.
     private var segments: [Segment] {
         guard estimate.isCardReadable else {
+            let unreadable = "Q2 Sync can't read this card, so it can't show what's on it or what a sync would add. Grant access in the General tab."
             return [
-                Segment(id: "used", label: "Used", bytes: estimate.otherBytes, color: .gray),
-                Segment(id: "free", label: "Free", bytes: estimate.freeBytes, color: .secondary.opacity(0.15)),
+                Segment(id: "used", label: "Used", bytes: estimate.otherBytes, color: .gray, help: unreadable),
+                Segment(id: "free", label: "Free", bytes: estimate.freeBytes, color: .secondary.opacity(0.15), help: unreadable),
             ].filter { $0.bytes > 0 }
         }
+        var otherHelp = "Everything else on the card: the Q2's own data (library, Cover Flow images, settings), playlists and album covers, and any music copied there another way."
+        if estimate.mayIncludeOwnMusic {
+            otherHelp += " Songs copied another way that match your library are kept at the next sync, not copied again, so less may be added; the sync preview checks exactly."
+        }
         return [
-            Segment(id: "music", label: "Music", bytes: estimate.selectedMusicBytes, color: .blue),
-            Segment(id: "audiobooks", label: "Audiobooks", bytes: estimate.audiobookBytes, color: .purple),
-            Segment(id: "podcasts", label: "Podcasts", bytes: estimate.podcastBytes, color: .teal),
-            Segment(id: "photos", label: "Photos", bytes: estimate.photoBytes, color: .orange),
-            Segment(id: "deselected", label: "Not selected", bytes: estimate.deselectedMusicBytes, color: .blue.opacity(0.4)),
-            Segment(id: "add", label: "To add", bytes: estimate.toAddBytes, color: .green),
+            Segment(id: "music", label: "Music", bytes: estimate.selectedMusicBytes, color: .blue,
+                    help: "The music you've selected, on the card or still to be copied."),
+            Segment(id: "audiobooks", label: "Audiobooks", bytes: estimate.audiobookBytes, color: .purple,
+                    help: "Audiobooks Q2 Sync copied to the card."),
+            Segment(id: "podcasts", label: "Podcasts", bytes: estimate.podcastBytes, color: .teal,
+                    help: "Podcast episodes Q2 Sync copied to the card."),
+            Segment(id: "photos", label: "Photos", bytes: estimate.photoBytes, color: .orange,
+                    help: "Photos Q2 Sync copied to the card."),
+            Segment(id: "deselected", label: "Not selected", bytes: estimate.deselectedMusicBytes, color: .blue.opacity(0.4),
+                    help: "Songs on the card you've since deselected. The sync preview lets you remove them."),
+            Segment(id: "add", label: "To add", bytes: estimate.toAddBytes, color: .green,
+                    help: "Selected music the next sync will copy to the card."),
             // "Other", as in Finder: everything that isn't a song in Q2
             // Sync's record. Not all of it is from elsewhere (playlists,
             // covers and Q2 Sync's own record count here too).
-            Segment(id: "other", label: "Other", bytes: estimate.otherBytes, color: .yellow,
-                    help: "Everything else on the card: the Q2's own data (library, Cover Flow images, settings), playlists and album covers, and any music copied there another way."),
-            Segment(id: "free", label: "Free", bytes: max(0, estimate.freeAfterBytes), color: .secondary.opacity(0.15)),
+            Segment(id: "other", label: "Other", bytes: estimate.otherBytes, color: .yellow, help: otherHelp),
+            Segment(id: "free", label: "Free", bytes: max(0, estimate.freeAfterBytes), color: .secondary.opacity(0.15),
+                    help: "Space left on the card after the next sync."),
         ].filter { $0.bytes > 0 }
     }
 
@@ -109,27 +120,10 @@ struct CapacityBarView: View {
         .font(.caption)
     }
 
-    /// A note when the numbers are unknown or may be high, and a warning
-    /// when the selection doesn't fit.
+    /// A warning when the selection doesn't fit. Explanations of what each
+    /// part means are tooltips on the legend, so they don't add a row.
     @ViewBuilder
     private var status: some View {
-        if !estimate.isCardReadable {
-            Label("Q2 Sync can't read this card, so it can't show what's on it or what a sync would add. Grant access in the General tab.",
-                  systemImage: "lock")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-        } else if estimate.mayIncludeOwnMusic {
-            Label("“Other” may include songs copied onto the card another way. Those that match your library are kept at the next sync, not copied again, so less may be added; the sync preview checks exactly.",
-                  systemImage: "info.circle")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                // Wraps to the width it's given. Never `fixedSize(vertical:)`
-                // outside a scroll view: measured narrow, this note asked for
-                // a minimum height of about 2,500 points, and the window's
-                // contents overflowed it (header pushed off the top, sidebar
-                // blank).
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
         switch estimate.fit {
         case .fits:
             EmptyView()

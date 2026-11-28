@@ -198,16 +198,17 @@ The line at the bottom of the Music tab shows:
   every song from an Apple Music subscription;
 At the bottom of your Q2's page, on every tab:
 
-- the **capacity bar**: your music, audiobooks and podcast episodes (Q2
-  Pod), what you've unticked, what this sync will add, **Other** (everything else: the Q2's own data such as its library and
-  Cover Flow images, playlists and album covers, and music copied there
-  another way; hover over it for this), and free space. A warning appears if
-  your selection won't fit. If Other is large, a note
-  says some of it may be songs copied onto the card another way: those that
-  match your library are kept at the next sync rather than copied again, so
-  less may be added (the sync preview checks exactly). If Q2 Sync can't read
-  the card (grant access again on the General tab), the bar shows only used
-  and free space.
+- the **capacity bar**: your music, audiobooks, podcast episodes and photos,
+  what you've unticked, what this sync will add, **Other** (everything else:
+  the Q2's own data such as its library and Cover Flow images, playlists and
+  album covers, and music copied there another way), and free space. Hover
+  over any legend item to see what it means. A warning appears if your
+  selection won't fit. If Other is large, its tooltip adds that songs copied
+  onto the card another way that match your library are kept at the next
+  sync rather than copied again, so less may be added (the sync preview
+  checks exactly). If Q2 Sync can't read the card, the bar shows only used
+  and free space; hover over either to see why (grant access again on the
+  General tab).
 
 Like Finder's iPod page, nothing you tick is saved straight away. As soon as
 you change anything, the **Sync** button becomes **Revert** and **Apply**:
