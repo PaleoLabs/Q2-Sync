@@ -4,8 +4,10 @@
 //
 //  PURPOSE
 //  The Q2's Audiobooks tab, like Finder's: "Sync audiobooks onto <Q2>",
-//  then all audiobooks or only the ticked ones, from Apple Books, with a
-//  search field above the list.
+//  then all audiobooks or only the ticked authors and books, from Apple
+//  Books. Under "Selected", an Authors | Books bar and a search field sit
+//  above the list, like the Music tab's Artists / Albums / Genres /
+//  Playlists bar.
 //
 //  HOW IT FITS
 //  Shown by `DeviceView`. Changes are edits until Apply (the Sync bar
@@ -28,6 +30,15 @@ struct DeviceAudiobooksView: View {
     @State private var accessProblem: String?
     @State private var showingSkipped = false
     @State private var searchText = ""
+
+    /// Which list shows under "Selected audiobooks".
+    @State private var section: BookList = .authors
+
+    /// The Authors | Books bar's choices.
+    private enum BookList: String, CaseIterable, Identifiable {
+        case authors = "Authors", books = "Books"
+        var id: Self { self }
+    }
 
     private var model: AudiobookLibraryModel { autoSync.audiobooks }
 
@@ -103,32 +114,24 @@ struct DeviceAudiobooksView: View {
                 Button("Check Again") { Task { await model.load() } }
             }
         case .loaded(let books):
-            let shown = filtered(books)
             VStack(spacing: 0) {
                 header
                 VStack(spacing: 0) {
                     HStack {
+                        if !settings.includesAll {
+                            sectionPicker
+                        }
                         Spacer()
-                        FilterTextField(text: $searchText, prompt: "Search Audiobooks", field: .audiobooksTab)
+                        FilterTextField(text: $searchText, prompt: "Search \(shownSection.rawValue)",
+                                        field: .audiobooksTab)
                     }
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
                     Divider()
-                    if shown.isEmpty {
-                        ContentUnavailableView.search(text: searchText)
+                    if shownSection == .authors {
+                        authorsList(books)
                     } else {
-                        // AppKit, not a SwiftUI `List`: the same checklist
-                        // as the Q2 page's Music tab (see `ChecklistTableView`).
-                        ChecklistTableView(rows: shown.map(checklistRow),
-                                           ticked: Set(shown.filter(settings.isTicked).map(\.id)),
-                                           columns: [ChecklistColumn(id: "length", width: 70),
-                                                     ChecklistColumn(id: "size", width: 70)],
-                                           isEnabled: !settings.includesAll) { id, isOn, isForAll in
-                            // ⌘-click: every book shown takes this box's
-                            // new state, like the Music tab and Finder.
-                            let ids = isForAll ? Set(shown.map(\.id)) : [id]
-                            devices.editSyncSettings { $0.audiobooks.setTicked(isOn, ids: ids, in: books) }
-                        }
+                        booksList(books)
                     }
                 }
                 // Like Finder: audiobooks off dims everything below the box.
@@ -136,6 +139,78 @@ struct DeviceAudiobooksView: View {
                 Divider()
                 footer(books)
             }
+            .onChange(of: section) { searchText = "" }
+        }
+    }
+
+    /// The list that shows: the chosen one under "Selected", and the
+    /// (dimmed) books under "All audiobooks".
+    private var shownSection: BookList {
+        settings.includesAll ? .books : section
+    }
+
+    /// The Authors | Books bar, with the number ticked in each, like the
+    /// Music tab's section bar.
+    private var sectionPicker: some View {
+        Picker("Section", selection: $section) {
+            ForEach(BookList.allCases) { choice in
+                let count = choice == .authors ? settings.authors.count : settings.bookIDs.count
+                Text(count > 0 ? "\(choice.rawValue) (\(count))" : choice.rawValue).tag(choice)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+    }
+
+    /// Each author with a tick box and their book count. Ticking one
+    /// chooses every book by them, including books added later.
+    @ViewBuilder
+    private func authorsList(_ books: [Audiobook]) -> some View {
+        let query = searchText.trimmingCharacters(in: .whitespaces)
+        let shown = AudiobookAuthors.groups(for: books)
+            .filter { query.isEmpty || $0.title.localizedStandardContains(query) }
+        if shown.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else {
+            ChecklistTableView(rows: shown.map {
+                                   ChecklistRow(id: $0.id, title: $0.title, subtitle: nil,
+                                                columns: [$0.trackIDs.count.formatted()])
+                               },
+                               ticked: Set(shown.map(\.id).filter {
+                                   settings.authors.contains(AudiobookAuthors.key(fromID: $0))
+                               })) { id, isOn, isForAll in
+                // ⌘-click: every author shown takes this box's new state.
+                let keys = Set((isForAll ? shown.map(\.id) : [id]).map(AudiobookAuthors.key(fromID:)))
+                devices.editSyncSettings { $0.audiobooks.setTicked(isOn, authors: keys) }
+            }
+            // Rebuilt when the bar switches: the lists have different columns.
+            .id(BookList.authors)
+        }
+    }
+
+    /// Every book with a tick box, length, size and any problem. A book
+    /// chosen by its author isn't shown ticked here, like an album under a
+    /// ticked artist in the Music tab.
+    @ViewBuilder
+    private func booksList(_ books: [Audiobook]) -> some View {
+        let shown = filtered(books)
+        if shown.isEmpty {
+            ContentUnavailableView.search(text: searchText)
+        } else {
+            // AppKit, not a SwiftUI `List`: the same checklist
+            // as the Q2 page's Music tab (see `ChecklistTableView`).
+            ChecklistTableView(rows: shown.map(checklistRow),
+                               ticked: Set(shown.filter(settings.isTicked).map(\.id)),
+                               columns: [ChecklistColumn(id: "length", width: 70),
+                                         ChecklistColumn(id: "size", width: 70)],
+                               isEnabled: !settings.includesAll) { id, isOn, isForAll in
+                // ⌘-click: every book shown takes this box's
+                // new state, like the Music tab and Finder.
+                let ids = isForAll ? Set(shown.map(\.id)) : [id]
+                devices.editSyncSettings { $0.audiobooks.setTicked(isOn, ids: ids, in: books) }
+            }
+            .id(BookList.books)
         }
     }
 
@@ -200,7 +275,7 @@ struct DeviceAudiobooksView: View {
     private func footer(_ books: [Audiobook]) -> some View {
         let chosen = settings.books(from: books)
         let skipped = settings.isEnabled
-            ? books.filter { $0.availability != .available && (settings.includesAll || settings.bookIDs.contains($0.id)) }
+            ? books.filter { $0.availability != .available && settings.isChosen($0) }
             : books.filter { $0.availability != .available }
         let seconds = chosen.reduce(0) { $0 + $1.durationSeconds }
         let bytes = chosen.reduce(UInt64(0)) { $0 + $1.totalSize }

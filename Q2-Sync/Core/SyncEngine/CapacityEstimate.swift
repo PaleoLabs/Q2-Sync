@@ -151,7 +151,7 @@ struct CapacityEstimate: Sendable, Equatable {
         var audiobookOnCard: Int64 = 0
         let records = manifest?.audiobooks ?? [:]
         let keptBooks: Set<String>? = audiobooks.map { books, settings in
-            Set(books.filter { settings.isEnabled && (settings.includesAll || settings.bookIDs.contains($0.id)) }.map(\.id))
+            Set(books.filter(settings.isChosen).map(\.id))
         }
         for (id, record) in records {
             let bytes = record.files.reduce(Int64(0)) { $0 + Int64($1.cardSize) }

@@ -69,8 +69,9 @@ Finder, your changes wait for **Apply** (or **Revert**), and you can untick
 **Sync music** to sync only audiobooks.
 
 ### 📚 Audiobooks from Apple Books
-On Q2 Pod, sync **all your audiobooks or just the ones you tick** from Apple
-Books, like Finder does for an iPod. Each book gets its own folder in
+On Q2 Pod, sync **all your audiobooks or just the authors and books you
+tick** from Apple Books, like Finder does for an iPod (a ticked author's new
+books come too). Each book gets its own folder in
 `Audiobooks`, where Q2 Pod remembers your place and shows chapters. Protected
 (DRM) books are listed but can't be ticked. Browse them in the sidebar's
 **Audiobooks › Books** section, by author like the Music browser, which

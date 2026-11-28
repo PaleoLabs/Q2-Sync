@@ -316,27 +316,12 @@ final class AudiobookBrowserCache {
         }
     }
 
-    /// All Books, then each author by name, then Unknown Author (books
-    /// with none), like Music's Unknown Genre. The rows' IDs are the book
-    /// IDs. Authors that differ only in case are one row.
+    /// All Books, then each author by name, then Unknown Author (see
+    /// `AudiobookAuthors`, shared with the Q2 page's Audiobooks tab). The
+    /// rows' track IDs are the book IDs.
     static func groups(for books: [Audiobook]) -> [TrackGroup] {
         let all = TrackGroup(id: allID, title: "All Books", subtitle: nil, trackIDs: books.map(\.id))
-        var names: [String: String] = [:]
-        var ids: [String: [String]] = [:]
-        var unknown: [String] = []
-        for book in books {
-            guard let author = book.author?.trimmingCharacters(in: .whitespaces), !author.isEmpty else {
-                unknown.append(book.id)
-                continue
-            }
-            let key = author.lowercased()
-            if names[key] == nil { names[key] = author }
-            ids[key, default: []].append(book.id)
-        }
-        let authors = names.sorted { SortKey.compare($0.value, $1.value) }
-            .map { TrackGroup(id: "author:" + $0.key, title: $0.value, subtitle: nil, trackIDs: ids[$0.key] ?? []) }
-        let none = unknown.isEmpty ? [] : [TrackGroup(id: "author:", title: "Unknown Author", subtitle: nil, trackIDs: unknown)]
-        return [all] + authors + none
+        return [all] + AudiobookAuthors.groups(for: books)
     }
 
     private var key: Key?

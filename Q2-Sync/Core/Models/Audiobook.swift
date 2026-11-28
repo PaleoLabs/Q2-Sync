@@ -70,6 +70,13 @@ struct Audiobook: Codable, Hashable, Identifiable, Sendable {
     /// Total size of all parts in bytes.
     var totalSize: UInt64 { parts.reduce(0) { $0 + $1.fileSize } }
 
+    /// The author as a ticked author is remembered: trimmed and lowercased,
+    /// so authors that differ only in case are one. Empty for a book with
+    /// no author (listed as Unknown Author).
+    var authorKey: String {
+        (author ?? "").trimmingCharacters(in: .whitespaces).lowercased()
+    }
+
     /// `true` if a part is long enough that Q2 Pod may refuse to play it.
     var hasLongPart: Bool {
         parts.contains { $0.durationSeconds > Self.longPartWarningSeconds }
@@ -79,6 +86,41 @@ struct Audiobook: Codable, Hashable, Identifiable, Sendable {
     /// README puts at "around 40 hours". It's a memory limit, not a time
     /// limit, so this is only a warning: a 16-hour book has played fine.
     static let longPartWarningSeconds: Double = 35 * 3600
+}
+
+/// Audiobooks grouped by author, for the sidebar's Books browser and the
+/// Q2 page's Audiobooks tab.
+enum AudiobookAuthors {
+
+    /// The start of an author row's ID; the rest is `Audiobook.authorKey`.
+    static let idPrefix = "author:"
+
+    /// Each author by name, then Unknown Author (books with none), like
+    /// Music's Unknown Genre. A row's ID is `"author:"` + the author key;
+    /// its track IDs are the book IDs, in the order given.
+    static func groups(for books: [Audiobook]) -> [TrackGroup] {
+        var names: [String: String] = [:]
+        var ids: [String: [String]] = [:]
+        var unknown: [String] = []
+        for book in books {
+            let key = book.authorKey
+            guard !key.isEmpty else {
+                unknown.append(book.id)
+                continue
+            }
+            if names[key] == nil { names[key] = book.author?.trimmingCharacters(in: .whitespaces) }
+            ids[key, default: []].append(book.id)
+        }
+        let authors = names.sorted { SortKey.compare($0.value, $1.value) }
+            .map { TrackGroup(id: idPrefix + $0.key, title: $0.value, subtitle: nil, trackIDs: ids[$0.key] ?? []) }
+        let none = unknown.isEmpty ? [] : [TrackGroup(id: idPrefix, title: "Unknown Author", subtitle: nil, trackIDs: unknown)]
+        return authors + none
+    }
+
+    /// The author key in a row ID made by `groups(for:)`.
+    static func key(fromID id: String) -> String {
+        String(id.dropFirst(idPrefix.count))
+    }
 }
 
 /// The Audiobooks tab's search field.

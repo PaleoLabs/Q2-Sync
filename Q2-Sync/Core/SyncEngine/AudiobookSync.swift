@@ -204,9 +204,7 @@ enum AudiobookPlanner {
         let wanted = selection.books(from: books)
         let wantedIDs = Set(wanted.map(\.id))
         // Chosen but not copyable now: kept on the card, never removed.
-        plan.skipped = selection.isEnabled ? books.filter {
-            $0.availability != .available && (selection.includesAll || selection.bookIDs.contains($0.id))
-        } : []
+        plan.skipped = books.filter { $0.availability != .available && selection.isChosen($0) }
         let keepIDs = wantedIDs.union(plan.skipped.map(\.id))
 
         // Folders spoken for: everything in Audiobooks/ now, plus every

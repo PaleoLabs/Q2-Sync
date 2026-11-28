@@ -18,7 +18,7 @@ import Testing
 
 /// A fake audiobook whose parts are real temp files of the given sizes.
 private func makeBook(_ id: String, _ title: String, in mac: URL, parts: [(String, Int)],
-                      availability: TrackAvailability = .available) throws -> Audiobook {
+                      author: String? = nil, availability: TrackAvailability = .available) throws -> Audiobook {
     let made = try parts.map { name, bytes -> AudiobookPart in
         let url = mac.appending(path: "\(id)-\(name)")
         try Data(repeating: UInt8(bytes % 251), count: bytes).write(to: url)
@@ -32,7 +32,7 @@ private func makeBook(_ id: String, _ title: String, in mac: URL, parts: [(Strin
         try? FileManager.default.moveItem(at: part.fileURL, to: target)
         return AudiobookPart(fileURL: target, trackNumber: 0, discNumber: 0, durationSeconds: 3600, fileSize: part.fileSize)
     }
-    return Audiobook(id: id, title: title, author: nil, durationSeconds: 3600, parts: renamed,
+    return Audiobook(id: id, title: title, author: author, durationSeconds: 3600, parts: renamed,
                      availability: availability)
 }
 
@@ -160,6 +160,20 @@ struct AudiobookPlannerTests {
         #expect(p.booksToAdd == 1)
         #expect(p.booksToUpdate == 2)
         #expect(p.booksToRemove == 1)
+    }
+
+    @Test("A ticked author's books are copied, protected ones skipped; other authors' aren't")
+    func tickedAuthor() throws {
+        let card = try TestCard(); defer { card.cleanUp() }
+        let mac = try makeTempFolder()
+        let martian = try makeBook("m", "The Martian", in: mac, parts: [("m.m4b", 10)], author: "Andy Weir")
+        let hail = try makeBook("h", "Project Hail Mary", in: mac, parts: [("h.m4b", 5)],
+                                author: "andy weir", availability: .drmProtected)
+        let contact = try makeBook("c", "Contact", in: mac, parts: [("c.m4b", 3)], author: "Carl Sagan")
+        let selection = AudiobookSelection(isEnabled: true, includesAll: false, authors: ["andy weir"])
+        let (p, _) = try plan([martian, hail, contact], selection, card: card)
+        #expect(p.copies.map(\.bookID) == ["m"])
+        #expect(p.skipped.map(\.id) == ["h"])
     }
 
     @Test("Off, or nothing ticked under Selected: nothing to copy")

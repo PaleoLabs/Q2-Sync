@@ -54,6 +54,7 @@ enum AudiobookHealthCheck {
         let chosen = books.filter { book in
             guard let selection else { return true }
             return selection.includesAll || selection.bookIDs.contains(book.id)
+                || selection.authors.contains(book.authorKey)
         }
         let missing = chosen.count { $0.availability == .fileMissing }
         let local = missing + chosen.count { $0.availability == .available }

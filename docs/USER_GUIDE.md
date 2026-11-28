@@ -231,9 +231,16 @@ have chapters, and stay out of your music and shuffle.
    Books' folder, already selected: click **Allow Access**. Q2 Sync only reads
    it, and remembers the permission.
 3. Tick **Sync audiobooks onto** your Q2, then under **Sync:** choose **All
-   audiobooks** or **Selected audiobooks** and tick the books you want. The
-   **Search Audiobooks** box finds books by title or author (**⌘F** puts the
-   cursor there). **⌘**-click a box to tick or untick every book shown.
+   audiobooks** or **Selected audiobooks**. Under Selected, choose
+   **Authors** or **Books** in the bar above the list, like Artists and
+   Albums on the Music tab, and tick what you want. Ticking an author
+   syncs every book by them, including books you add to Apple Books
+   later; **Unknown Author**, at the end, covers books with no author. A
+   book chosen by its author isn't ticked in the Books list, just as an
+   album isn't ticked when you tick its artist. The bar shows how many are
+   ticked in each, e.g. **Authors (2)**. The search box searches the list
+   that's showing: authors by name, books by title or author (**⌘F** puts
+   the cursor there). **⌘**-click a box to tick or untick everything shown.
 4. Click **Apply**, as for music.
 
 - **Protected books can't be synced.** Most audiobooks bought in the Apple

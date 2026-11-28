@@ -326,6 +326,51 @@ struct AudiobookSelectionTests {
         #expect(selection.books(from: library).map(\.id) == ["a"])
     }
 
+    @Test("A ticked author chooses their books, now and later, ignoring case")
+    func tickedAuthor() {
+        func book(_ id: String, _ author: String?, _ availability: TrackAvailability = .available) -> Audiobook {
+            Audiobook(id: id, title: id, author: author, durationSeconds: 1, parts: [], availability: availability)
+        }
+        let library = [book("m", "Andy Weir"), book("h", " ANDY WEIR "), book("c", "Carl Sagan"),
+                       book("x", nil), book("drm", "Andy Weir", .drmProtected)]
+        var selection = AudiobookSelection(isEnabled: true, includesAll: false)
+        selection.setTicked(true, authors: ["andy weir"])
+        #expect(selection.books(from: library).map(\.id) == ["m", "h"])
+        #expect(selection.isChosen(book("drm", "Andy Weir", .drmProtected)), "Chosen, so counted as can't be synced")
+        #expect(!selection.isTicked(library[0]), "The Books list shows only the book's own tick")
+        #expect(selection.books(from: library + [book("new", "Andy Weir")]).map(\.id) == ["m", "h", "new"])
+        #expect(!selection.choosesNothing)
+
+        selection.setTicked(true, authors: [""])
+        #expect(selection.books(from: library).map(\.id) == ["m", "h", "x"], "Unknown Author is a tickable author")
+        selection.setTicked(false, authors: ["andy weir", ""])
+        #expect(selection.choosesNothing)
+
+        selection.includesAll = true
+        selection.setTicked(true, authors: ["carl sagan"])
+        #expect(selection.authors.isEmpty, "Ignored under All")
+    }
+
+    @Test("Authors group books by case-blind name, Unknown Author last")
+    func authorGroups() {
+        func book(_ id: String, _ author: String?) -> Audiobook {
+            Audiobook(id: id, title: id, author: author, durationSeconds: 1, parts: [], availability: .available)
+        }
+        let groups = AudiobookAuthors.groups(for: [book("1", "Zadie Smith"), book("2", nil), book("3", "andy weir"),
+                                                   book("4", "Andy Weir"), book("5", "  ")])
+        #expect(groups.map(\.title) == ["andy weir", "Zadie Smith", "Unknown Author"], "First spelling seen names the row")
+        #expect(groups.map(\.trackIDs) == [["3", "4"], ["1"], ["2", "5"]])
+        #expect(groups.map { AudiobookAuthors.key(fromID: $0.id) } == ["andy weir", "zadie smith", ""])
+    }
+
+    @Test("Settings saved before author ticks load with none")
+    func oldSelectionLoads() throws {
+        let json = #"{"isEnabled":true,"includesAll":false,"bookIDs":["a"]}"#
+        let loaded = try JSONDecoder().decode(AudiobookSelection.self, from: Data(json.utf8))
+        #expect(loaded.bookIDs == ["a"])
+        #expect(loaded.authors.isEmpty)
+    }
+
     @Test("A ticked book that's later protected or gone isn't copied")
     func tickedButUnavailable() {
         let selection = AudiobookSelection(isEnabled: true, includesAll: false, bookIDs: ["drm", "gone"])
