@@ -14,11 +14,12 @@
 //      episode the app knows, downloaded or not. From `ZMTEPISODE`: ZUUID,
 //      ZTITLE, ZPUBDATE (seconds since 2001-01-01), ZPLAYSTATE (0 played,
 //      1 in progress, 2 unplayed), ZDRMKEYURI (protected episodes), and
-//      ZPODCAST → `ZMTPODCAST.Z_PK` (ZUUID, ZTITLE, ZAUTHOR, ZIMAGEURL).
+//      ZPODCAST → `ZMTPODCAST.Z_PK` (ZUUID, ZTITLE, ZAUTHOR, ZARTWORKTEMPLATEURL).
 //    • Library/Cache/Assets/Artwork/[Show-]<md5>-<W>x<H>-bb[-blurred].heic:
-//      the app's image cache. `<md5>` is the MD5 of the show's ZIMAGEURL,
-//      so a show's artwork is found without downloading it (#81). Seen on
-//      macOS 27.2: every downloaded show had a 600x600 copy.
+//      the app's image cache. `<md5>` is the MD5 of the show's
+//      ZARTWORKTEMPLATEURL (`.../{w}x{h}bb.{f}`; not ZIMAGEURL), so a show's
+//      artwork is found without downloading it (#81). Seen on macOS 27.2:
+//      every downloaded show had a 600x600 copy.
 //  Seen on macOS 27.2 with 8 shows and 6 downloads. `ZPLAYCOUNT` and
 //  `ZHASBEENPLAYED` didn't change when episodes were played, so they're
 //  not used.
@@ -171,15 +172,15 @@ enum PodcastDownloads {
 // MARK: - Artwork cache
 
 /// The Podcasts app's image cache, read-only: finds a show's artwork by
-/// its image URL (#81). Not a supported interface, so anything unexpected
-/// just means no cover.
+/// its artwork template URL (#81). Not a supported interface, so anything
+/// unexpected just means no cover.
 enum PodcastArtworkCache {
 
     /// The cache, inside the Podcasts folder.
     static let path = "Library/Cache/Assets/Artwork"
 
-    /// The cache's key for an image URL: its MD5, in lowercase hex.
-    static func key(forImageURL url: String) -> String {
+    /// The cache's key for an artwork template URL: its MD5, in lowercase hex.
+    static func key(forTemplateURL url: String) -> String {
         Insecure.MD5.hash(data: Data(url.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
@@ -233,8 +234,9 @@ struct PodcastEpisodeRow: Hashable, Sendable {
     var showID: String?
     var showTitle: String?
     var showAuthor: String?
-    /// `ZMTPODCAST.ZIMAGEURL`: the show artwork's web address.
-    var showImageURL: String?
+    /// `ZMTPODCAST.ZARTWORKTEMPLATEURL`: the show artwork's web address with
+    /// `{w}x{h}bb.{f}` placeholders. The image cache is keyed by its MD5.
+    var showArtworkTemplate: String?
 }
 
 /// Reads `MTLibrary.sqlite`, read-only.
@@ -244,7 +246,7 @@ enum PodcastDatabase {
     /// `ZPODCAST` are required; any other that's missing reads as `NULL`,
     /// so a later Podcasts version that drops one still works.
     private static let episodeColumns = ["ZTITLE", "ZPUBDATE", "ZPLAYSTATE", "ZDRMKEYURI"]
-    private static let showColumns = ["ZUUID", "ZTITLE", "ZAUTHOR", "ZIMAGEURL"]
+    private static let showColumns = ["ZUUID", "ZTITLE", "ZAUTHOR", "ZARTWORKTEMPLATEURL"]
 
     /// The rows for these episode UUIDs (others are never read).
     ///
@@ -303,7 +305,7 @@ enum PodcastDatabase {
                 episodeID: id, title: text(statement, 1), published: double(statement, 2),
                 playState: double(statement, 3).map { Int($0) }, drmKeyURI: text(statement, 4),
                 showID: text(statement, 5), showTitle: text(statement, 6), showAuthor: text(statement, 7),
-                showImageURL: text(statement, 8)))
+                showArtworkTemplate: text(statement, 8)))
         }
         return rows
     }
@@ -345,7 +347,7 @@ enum PodcastLibrary {
     /// episodes newest first. A download with no row is left out.
     ///
     /// - Parameter artwork: The image cache's files by key (see
-    ///   `PodcastArtworkCache.index`); a show whose image URL has one gets
+    ///   `PodcastArtworkCache.index`); a show whose template URL has one gets
     ///   its `artworkURL`.
     static func shows(files: [PodcastDownload], rows: [PodcastEpisodeRow],
                       artwork: [String: URL] = [:]) -> [PodcastShow] {
@@ -359,7 +361,7 @@ enum PodcastLibrary {
             let showTitle = cleaned(row.showTitle) ?? "Podcast"
             // Episodes without a show row are grouped under their title.
             let showID = cleaned(row.showID) ?? "untitled:\(showTitle)"
-            showInfo[showID] = showInfo[showID] ?? (showTitle, cleaned(row.showAuthor), cleaned(row.showImageURL))
+            showInfo[showID] = showInfo[showID] ?? (showTitle, cleaned(row.showAuthor), cleaned(row.showArtworkTemplate))
             episodesByShow[showID, default: []].append(PodcastEpisode(
                 id: file.id, showID: showID, showTitle: showTitle,
                 title: cleaned(row.title) ?? "Episode",
@@ -371,7 +373,7 @@ enum PodcastLibrary {
         return episodesByShow.map { id, episodes in
             PodcastShow(id: id, title: showInfo[id]?.title ?? "Podcast", author: showInfo[id]?.author,
                         episodes: episodes.sorted(by: newestFirst),
-                        artworkURL: showInfo[id]?.image.flatMap { artwork[PodcastArtworkCache.key(forImageURL: $0)] })
+                        artworkURL: showInfo[id]?.image.flatMap { artwork[PodcastArtworkCache.key(forTemplateURL: $0)] })
         }
         .sorted {
             let order = $0.title.localizedStandardCompare($1.title)

@@ -641,11 +641,13 @@ allowed once with a read-only bookmark (`App/PodcastsAccess.swift`).
 (`<ZUUID>.<ext>`) and describes each from `Documents/MTLibrary.sqlite`,
 opened `mode=ro` (it's safe while Podcasts runs): `ZMTEPISODE` joined to
 `ZMTPODCAST`. A show's artwork comes from the app's image cache,
-`Library/Cache/Assets/Artwork/[Show-]<md5 of ZIMAGEURL>-<W>x<H>-bb.heic`
+`Library/Cache/Assets/Artwork/[Show-]<md5>-<W>x<H>-bb.heic`, where `<md5>`
+is the MD5 of the show's `ZARTWORKTEMPLATEURL` (the address ending
+`{w}x{h}bb.{f}`; `ZIMAGEURL`'s MD5 matches nothing)
 (`PodcastArtworkCache`: the largest sharp copy per show, no links, nothing
 outside the folder; seen at 600x600 for every show), as
-`PodcastShow.artworkURL`; nothing is downloaded. Only `ZPLAYSTATE` tracks played state reliably (0 played, 1 in
-progress, 2 unplayed). A file with no row is left out; video and protected
+`PodcastShow.artworkURL`; nothing is downloaded. Only `ZPLAYSTATE` tracks
+played state reliably (0 played, 1 in progress, 2 unplayed). A file with no row is left out; video and protected
 (`ZDRMKEYURI`) episodes are listed but can't sync. `SyncCoordinator.prepare`
 reads it fresh at each sync and calls `PodcastPlanner.plan`; on a read error
 it sets `PodcastPlan.note` and plans no podcast changes. What's chosen

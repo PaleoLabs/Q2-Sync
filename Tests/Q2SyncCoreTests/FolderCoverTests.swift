@@ -44,9 +44,12 @@ struct FolderCoverTests {
                     source: URL(filePath: "/tmp/\(id).mp3"), sourceSize: 100, destination: "\(folder)/\(id).mp3")
     }
 
-    @Test("The image cache's key is the image URL's MD5, and its best file the largest sharp one")
+    @Test("The image cache's key is the artwork template URL's MD5, and its best file the largest sharp one")
     func cacheNames() {
-        #expect(PodcastArtworkCache.key(forImageURL: "abc") == "900150983cd24fb0d6963f7d28e17f72")
+        // Up First's template URL and its cached file's key, seen on macOS 27.2.
+        let upFirst = "https://is1-ssl.mzstatic.com/image/thumb/Podcasts211/v4/0e/35/25/"
+            + "0e352569-e694-81d9-ea55-5f935981c15a/mza_1788275989855583986.png/{w}x{h}bb.{f}"
+        #expect(PodcastArtworkCache.key(forTemplateURL: upFirst) == "bbcacc2e7a93ff3a8e446aecde353553")
         let k = "0123456789abcdef0123456789abcdef", k2 = "fedcba9876543210fedcba9876543210"
         let best = PodcastArtworkCache.bestFiles(among: [
             "Show-\(k)-300x300-bb-blurred.heic", "Show-\(k)-600x600-bb-blurred.heic",
@@ -56,16 +59,16 @@ struct FolderCoverTests {
         #expect(best == [k: "Show-\(k)-600x600-bb.heic", k2: "\(k2)-1080x1080-bb.heic"])
     }
 
-    @Test("A show gets the cached artwork for its image URL")
+    @Test("A show gets the cached artwork for its artwork template URL")
     func showsGetArtwork() {
-        let url = "https://example.com/show.png/1400x1400bb.png"
+        let url = "https://example.com/show.png/{w}x{h}bb.{f}"
         let cached = URL(filePath: "/tmp/Artwork/Show-x-600x600-bb.heic")
         let files = [PodcastDownload(id: "E1", url: URL(filePath: "/tmp/E1.mp3"), size: 1, kind: .audio),
                      PodcastDownload(id: "E2", url: URL(filePath: "/tmp/E2.mp3"), size: 1, kind: .audio)]
-        let rows = [PodcastEpisodeRow(episodeID: "E1", showID: "S1", showTitle: "One", showImageURL: url),
-                    PodcastEpisodeRow(episodeID: "E2", showID: "S2", showTitle: "Two", showImageURL: "https://other")]
+        let rows = [PodcastEpisodeRow(episodeID: "E1", showID: "S1", showTitle: "One", showArtworkTemplate: url),
+                    PodcastEpisodeRow(episodeID: "E2", showID: "S2", showTitle: "Two", showArtworkTemplate: "https://other")]
         let shows = PodcastLibrary.shows(files: files, rows: rows,
-                                         artwork: [PodcastArtworkCache.key(forImageURL: url): cached])
+                                         artwork: [PodcastArtworkCache.key(forTemplateURL: url): cached])
         #expect(shows.map(\.artworkURL) == [cached, nil])
     }
 
