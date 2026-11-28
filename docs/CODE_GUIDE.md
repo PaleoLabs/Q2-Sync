@@ -429,6 +429,38 @@ preview's album rows (by folder and album tag).
 
 ### Views (`Q2-Sync/Views`)
 
+> **Rule for every browser and every new media type: copy the Music
+> browser, don't design a new one.** Same layout, same look, same parts,
+> so nothing has to be redone later for speed or consistency:
+>
+> - **Layout:** list on the left, items on the right, Info panel on the
+>   far right (Artists/Albums/Genres/Playlists › songs, Shows › episodes,
+>   Authors › books, Albums › photos). White lists; only the app's
+>   sidebar is gray. Both panes fill the height.
+> - **Toolbar and title:** "<Category>" with "Compared with <Q2>" under
+>   it, then Refresh <Library>, <Item> Info (⌘I) and Search (⌘F); double-
+>   click or right-click › Show Info opens the Info panel.
+> - **Marks:** the On Q2 column is the icon alone, as in Music: green
+>   check, teal half circle, grey arrow, or a dash for not chosen
+>   (`TableIcon`). No text labels in the column; words go in the Info panel.
+> - **Sidebar footer:** "<count> · <size or groups>", read time, "<source>
+>   looks healthy", like `LibraryStatusView`.
+>
+> **Build lists on the shared AppKit tables, never SwiftUI `Table` or
+> `List`.** A library list
+> can be thousands of rows, and SwiftUI hosts a view per cell; that hung
+> the app twice (songs, then All Photos). So a browser is a list on the
+> left in `GroupTableView` (an "All …" row first, then the groups, with the
+> On Q2 check and a count), items on the right in an `NSTableView` built
+> like `TrackTableView` / `PhotoTableView`, with cells from
+> `AppKitTableSupport.swift` (`TableCells`, `TableIcon`), and derived marks
+> and lookups kept in a cache keyed on the library read and the Q2 record
+> (`MusicTabCache`, `PhotoBrowserCache`), not worked out on every redraw.
+> The On Q2 column is the icon alone, as in Music: check, half circle,
+> arrow, or a dash for not chosen. Extend these shared pieces rather than
+> writing a new kind of list. (Books and Episodes still use SwiftUI `Table`
+> and a single list; they're being moved to this layout.)
+
 `RootView` (sidebar + detail, sheets; other set-up cards and waiting drives share one always-present sidebar row, `OtherDrivesSidebarRow`, since adding a row while a sheet was open blanked the whole sidebar list), `PinnedSidebar` (keeps that sidebar from being collapsed, through the AppKit split view; there's also no toolbar button or menu item for hiding it), `DeviceView` (header, General/Music/Audiobooks/Podcasts/Photos tabs,
 `DeviceGeneralView`), `UpdateNoticeView` (a new version, up to date, or a failed check), `DeviceMusicView` (selection checkboxes in `ChecklistTableView`, an AppKit
 table like the browser's; summary bar; the "Choose what to put on your Q2" line wraps with `frame(maxWidth:)`, not `fixedSize(vertical:)`, which made the page overflow the window on a new card; the line stays laid out but goes invisible once something is ticked, so the list doesn't jump up),
