@@ -41,13 +41,13 @@ struct PhotoBrowserView: View {
     /// The selected photos.
     @State private var selection: Set<PhotoAsset.ID> = []
 
-    /// Column sorting; oldest first, like Photos.
-    @State private var sortOrder = [KeyPathComparator(\PhotoAsset.created)]
-
     /// Whether the photo inspector is open (remembered across launches).
     @AppStorage("showPhotoInfo") private var showPhotoInfo = false
 
     @State private var searchText = ""
+
+    /// The marks and lookups, kept between clicks (see `PhotoBrowserCache`).
+    @State private var cache = PhotoBrowserCache()
     @FocusState private var isSearchFocused: Bool
 
     private var model: PhotoLibraryModel { autoSync.photos }
@@ -93,9 +93,10 @@ struct PhotoBrowserView: View {
         // Enables View › Show Photo Info while this view is showing.
         .focusedSceneValue(\.offersPhotoInfo, true)
         .inspector(isPresented: $showPhotoInfo) {
-            let photo = selection.count == 1 ? model.contents?.assetsByID[selection.first ?? ""] : nil
+            let data = data
+            let photo = selection.count == 1 ? data?.assetsByID[selection.first ?? ""] : nil
             PhotoInspectorView(photo: photo, selectedCount: selection.count,
-                               placement: photo.flatMap { marks?.placement(of: $0) },
+                               placement: photo.flatMap { data?.marks.placement(of: $0) },
                                albums: photo.map { albumTitles(of: $0) } ?? [])
                 .inspectorColumnWidth(min: 220, ideal: 260, max: 300)
         }
@@ -110,12 +111,20 @@ struct PhotoBrowserView: View {
         }
     }
 
-    /// The Q2 compared with, and its photos.
-    private var marks: PhotoMarks? {
+    /// The marks against the Q2 compared with, and the lookups the list
+    /// and table need. Worked out once per library read, Q2 record or
+    /// settings change, not on every click: the marks plan the whole
+    /// library, which made each album click lag.
+    private var data: PhotoBrowserCache.Values? {
         guard let library = model.contents else { return nil }
         let reference = devices.referenceContents
-        return PhotoMarks(record: reference?.record, selection: reference?.device.effectivePhotos,
-                          library: library)
+        let settings = reference?.device.effectivePhotos
+        let key = PhotoBrowserCache.Key(libraryLoad: model.loadCount, device: reference?.device.volumeUUID,
+                                        checkedAt: reference?.record.checkedAt,
+                                        onQ2Count: reference?.record.photoAssetIDs?.count, settings: settings)
+        return cache.data(for: key) {
+            PhotoBrowserCache.Values(library: library, record: reference?.record, selection: settings)
+        }
     }
 
     /// The user albums a photo is in, for the info panel.
@@ -149,19 +158,20 @@ struct PhotoBrowserView: View {
                 Button("Check Again") { Task { await model.load() } }
             }
         case .loaded(let library):
-            let marks = marks
+            let data = data ?? PhotoBrowserCache.Values(library: library, record: nil, selection: nil)
             HSplitView {
-                albumList(library, marks: marks)
-                    .frame(minWidth: 180, idealWidth: 230, maxWidth: 360)
-                photos(library, marks: marks)
-                    .frame(minWidth: 360, maxWidth: .infinity)
+                albumList(library, data: data)
+                    .frame(minWidth: 180, idealWidth: 230, maxWidth: 360, maxHeight: .infinity)
+                // Both panes fill the height: an empty album's message is
+                // short, and HSplitView would shrink the list to match.
+                photos(library, data: data)
+                    .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }
 
     /// All Photos, the Photos library's own albums, then the user's.
-    private func albumList(_ library: PhotoLibraryContents, marks: PhotoMarks?) -> some View {
-        let assets = library.assetsByID
+    private func albumList(_ library: PhotoLibraryContents, data: PhotoBrowserCache.Values) -> some View {
         let special = library.albums.filter { [.favorites, .recentlyAdded].contains($0.kind) }
         let mediaTypes = library.albums.filter { $0.kind == .mediaType }
         let hidden = library.albums.filter { $0.kind == .hidden }
@@ -171,14 +181,14 @@ struct PhotoBrowserView: View {
             PhotoBrowserAlbumRow(title: album.title, symbol: album.kind.symbolName,
                                  folderPath: album.folderPath,
                                  count: album.assetIDs.count,
-                                 onQ2: marks?.onQ2Count(of: album.assetIDs.compactMap { assets[$0] }),
+                                 onQ2: data.onQ2ByAlbum?[album.id],
                                  isChosen: selection.map { $0.isEnabled && $0.isTicked(album) } ?? false)
                 .tag(Optional(album.id))
         }
         return List(selection: $albumID) {
             PhotoBrowserAlbumRow(title: "All Photos", symbol: "photo.on.rectangle",
                                  folderPath: [], count: library.assets.count,
-                                 onQ2: marks?.onQ2Count(of: library.assets),
+                                 onQ2: data.allOnQ2,
                                  isChosen: selection.map { $0.isEnabled && $0.includesAll } ?? false)
                 .tag(PhotoAlbum.ID?.none)
             ForEach(special) { row($0) }
@@ -194,20 +204,21 @@ struct PhotoBrowserView: View {
                 }
             }
         }
-        .listStyle(.sidebar)
+        // A white content list, like Mail's middle column: only the app's
+        // own sidebar is gray, and the photo table beside it has the stripes.
+        .listStyle(.inset)
     }
 
     /// The chosen album's photos, narrowed by the search field.
     @ViewBuilder
-    private func photos(_ library: PhotoLibraryContents, marks: PhotoMarks?) -> some View {
-        let assets = library.assetsByID
+    private func photos(_ library: PhotoLibraryContents, data: PhotoBrowserCache.Values) -> some View {
         let album = albumID.flatMap { id in library.albums.first { $0.id == id } }
-        let inAlbum = album.map { $0.assetIDs.compactMap { assets[$0] } }
-            ?? library.assets.filter { !$0.isHidden } // All Photos leaves Hidden out, like Photos.
+        let inAlbum = album.map { $0.assetIDs.compactMap { data.assetsByID[$0] } } ?? data.allPhotos
         let query = searchText.trimmingCharacters(in: .whitespaces)
-        let shown = (query.isEmpty ? inAlbum : inAlbum.filter {
+        // The table sorts (oldest first, like Photos).
+        let shown = query.isEmpty ? inAlbum : inAlbum.filter {
             $0.displayName.localizedCaseInsensitiveContains(query)
-        }).sorted(using: sortOrder)
+        }
         if shown.isEmpty {
             if query.isEmpty {
                 ContentUnavailableView("No Photos", systemImage: "photo",
@@ -217,7 +228,11 @@ struct PhotoBrowserView: View {
             }
         } else {
             VStack(spacing: 0) {
-                table(shown, marks: marks)
+                PhotoTableView(photos: shown, marks: data.marks,
+                               onSelect: { selection = $0 },
+                               onShowInfo: { showPhotoInfo = true },
+                               // Double-click, like the song, book and episode tables.
+                               onDoubleClick: { showPhotoInfo.toggle() })
                 if let album, album.assetIDs.count > PhotoPlanner.maximumPerGrid {
                     Divider()
                     Label("The Q2 shows only the first \(PhotoPlanner.maximumPerGrid) photos of an album. All are copied.",
@@ -229,47 +244,6 @@ struct PhotoBrowserView: View {
                         .padding(.vertical, 6)
                 }
             }
-        }
-    }
-
-    private func table(_ photos: [PhotoAsset], marks: PhotoMarks?) -> some View {
-        Table(photos, selection: $selection, sortOrder: $sortOrder) {
-            TableColumn("Name", value: \.displayName, comparator: .localizedStandard) { photo in
-                HStack(spacing: 4) {
-                    Text(photo.displayName).help(photo.displayName)
-                    if photo.isFavorite {
-                        Image(systemName: "heart.fill").foregroundStyle(.secondary)
-                            .help("A favourite in Photos")
-                    }
-                }
-            }
-            .width(min: 140, ideal: 220)
-            TableColumn("Date", value: \.created) { photo in
-                Text(photo.created.formatted(date: .abbreviated, time: .shortened))
-                    .monospacedDigit().foregroundStyle(.secondary)
-            }
-            .width(min: 120, ideal: 150, max: 180)
-            TableColumn("Size", value: \.pixelCount) { photo in
-                Text("\(photo.pixelWidth) × \(photo.pixelHeight)")
-                    .monospacedDigit().foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
-            .width(min: 80, ideal: 100, max: 120)
-            TableColumn("Q2") { photo in
-                PhotoStatusLabel(placement: marks?.placement(of: photo))
-            }
-            .width(min: 100, ideal: 130)
-        }
-        .contextMenu(forSelectionType: PhotoAsset.ID.self) { ids in
-            Button("Show Info") {
-                selection = ids
-                showPhotoInfo = true
-            }
-            .disabled(ids.isEmpty)
-        } primaryAction: { ids in
-            // Double-click, like the song, book and episode tables.
-            selection = ids
-            showPhotoInfo.toggle()
         }
     }
 
@@ -322,26 +296,6 @@ private struct PhotoBrowserAlbumRow: View {
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .help(onQ2 == nil ? "Photos in this album." : "Photos of this album on the Q2, of all its photos.")
-        }
-    }
-}
-
-/// A photo's place with the Q2.
-struct PhotoStatusLabel: View {
-    let placement: TrackPlacement?
-
-    var body: some View {
-        switch placement {
-        case .onQ2:
-            Label("On Q2", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
-        case .nextSync:
-            Label("Next sync", systemImage: "arrow.down.circle").foregroundStyle(.secondary)
-                .help("Copied to the Q2 at the next sync.")
-        case .notChosen:
-            Label("Not chosen", systemImage: "minus.circle").foregroundStyle(.secondary)
-                .help("Not chosen on the Q2's Photos tab.")
-        case .cantSync, nil:
-            EmptyView()
         }
     }
 }
@@ -451,5 +405,62 @@ extension PhotoAlbumKind {
         case .hidden: "eye.slash"
         case .user: "rectangle.stack"
         }
+    }
+}
+
+/// The Albums browser's marks and lookups, kept until something they depend
+/// on changes, like `MusicTabCache`. A class held in `@State`: updating it
+/// doesn't redraw the view.
+final class PhotoBrowserCache {
+
+    /// Everything the data depends on.
+    struct Key: Equatable {
+        /// `PhotoLibraryModel.loadCount`, not the library (big to compare).
+        var libraryLoad: Int
+        /// The Q2 compared with, when its record was taken and how many
+        /// photos it records.
+        var device: String?
+        var checkedAt: Date?
+        var onQ2Count: Int?
+        /// Its applied photo settings (what "next sync" means).
+        var settings: PhotoSelection?
+    }
+
+    /// What the list, table and Photo Info read.
+    struct Values {
+        let marks: PhotoMarks
+        let assetsByID: [String: PhotoAsset]
+        /// All Photos: every photo except hidden ones, like Photos.
+        let allPhotos: [PhotoAsset]
+        /// Photos on the Q2 for All Photos (all photos, hidden included, as
+        /// before) and for each album, or `nil` without a Q2.
+        let allOnQ2: Int?
+        let onQ2ByAlbum: [PhotoAlbum.ID: Int]?
+
+        init(library: PhotoLibraryContents, record: CardContentsRecord?, selection: PhotoSelection?) {
+            let marks = PhotoMarks(record: record, selection: selection, library: library)
+            let assetsByID = library.assetsByID
+            self.marks = marks
+            self.assetsByID = assetsByID
+            allPhotos = library.assets.filter { !$0.isHidden }
+            allOnQ2 = marks.onQ2Count(of: library.assets)
+            onQ2ByAlbum = marks.hasQ2
+                ? Dictionary(library.albums.map { album in
+                    (album.id, marks.onQ2Count(of: album.assetIDs.compactMap { assetsByID[$0] }) ?? 0)
+                }, uniquingKeysWith: { first, _ in first })
+                : nil
+        }
+    }
+
+    private var key: Key?
+    private var stored: Values?
+
+    /// The kept data if `key` matches, else `make()`'s (then kept).
+    func data(for key: Key, _ make: () -> Values) -> Values {
+        if key == self.key, let stored { return stored }
+        let made = make()
+        self.key = key
+        stored = made
+        return made
     }
 }
