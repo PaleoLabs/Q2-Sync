@@ -48,10 +48,10 @@ final class AppNavigation {
     /// if it's connected when the window first appears.
     var selection: SidebarItem? {
         didSet {
-            // The Q2's page opens on General, like Finder: forget the tab
-            // when you leave it.
+            // The tab is kept when you leave the Q2's page and come back
+            // (#123), like the browsers keep their selection. A Q2 that
+            // connects opens on General (`deviceChanged`).
             if case .device = selection { return }
-            deviceTab = .general
             // Edits not applied are thrown away when you leave, like Finder.
             if case .device = oldValue { onLeaveDevicePage?() }
         }
@@ -65,7 +65,8 @@ final class AppNavigation {
     /// `AutoSyncController` to throw away unapplied edits.
     @ObservationIgnored var onLeaveDevicePage: (() -> Void)?
 
-    /// Which tab of the Q2's page is showing.
+    /// Which tab of the Q2's page is showing. Kept while you visit the
+    /// sidebar's browsers; back to General when a Q2 connects or goes.
     var deviceTab: DeviceTab = .general
 
     /// The part of the General tab to scroll into view, set by a menu
@@ -118,8 +119,15 @@ final class AppNavigation {
     ///
     /// - Parameter uuid: The connected card, or `nil` if none is.
     func deviceChanged(to uuid: String?) {
-        if let uuid { selection = .device(uuid: uuid) }
-        else if case .device = selection { selection = .connectQ2 }
+        if let uuid {
+            // A Q2 that connects opens on General, like Finder; coming
+            // back to its page later keeps the tab you left it on.
+            if selection != .device(uuid: uuid) { deviceTab = .general }
+            selection = .device(uuid: uuid)
+        } else if case .device = selection {
+            selection = .connectQ2
+            deviceTab = .general
+        }
     }
 
     /// Puts the sidebar right when the window appears: a Q2 may have come

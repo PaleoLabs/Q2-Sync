@@ -107,45 +107,18 @@ struct RootView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                // Refreshes whichever kind of content is showing.
-                if autoSync.navigation.selection == .audiobooks {
-                    Button {
-                        Task { await autoSync.audiobooks.load() }
-                    } label: {
-                        Label("Refresh Audiobooks", systemImage: "arrow.clockwise")
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .disabled(autoSync.audiobooks.state == .loading || autoSync.audiobooks.source == nil)
-                    .help(LibraryWording.refreshAudiobooksHelp)
-                } else if autoSync.navigation.selection == .podcasts {
-                    Button {
-                        Task { await autoSync.podcasts.load() }
-                    } label: {
-                        Label("Refresh Podcasts", systemImage: "arrow.clockwise")
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .disabled(autoSync.podcasts.state == .loading || autoSync.podcasts.source == nil)
-                    .help(LibraryWording.refreshPodcastsHelp)
-                } else if autoSync.navigation.selection == .photos {
-                    Button {
-                        Task { await autoSync.photos.load() }
-                    } label: {
-                        Label("Refresh Photos", systemImage: "arrow.clockwise")
-                    }
-                    .labelStyle(.titleAndIcon)
-                    .disabled(autoSync.photos.isReading || autoSync.photos.source == nil)
-                    .help(LibraryWording.refreshPhotosHelp)
-                } else {
-                    Button {
-                        Task { await library.load() }
-                    } label: {
-                        Label("Refresh Library", systemImage: "arrow.clockwise")
-                    }
-                    // Text beside the icon: a bare circle arrow was ambiguous.
-                    .labelStyle(.titleAndIcon)
-                    .disabled(library.state == .loading)
-                    .help(LibraryWording.refreshHelp)
+                // Refreshes whichever kind of content is showing, like
+                // File › Refresh (⌘R), which has the same name (#133).
+                let target = RefreshTarget(autoSync)
+                Button {
+                    Task { await target.refresh() }
+                } label: {
+                    Label(target.title, systemImage: "arrow.clockwise")
                 }
+                // Text beside the icon: a bare circle arrow was ambiguous.
+                .labelStyle(.titleAndIcon)
+                .disabled(target.isUnavailable)
+                .help(target.help)
             }
         }
         // Read the Music library the first time the window is shown (once

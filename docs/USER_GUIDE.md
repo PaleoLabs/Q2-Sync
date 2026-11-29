@@ -112,7 +112,10 @@ in a card reader.
 From now on, Q2 Sync recognizes your card automatically and shows it under
 **Devices** in the sidebar, like Finder does. When you plug it in, or open
 Q2 Sync's window with it already connected, its page opens on the
-**General** tab; with no Q2 connected, the window opens on **Artists**. It works with one card at a
+**General** tab; with no Q2 connected, the window opens on **Artists**. If you
+go to one of the sidebar's browsers and come back, the page is on the tab you
+left it on. **View › Show Q2 General**, **Show Q2 Music**, **Show Q2
+Audiobooks**, **Show Q2 Podcasts** and **Show Q2 Photos** go straight to a tab. It works with one card at a
 time: if more than one card you've set up is connected (say your Q2 by USB
 and a spare card in a reader), one is shown (the one you just set up or last clicked), and the
 others are listed below it in grey. Click one to switch to it (not while a
@@ -156,8 +159,10 @@ are kept.
 1. Click your Q2 in the sidebar, then the **Music** tab.
 2. Q2 Sync reads your Music library when the window opens and whenever the
    Q2 connects. To re-read it (after adding music, say), click **Refresh
-   Library** at the top right, or choose **File › Refresh Music Library**
-   (**⌘R**).
+   Music Library** at the top right, or choose **File › Refresh Music
+   Library** (**⌘R**). In the sidebar's Books, Episodes and Photo Albums
+   browsers, the same button and **⌘R** refresh that library instead
+   (**Refresh Audiobooks**, **Refresh Podcasts**, **Refresh Photos**).
 3. **Sync music onto** your Q2 is ticked to start with. Under **Sync:**,
    choose one (on a new Q2, nothing is chosen yet, and **Sync** waits until
    you choose):
@@ -454,7 +459,7 @@ album; its **All Photos** shows every photo on the card.
 ### Browse your photos
 
 While any of your Q2s has **Sync photos** on, the sidebar has a **Photos**
-section with **Albums** (**View › Albums**, **⌘8**). It shows your library as
+section with **Albums** (**View › Photo Albums**, **⌘8**). It shows your library as
 it relates to your Q2, even when the Q2 is unplugged:
 
 - On the left, **All Photos**, Favorites, Recently Added and Hidden, then
@@ -1056,7 +1061,7 @@ any app.
 
 **Does the Music app need to be open?**
 No. Q2 Sync reads your library through a macOS service that starts by itself
-when it's needed. Music you add or change shows up after **Refresh Library**,
+when it's needed. Music you add or change shows up after **Refresh Music Library**,
 or at your next sync.
 
 **It says "The Music library isn't responding".**
@@ -1134,8 +1139,8 @@ Choose **Help › Show Sync Logs**, or click **Show Sync Logs** on your Q2's
 | **⌘5** | Show your Q2 |
 | **⌘6** | Show Books (when the sidebar has an Audiobooks section) |
 | **⌘7** | Show Episodes (when the sidebar has a Podcasts section) |
-| **⌘8** | Show Albums (when the sidebar has a Photos section) |
-| **⌘R** | Refresh the Music library |
+| **⌘8** | Show Photo Albums (when the sidebar has a Photos section) |
+| **⌘R** | Refresh what the sidebar shows: the Music library, or Audiobooks, Podcasts or Photos in their browsers |
 | **⇧⌘R** | Show the selected songs in Finder |
 | **⌘F** | Search your library or the lists on your Q2's page, or filter the sync preview |
 | **⌘**-click a checkbox | On the Music tab, tick or untick every item shown |

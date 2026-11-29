@@ -90,7 +90,52 @@ struct HelpCommand: Commands {
     }
 }
 
-/// File › Refresh Music Library (⌘R) and Show in Finder (⇧⌘R).
+/// What Refresh re-reads: whatever the sidebar is showing (#133). The
+/// toolbar's Refresh button and File › Refresh (⌘R) both use it, so their
+/// names and what they do always agree.
+@MainActor
+struct RefreshTarget {
+    /// e.g. "Refresh Audiobooks".
+    let title: String
+    /// The toolbar button's tooltip.
+    let help: String
+    /// `true` while it's being read, or it can't be read yet.
+    let isUnavailable: Bool
+    let refresh: () async -> Void
+
+    /// The Books, Episodes and Albums (Photos) browsers refresh their own
+    /// source; everything else, the Q2's page included, the Music library.
+    init(_ controller: AutoSyncController) {
+        switch controller.navigation.selection {
+        case .audiobooks?:
+            let model = controller.audiobooks
+            self.init(title: "Refresh Audiobooks", help: LibraryWording.refreshAudiobooksHelp,
+                      isUnavailable: model.state == .loading || model.source == nil) { await model.load() }
+        case .podcasts?:
+            let model = controller.podcasts
+            self.init(title: "Refresh Podcasts", help: LibraryWording.refreshPodcastsHelp,
+                      isUnavailable: model.state == .loading || model.source == nil) { await model.load() }
+        case .photos?:
+            let model = controller.photos
+            self.init(title: "Refresh Photos", help: LibraryWording.refreshPhotosHelp,
+                      isUnavailable: model.isReading || model.source == nil) { await model.load() }
+        default:
+            let library = controller.library
+            self.init(title: "Refresh Music Library", help: LibraryWording.refreshHelp,
+                      isUnavailable: library.state == .loading) { await library.load() }
+        }
+    }
+
+    private init(title: String, help: String, isUnavailable: Bool, refresh: @escaping () async -> Void) {
+        self.title = title
+        self.help = help
+        self.isUnavailable = isUnavailable
+        self.refresh = refresh
+    }
+}
+
+/// File › Refresh (⌘R), named for what the sidebar shows (Refresh Music
+/// Library, Refresh Audiobooks…), and Show in Finder (⇧⌘R).
 struct LibraryCommands: Commands {
     let controller: AutoSyncController
 
@@ -100,9 +145,10 @@ struct LibraryCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             let navigation = controller.navigation
-            Button("Refresh Music Library") { Task { await controller.library.load() } }
+            let target = RefreshTarget(controller)
+            Button(target.title) { Task { await target.refresh() } }
                 .keyboardShortcut("r", modifiers: .command)
-                .disabled(!noticeAcknowledged || controller.library.state == .loading)
+                .disabled(!noticeAcknowledged || target.isUnavailable)
             Button("Show in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting(navigation.selectedSongFiles)
             }
@@ -137,7 +183,8 @@ struct FindCommands: Commands {
 }
 
 /// View: the library lists (⌘1–⌘4), Books (⌘6), Episodes (⌘7) and
-/// Albums (⌘8) while the sidebar shows them, and the Q2's page (⌘5).
+/// Photo Albums (⌘8) while the sidebar shows them, the Q2's page (⌘5),
+/// and each of its tabs.
 struct NavigationCommands: Commands {
     let controller: AutoSyncController
 
@@ -164,7 +211,8 @@ struct NavigationCommands: Commands {
                     .disabled(unavailable)
             }
             if controller.devices.syncsPhotosOnAnyQ2 {
-                Button("Albums") { controller.show(.photos) }
+                // Not "Albums": Music's Albums (⌘2) is already in this menu (#131).
+                Button("Photo Albums") { controller.show(.photos) }
                     .keyboardShortcut("8", modifiers: .command)
                     .disabled(unavailable)
             }
@@ -173,10 +221,11 @@ struct NavigationCommands: Commands {
             Button("Show Q2") { controller.showQ2() }
                 .keyboardShortcut("5", modifiers: .command)
                 .disabled(unavailable)
-            Button("Show Q2 Music") { controller.showQ2(tab: .music) }
-                .disabled(unavailable || connected == nil)
-            Button("Show Q2 General") { controller.showQ2(tab: .general) }
-                .disabled(unavailable || connected == nil)
+            // One per tab, in the tab bar's order (#132).
+            ForEach(DeviceTab.allCases) { tab in
+                Button("Show Q2 \(tab.rawValue)") { controller.showQ2(tab: tab) }
+                    .disabled(unavailable || connected == nil)
+            }
             Divider()
         }
     }
