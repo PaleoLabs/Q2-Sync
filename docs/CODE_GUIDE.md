@@ -519,9 +519,11 @@ Book Info (the picture in `Audiobook.artworkFileURL`, read by
 opened on first use), `HelpView` (the Help › Q2 Sync Help window,
 `HelpCommand`; draws `UserGuide` from the copy of the guide in the app's
 resources, added to the target in the project file; the Dock icon stays while
-it's open), `LibraryStatusView` (also `AudiobookStatusView`,
+it's open), `LibraryStatusView` (its playlist count leaves out playlist folders, as
+`SelectionResolver` does, #105; also `AudiobookStatusView`,
 `PodcastStatusView`, `PhotoStatusView`, and `DeviceSourcesStatusView`, the footer on a Q2's page:
-one clickable line per source the Q2 syncs, from `LibraryModel`,
+one clickable line per source the Q2 syncs, named as in the capacity bar
+(Music, Audiobooks, Podcasts, Photos, #111), from `LibraryModel`,
 `AudiobookLibraryModel`/`PodcastLibraryModel`/`PhotoLibraryModel` `isReading` and `health`;
 `RootView` picks the footer from the sidebar selection), `MenuBarContent`,
 `AppSettingsView`.

@@ -53,7 +53,10 @@ struct LibraryStatusView: View {
     private var loadedSummary: some View {
         if let snapshot = library.snapshot {
             let counts = snapshot.availabilityCounts
-            Text("\(pluralized(snapshot.tracks.count, "song")) · \(pluralized(snapshot.playlists.count, "playlist"))")
+            // Playlist folders aren't playlists: they're never synced, and
+            // the Q2 page's Music tab doesn't count them either (#105).
+            let playlists = snapshot.playlists.count { $0.kind != .folder }
+            Text("\(pluralized(snapshot.tracks.count, "song")) · \(pluralized(playlists, "playlist"))")
                 .fontWeight(.medium)
 
             // Show every category that isn't zero, e.g. "Not downloaded: 12".
@@ -375,7 +378,9 @@ struct DeviceSourcesStatusView: View {
     }
 
     private func booksLine(_ selection: AudiobookSelection) -> Line {
-        var line = Line(source: "Books", isReading: audiobooks.isReading, text: "")
+        // "Audiobooks", as in the capacity bar beside it and the Q2 page's
+        // tab (#111); the count says "books", as Podcasts says "episodes".
+        var line = Line(source: "Audiobooks", isReading: audiobooks.isReading, text: "")
         switch audiobooks.state {
         case .idle:
             line.text = audiobooks.source == nil ? "not allowed yet" : "not read yet"
@@ -385,7 +390,7 @@ struct DeviceSourcesStatusView: View {
             line.text = "couldn't be read"
             line.failure = message
         case .loaded(let books):
-            line.text = pluralized(books.count, "audiobook")
+            line.text = pluralized(books.count, "book")
             line.health = audiobooks.health(for: selection)
         }
         return line

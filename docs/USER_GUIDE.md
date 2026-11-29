@@ -544,13 +544,16 @@ marks above, so it works without the Q2 connected.
 ### The bottom of the sidebar
 
 On your Q2's page, the bottom of the sidebar has one line for each place
-this Q2 syncs from, with its count on the right, for example
-**Music** 9,890 songs. The icon in front shows its state: a green shield
+this Q2 syncs from (**Music**, **Audiobooks**, **Podcasts**, **Photos**, the
+same names as the capacity bar), with its count on the right, for example
+**Music** 1,200 songs or **Audiobooks** 12 books. The icon in front shows its state: a green shield
 when it looks healthy, a spinner while it's being read, and a red shield
 when something's wrong, with the reason underneath. Hold the pointer over
 a line to see how long the last read took. Click a line to
 browse it (Artists, Books, Episodes or Albums). On those pages, the bottom of the
-sidebar has more detail about that place instead.
+sidebar has more detail about that place instead, such as the Music
+library's song and playlist counts (playlist folders aren't counted, as on
+the Q2 page's Music tab).
 
 **"Looks healthy"** means Q2 Sync trusts what it read. If something is
 wrong, the line says **needs attention** in red, with the reason under it,
