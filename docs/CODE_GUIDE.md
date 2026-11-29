@@ -86,6 +86,7 @@ flowchart TB
 | `Config/Q2Sync.entitlements` | App Sandbox permissions, each one explained |
 | `Scripts/` | `install.sh` (build and install in /Applications), `release.sh` (signed, notarized release zip), `stamp-version.sh` (build number), app icon and README art generators |
 | `docs/` | This guide, the user guide, and the on-device check list |
+| `.github/` | The pull request template (a checklist from `CONTRIBUTING.md`: linked issue, device test, `swift test`, docs, sign-off) |
 
 ### Version and build number
 

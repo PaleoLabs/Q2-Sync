@@ -14,6 +14,9 @@ Open an issue with:
 Please don't attach your music library, playlists or card contents. A few
 example file names are enough.
 
+Security problems go privately, not in a public issue: see
+[SECURITY.md](SECURITY.md).
+
 ## Ideas and plans
 
 Planned features and known issues live in
@@ -27,6 +30,32 @@ Some behavior, mostly on Shanling's stock firmware, still needs checking on a
 device. [docs/DEVICE_CHECKS.md](docs/DEVICE_CHECKS.md) lists what's open;
 reports of what you saw on your Q2 are very helpful.
 
+## What's welcome
+
+- **Bug fixes**, with a test that shows the bug where it can.
+- **Firmware compatibility**: Q2 Pod and Shanling stock versions, and the
+  details in `DeviceProfile` and `docs/DEVICE_CHECKS.md`.
+- **Bigger features: open an issue first** and agree on it before writing
+  code, so your work fits the app and nobody does it twice.
+
+## License and sign-off
+
+Q2 Sync is licensed under the [GNU GPL v3.0](LICENSE). Contributions are
+licensed under the same terms, GPL-3.0. There's no CLA.
+
+Every commit in a pull request carries a sign-off, the
+[Developer Certificate of Origin](https://developercertificate.org): by
+signing off, you confirm you have the right to submit the change under
+GPL-3.0. Add it with `-s`:
+
+```bash
+git commit -s -m "Fix the playlist order on stock firmware"
+```
+
+This adds a line like `Signed-off-by: Your Name <you@example.com>`, using
+your Git name and email. Forgot it? `git commit --amend -s` fixes the last
+commit, and `git rebase --signoff main` fixes all of them on your branch.
+
 ## Pull requests
 
 1. Read the [Code Guide](docs/CODE_GUIDE.md) first. It explains the layout,
@@ -35,11 +64,15 @@ reports of what you saw on your Q2 are very helpful.
    - every change on the card goes through `PathGuard`,
    - `Q2-Sync/Core` stays free of SwiftUI so it can be unit tested.
 2. Add or update tests in `Tests/Q2SyncCoreTests` and run `swift test`.
-3. Keep user-facing wording plain and friendly, like the rest of the app.
-4. Unit tests must never touch the real Music library; use
+3. Unit tests must never touch the real Music library; use
    `FixtureLibrarySource`.
+4. Keep user-facing wording plain and friendly, like the rest of the app.
+5. Update the docs in the same pull request: the
+   [README](README.md), the [User Guide](docs/USER_GUIDE.md), the
+   [Code Guide](docs/CODE_GUIDE.md) and the [CHANGELOG](CHANGELOG.md)'s
+   **Unreleased** section, wherever your change affects them.
+6. Link the issue it fixes with "Closes #N" in the pull request.
+7. Say whether you tested it on a real Q2, and with which firmware, or that
+   it isn't tested on a device.
 
-## License
-
-Q2 Sync is licensed under the [GNU GPL v3.0](LICENSE). By submitting a
-contribution, you agree that it's licensed under the same terms.
+The pull request template has a checklist for all of this.
