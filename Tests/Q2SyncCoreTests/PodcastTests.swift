@@ -82,6 +82,25 @@ private func makeDatabase(at url: URL, shows: [(pk: Int, uuid: String, title: St
 @Suite("Podcasts: reading the Podcasts app")
 struct PodcastReaderTests {
 
+    @Test("An episode's length comes from ZDURATION; none, or a missing column, reads as 0 (#110)")
+    func length() async throws {
+        let rows = [PodcastEpisodeRow(episodeID: "E1", duration: 2_700, showID: "S1", showTitle: "One"),
+                    PodcastEpisodeRow(episodeID: "E2", showID: "S1", showTitle: "One")]
+        let files = ["E1", "E2"].map { PodcastDownload(id: $0, url: URL(filePath: "/tmp/\($0).mp3"), size: 1, kind: .audio) }
+        let episodes = PodcastLibrary.shows(files: files, rows: rows).flatMap(\.episodes)
+        #expect(Dictionary(uniqueKeysWithValues: episodes.map { ($0.id, $0.durationSeconds) }) == ["E1": 2_700, "E2": 0])
+
+        // The test database has no ZDURATION column: it still reads.
+        let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }
+        let cache = folder.appending(path: ApplePodcastsSource.downloadsPath)
+        try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+        try Data(repeating: 0, count: 3).write(to: cache.appending(path: "E1.mp3"))
+        try makeDatabase(at: folder.appending(path: ApplePodcastsSource.databasePath),
+                         shows: [(1, "S-A", "Show")], episodes: [("E1", 1, "One", oct7, 2, nil)])
+        let shows = try await ApplePodcastsSource(folder: folder).loadPodcasts()
+        #expect(shows.flatMap(\.episodes).map(\.durationSeconds) == [0])
+    }
+
     @Test("Downloads are joined with the database; shows sorted, newest episode first")
     func readsLibrary() async throws {
         let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }

@@ -292,6 +292,7 @@ struct DevicePodcastsView: View {
                 ticked: ruleIDs.union(episodes.map(\.id).filter(settings.episodeIDs.contains)),
                 columns: [.text("show", "Show"),
                           ChecklistColumn(id: "date", title: "Date", width: 105, minWidth: 95, maxWidth: 125),
+                          ChecklistColumn(id: "length", title: "Length", width: 70, maxWidth: 90),
                           ChecklistColumn(id: "size", title: "Size", width: 70, maxWidth: 90)],
                 isSortable: true,
                 isEnabled: settings.isEnabled) { id, isOn, isForAll in
@@ -320,8 +321,10 @@ struct DevicePodcastsView: View {
                                          help: "Partway through in the Podcasts app."),
                          text: "In progress")
         }
-        return ChecklistRow(id: episode.id, title: episode.title, columns: [episode.showTitle, date, size],
+        return ChecklistRow(id: episode.id, title: episode.title,
+                            columns: [episode.showTitle, date, episode.lengthText, size],
                             sortValues: ["date": episode.published?.timeIntervalSinceReferenceDate ?? -.infinity,
+                                         "length": episode.durationSeconds,
                                          "size": Double(episode.fileSize)],
                             note: note,
                             isEnabled: episode.canSync && !byRule,
@@ -338,9 +341,16 @@ struct DevicePodcastsView: View {
         // Episodes in chosen shows that can't be copied (video, protected).
         let skipped = settings.skipped(from: shows)
         let bytes = chosen.reduce(UInt64(0)) { $0 + $1.fileSize }
+        // Like the Audiobooks tab's footer (#110).
+        let seconds = chosen.reduce(0) { $0 + $1.durationSeconds }
         return HStack(spacing: 12) {
             Image(systemName: "mic").foregroundStyle(.secondary)
             Text(pluralized(chosen.count, "episode")).fontWeight(.medium)
+            if seconds >= 60 {
+                Text(Duration.seconds(seconds)
+                        .formatted(.units(allowed: [.days, .hours, .minutes], width: .narrow, maximumUnitCount: 2)))
+                    .foregroundStyle(.secondary)
+            }
             Text(Int64(bytes).formatted(ByteCountFormatStyle(style: .file))).foregroundStyle(.secondary)
             if !skipped.isEmpty {
                 Button {

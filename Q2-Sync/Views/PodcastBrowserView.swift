@@ -223,6 +223,11 @@ struct PodcastBrowserView: View {
         MediaColumn(id: "played", title: "Played", width: 72, minWidth: 60, maxWidth: 100,
                     compare: { valueOrder($0.playStateSortKey, $1.playStateSortKey) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "played", item.playState.label, secondary: true) }),
+        // Like the Books browser's (#110).
+        MediaColumn(id: "length", title: "Length", width: 70, minWidth: 60, maxWidth: 90, alignRight: true,
+                    compare: { valueOrder($0.durationSeconds, $1.durationSeconds) },
+                    cell: { tableView, item, _ in TableCells.text(tableView, id: "length", item.lengthText, secondary: true,
+                                            monospacedDigits: true, alignment: .right) }),
         MediaColumn(id: "size", title: "Size", width: 75, minWidth: 60, maxWidth: 90, alignRight: true,
                     compare: { valueOrder($0.fileSize, $1.fileSize) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "size", Int64(item.fileSize).formatted(.byteCount(style: .file)),
@@ -261,6 +266,13 @@ extension TableIcon {
 }
 
 extension PodcastEpisode {
+    /// "1h 5m" or "42m", like a book's length; "" under a minute or unknown.
+    var lengthText: String {
+        guard durationSeconds >= 60 else { return "" }
+        return Duration.seconds(durationSeconds)
+            .formatted(.units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 2))
+    }
+
     /// The date for sorting; undated episodes sort as oldest.
     var publishedSortKey: Date { published ?? .distantPast }
 

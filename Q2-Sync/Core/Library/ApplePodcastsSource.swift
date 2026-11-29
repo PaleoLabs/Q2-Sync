@@ -13,7 +13,8 @@
 //    • Documents/MTLibrary.sqlite: a Core Data store (WAL) describing every
 //      episode the app knows, downloaded or not. From `ZMTEPISODE`: ZUUID,
 //      ZTITLE, ZPUBDATE (seconds since 2001-01-01), ZPLAYSTATE (0 played,
-//      1 in progress, 2 unplayed), ZDRMKEYURI (protected episodes), and
+//      1 in progress, 2 unplayed), ZDRMKEYURI (protected episodes),
+//      ZDURATION (seconds, for the Length column, #110), and
 //      ZPODCAST → `ZMTPODCAST.Z_PK` (ZUUID, ZTITLE, ZAUTHOR, ZARTWORKTEMPLATEURL).
 //    • Library/Cache/Assets/Artwork/[Show-]<md5>-<W>x<H>-bb[-blurred].heic:
 //      the app's image cache. `<md5>` is the MD5 of the show's
@@ -231,6 +232,8 @@ struct PodcastEpisodeRow: Hashable, Sendable {
     var published: Double?
     var playState: Int?
     var drmKeyURI: String?
+    /// `ZDURATION`: the episode's length in seconds, if known.
+    var duration: Double?
     var showID: String?
     var showTitle: String?
     var showAuthor: String?
@@ -245,7 +248,7 @@ enum PodcastDatabase {
     /// Episode columns read, if the database has them. `ZUUID` and
     /// `ZPODCAST` are required; any other that's missing reads as `NULL`,
     /// so a later Podcasts version that drops one still works.
-    private static let episodeColumns = ["ZTITLE", "ZPUBDATE", "ZPLAYSTATE", "ZDRMKEYURI"]
+    private static let episodeColumns = ["ZTITLE", "ZPUBDATE", "ZPLAYSTATE", "ZDRMKEYURI", "ZDURATION"]
     private static let showColumns = ["ZUUID", "ZTITLE", "ZAUTHOR", "ZARTWORKTEMPLATEURL"]
 
     /// The rows for these episode UUIDs (others are never read).
@@ -304,8 +307,9 @@ enum PodcastDatabase {
             rows.append(PodcastEpisodeRow(
                 episodeID: id, title: text(statement, 1), published: double(statement, 2),
                 playState: double(statement, 3).map { Int($0) }, drmKeyURI: text(statement, 4),
-                showID: text(statement, 5), showTitle: text(statement, 6), showAuthor: text(statement, 7),
-                showArtworkTemplate: text(statement, 8)))
+                duration: double(statement, 5),
+                showID: text(statement, 6), showTitle: text(statement, 7), showAuthor: text(statement, 8),
+                showArtworkTemplate: text(statement, 9)))
         }
         return rows
     }
@@ -368,7 +372,8 @@ enum PodcastLibrary {
                 published: row.published.map { Date(timeIntervalSinceReferenceDate: $0) },
                 fileURL: file.url, fileSize: file.size, kind: file.kind,
                 playState: PodcastPlayState(databaseValue: row.playState),
-                isProtected: cleaned(row.drmKeyURI) != nil))
+                isProtected: cleaned(row.drmKeyURI) != nil,
+                durationSeconds: max(0, row.duration ?? 0)))
         }
         return episodesByShow.map { id, episodes in
             PodcastShow(id: id, title: showInfo[id]?.title ?? "Podcast", author: showInfo[id]?.author,

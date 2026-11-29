@@ -92,6 +92,10 @@ struct PodcastEpisode: Codable, Hashable, Identifiable, Sendable {
     /// `true` for protected subscription episodes (they have a DRM key).
     let isProtected: Bool
 
+    /// The episode's length from the Podcasts app, in seconds; 0 if it
+    /// doesn't say (#110).
+    var durationSeconds: Double = 0
+
     /// The file's extension, e.g. `mp3`.
     var fileExtension: String { fileURL.pathExtension }
 

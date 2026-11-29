@@ -69,6 +69,9 @@ struct EpisodeInspectorView: View {
                     ("Show", episode.showTitle),
                     ("Published", episode.published?.formatted(date: .long, time: .omitted)),
                     ("Played", episode.playState == .unplayed ? "Not yet" : episode.playState.label),
+                    ("Length", episode.durationSeconds > 0
+                        ? Duration.seconds(episode.durationSeconds).formatted(.time(pattern: .hourMinuteSecond))
+                        : nil),
                     ("Type", episode.kind == .video ? "Video" : "Audio (\(episode.fileExtension.uppercased()))"),
                     ("Size", Int64(episode.fileSize).formatted(.byteCount(style: .file))),
                 ])

@@ -345,7 +345,8 @@ same way the q2-podcasts app on the Q2 names them.
    copies from them, including episodes downloaded later. The Shows list
    is in A–Z order; click **Show** or **Episodes** (how many) to sort it.
 5. **Episodes** lists every downloaded episode, newest first, with its
-   show, date, size and whether it's played. Click a column header to sort
+   show, date, length, size and whether it's played. The footer adds up
+   the length of the episodes chosen, as on the Audiobooks tab. Click a column header to sort
    by it: **Show** groups the episodes by show, newest first within each.
    Episodes the rule copies are
    ticked and dimmed. Tick any other episode to copy it too, whatever the
@@ -394,8 +395,8 @@ unplugged. It works like the Music Library browser:
 - On the left, **All Episodes** and then each show, with an **On Q2** icon
   and how many episodes are downloaded. Click one to see its episodes on the
   right, newest first.
-- Columns: **Title**, **Date**, **Played** (Played or In progress), **Size**
-  and **On Q2**, plus **Show** under **All Episodes**. Click a column header
+- Columns: **Title**, **Date**, **Played** (Played or In progress),
+  **Length**, **Size** and **On Q2**, plus **Show** under **All Episodes**. Click a column header
   to sort; **On Q2** puts episodes on your Q2 first (click again for what
   isn't). **Search** with the field in the toolbar (**⌘F** puts the cursor
   there): it narrows both lists, and the counts on the left count only the
@@ -407,7 +408,7 @@ unplugged. It works like the Music Library browser:
   follows the settings you've applied, not changes you haven't applied yet.
 - Double-click an episode (or click **Episode Info** in the toolbar, or press
   **⌘I**, or right-click it and choose **Show Info**) for a panel with its
-  status and file, with **Show in Finder**.
+  status, length and file, with **Show in Finder**.
 - The bottom of the sidebar shows how many episodes there are, their size,
   how many can't be synced, and whether the Podcasts app looks healthy.
 - The list is read when you open it. If the Podcasts app downloads an
