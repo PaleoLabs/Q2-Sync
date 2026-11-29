@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/hero.png" alt="Q2 Sync showing a connected Shanling Q2 and the Ready to Sync preview" width="880">
+  <img src="docs/images/sync-preview.png" alt="Q2 Sync's Ready to Sync preview, with the songs, audiobooks, podcast episodes and photos it will add and remove" width="880">
 </p>
 
 > [!IMPORTANT]
@@ -178,12 +178,14 @@ your Mac, or delete it.
 
 | | |
 | --- | --- |
-| ![The Music tab with chosen artists, the capacity bar and Revert and Apply](docs/images/device-music.png) | ![Sync preview with Details open: counts per kind of content and the Remove Them choice](docs/images/sync-preview.png) |
-| *Choose artists, albums, genres and playlists, then Apply* | *Preview every change before it happens* |
-| ![The Audiobooks tab with selected books and protected (DRM) books marked](docs/images/device-audiobooks.png) | ![Q2 Sync settings](docs/images/app-settings.png) |
-| *Pick audiobooks from Apple Books* | *Menu bar item and open at login* |
-| ![Sync Complete window with the steps to follow on the Q2](docs/images/sync-complete.png) | ![The General tab's firmware section with the latest Q2 Pod release notes](docs/images/firmware-settings.png) |
+| ![The Q2 page's Music tab with a chosen artist, the capacity bar and Revert and Apply](docs/images/device-music.png) | ![The Q2 page's Audiobooks tab with chosen authors and a book that can't be synced](docs/images/device-audiobooks.png) |
+| *Choose artists, albums, genres and playlists, then Apply* | *Pick audiobooks from Apple Books* |
+| ![The Q2 page's Photos tab with chosen albums and media types](docs/images/device-photos.png) | ![The sidebar's Episodes browser, with each episode's status on the Q2 and the Episode Info panel](docs/images/episodes-browser.png) |
+| *Pick photo albums, copied sized for the Q2's screen* | *Browse your podcast episodes against your Q2* |
+| ![Sync Complete window with the steps to follow on the Q2](docs/images/sync-complete.png) | ![The General tab's firmware section with a Q2 Pod update available](docs/images/firmware-settings.png) |
 | *Clear next steps after every sync* | *Firmware updates and switching* |
+| ![Q2 Sync settings](docs/images/app-settings.png) | |
+| *Menu bar item and open at login* | |
 
 ## Safe by design
 

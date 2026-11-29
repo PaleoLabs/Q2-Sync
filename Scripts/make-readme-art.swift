@@ -6,12 +6,12 @@
 //  Draws the artwork used on the GitHub page:
 //    docs/images/logo-light.png      wordmark (app icon + "Q2 Sync") for light mode
 //    docs/images/logo-dark.png       the same for dark mode
-//    docs/images/hero.png            README banner with the app window
 //    docs/branding/social-preview.png  1280×640 image for GitHub's
 //                                      Settings → Social preview (upload by hand)
 //
-//  It uses the app icon and the screenshots already in docs/images, so
-//  re-run it after replacing a screenshot.
+//  It uses the app icon and docs/images/device-music.png, so re-run it
+//  after replacing that screenshot. The README hero is a plain screenshot
+//  (docs/images/sync-preview.png), not drawn here.
 //
 //  USAGE (from the repository root)
 //      swift Scripts/make-readme-art.swift
@@ -24,7 +24,6 @@ let images = root.appendingPathComponent("docs/images")
 let branding = root.appendingPathComponent("docs/branding")
 let icon = NSImage(contentsOf: root.appendingPathComponent("Q2-Sync/Assets.xcassets/AppIcon.appiconset/icon-1024.png"))!
 let window = NSImage(contentsOf: images.appendingPathComponent("device-music.png"))!
-let sheet = NSImage(contentsOf: images.appendingPathComponent("sync-preview.png"))!
 
 let blue = NSColor(srgbRed: 0.04, green: 0.33, blue: 0.86, alpha: 1)
 let ink = NSColor(srgbRed: 0.11, green: 0.11, blue: 0.12, alpha: 1)
@@ -84,56 +83,16 @@ for (name, color) in [("logo-light.png", ink), ("logo-dark.png", NSColor.white)]
     }
 }
 
-// MARK: - Hero banner
-
-render("hero.png", width: 2400, height: 1500) { r in
-    backdrop(r, glowAt: NSPoint(x: r.midX, y: 420), radius: 1100)
-
-    let iconSize: CGFloat = 220
-    icon.draw(in: NSRect(x: r.midX - iconSize / 2, y: r.maxY - 60 - iconSize, width: iconSize, height: iconSize))
-    drawCentered("Your music. Your Q2. In sync.", font: font(104, .bold), color: ink,
-                 midX: r.midX, y: r.maxY - 420, kern: -2)
-    drawCentered("Your own music files from the Music app, on your Shanling Q2. Tick, click Sync, done.",
-                 font: font(44, .regular), color: subInk, midX: r.midX, y: r.maxY - 510)
-
-    // The app window, bleeding off the bottom edge, with the sync sheet
-    // floating in front of it on the right.
-    let winW: CGFloat = 1700
-    let winH = winW * window.size.height / window.size.width
-    window.draw(in: NSRect(x: r.midX - winW / 2 - 140, y: -winH * 0.30, width: winW, height: winH))
-    let shW: CGFloat = 1150
-    let shH = shW * sheet.size.height / sheet.size.width
-    // Crop the sheet screenshot to just the dialog (drop the dimmed window).
-    let src = sheet.size
-    // Keep the top of the dialog only; the rest bleeds off the bottom edge.
-    let crop = NSRect(x: src.width * 0.165, y: src.height * 0.35, width: src.width * 0.67, height: src.height * 0.54)
-    let dest = NSRect(x: r.maxX - shW * 0.67 - 120, y: -60, width: shW * 0.67, height: shH * 0.54)
-    NSGraphicsContext.saveGraphicsState()
-    let shadow = NSShadow()
-    shadow.shadowColor = NSColor.black.withAlphaComponent(0.30)
-    shadow.shadowBlurRadius = 60
-    shadow.shadowOffset = NSSize(width: 0, height: -24)
-    shadow.set()
-    let clip = NSBezierPath(roundedRect: dest, xRadius: 26, yRadius: 26)
-    NSColor.white.setFill()
-    clip.fill()
-    NSGraphicsContext.restoreGraphicsState()
-    NSGraphicsContext.saveGraphicsState()
-    clip.addClip()
-    sheet.draw(in: dest, from: crop, operation: .sourceOver, fraction: 1)
-    NSGraphicsContext.restoreGraphicsState()
-}
-
 // MARK: - Social preview (GitHub: Settings → General → Social preview)
 
 render("social-preview.png", width: 1280, height: 640) { r in
     backdrop(r, glowAt: NSPoint(x: 1000, y: 200), radius: 700)
     icon.draw(in: NSRect(x: 70, y: 330, width: 210, height: 210))
     _ = wordmark(at: NSPoint(x: 90, y: 200), size: 112, color: ink)
-    let tag = NSAttributedString(string: "Sync your Mac’s music files\nto a Shanling Q2, the way\nFinder syncs an iPod.",
-                                 attributes: [.font: font(34, .medium), .foregroundColor: subInk])
-    tag.draw(in: NSRect(x: 96, y: 40, width: 560, height: 150))
+    let tag = NSAttributedString(string: "Sync your Mac’s music,\naudiobooks, podcasts and photos\nto a Shanling Q2, the way\nFinder syncs an iPod.",
+                                 attributes: [.font: font(30, .medium), .foregroundColor: subInk])
+    tag.draw(in: NSRect(x: 96, y: 24, width: 560, height: 170))
     let winW: CGFloat = 820
     let winH = winW * window.size.height / window.size.width
-    window.draw(in: NSRect(x: 600, y: -winH * 0.22, width: winW, height: winH))
+    window.draw(in: NSRect(x: 600, y: -winH * 0.02, width: winW, height: winH))
 }
