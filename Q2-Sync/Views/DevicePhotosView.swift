@@ -224,8 +224,11 @@ struct DevicePhotosView: View {
                                            description: Text(settings.includesAll
                                                              ? "Every photo in your library is copied, loose in the Photos folder."
                                                              : "Make albums in Photos to choose what to copy."))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     ContentUnavailableView.search(text: searchText)
+                        // Fill the list's space so the footer stays at the bottom (#120).
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             } else {
                 // AppKit, not a SwiftUI `List`: the same checklist as the
@@ -280,6 +283,13 @@ struct DevicePhotosView: View {
             Spacer()
             Text("\(pluralized(library.assets.count, "photo")) in your library")
                 .foregroundStyle(.secondary)
+            // Like the Music tab's (#128).
+            if settings.isEnabled && !settings.includesAll && !settings.albumIDs.isEmpty {
+                Button("Deselect All") {
+                    devices.editSyncSettings { $0.photos.albumIDs = [] }
+                }
+                .help("Untick every album on this tab. To untick only one group, ⌘-click a checkbox.")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)

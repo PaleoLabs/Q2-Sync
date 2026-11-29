@@ -379,6 +379,10 @@ struct ChecklistTableView: NSViewRepresentable {
             cell.box.isEnabled = isOn
             cell.box.tag = row
             cell.box.toolTip = title
+            // VoiceOver names the box after its row, also when the title
+            // is a separate label beside a symbol (#109).
+            cell.box.setAccessibilityLabel(item.title)
+            cell.box.setAccessibilityHelp(item.toolTip)
             cell.subtitle.stringValue = item.subtitle ?? ""
             cell.subtitle.alphaValue = isOn ? 1 : 0.5
             cell.subtitleRow.isHidden = item.subtitle == nil
@@ -409,6 +413,9 @@ struct ChecklistTableView: NSViewRepresentable {
                 icon.translatesAutoresizingMaskIntoConstraints = false
                 icon.widthAnchor.constraint(equalToConstant: 18).isActive = true
                 let label = cell.label
+                // The box carries the title for VoiceOver; the label would
+                // say it twice.
+                label.setAccessibilityElement(false)
                 label.lineBreakMode = .byTruncatingTail
                 label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
                 // Clicking the name ticks the box, as a checkbox's own

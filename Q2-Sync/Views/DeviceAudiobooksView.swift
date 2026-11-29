@@ -119,7 +119,7 @@ struct DeviceAudiobooksView: View {
                 VStack(spacing: 0) {
                     HStack {
                         if !settings.includesAll {
-                            sectionPicker
+                            sectionPicker(books)
                         }
                         Spacer()
                         FilterTextField(text: $searchText, prompt: "Search \(shownSection.rawValue)",
@@ -150,11 +150,14 @@ struct DeviceAudiobooksView: View {
     }
 
     /// The Authors | Books bar, with the number ticked in each, like the
-    /// Music tab's section bar.
-    private var sectionPicker: some View {
-        Picker("Section", selection: $section) {
+    /// Music tab's section bar. Books counts every box the list shows
+    /// ticked, including the grey ticks of books chosen through their
+    /// author, as the Podcasts tab's Episodes does (#116).
+    private func sectionPicker(_ books: [Audiobook]) -> some View {
+        let tickedBooks = books.filter(settings.includes).count
+        return Picker("Section", selection: $section) {
             ForEach(BookList.allCases) { choice in
-                let count = choice == .authors ? settings.authors.count : settings.bookIDs.count
+                let count = choice == .authors ? settings.authors.count : tickedBooks
                 Text(count > 0 ? "\(choice.rawValue) (\(count))" : choice.rawValue).tag(choice)
             }
         }
@@ -172,6 +175,8 @@ struct DeviceAudiobooksView: View {
             .filter { query.isEmpty || $0.title.localizedStandardContains(query) }
         if shown.isEmpty {
             ContentUnavailableView.search(text: searchText)
+                // Fill the list's space so the footer stays at the bottom (#120).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ChecklistTableView(rows: shown.map {
                                    ChecklistRow(id: $0.id, title: $0.title, subtitle: nil,
@@ -197,26 +202,33 @@ struct DeviceAudiobooksView: View {
     }
 
     /// Every book with a tick box, length, size and any problem. A book
-    /// chosen by its author isn't shown ticked here, like an album under a
-    /// ticked artist in the Music tab.
+    /// chosen through its ticked author is ticked and dimmed, like an
+    /// episode the Podcasts tab's rule copies (#127).
     @ViewBuilder
     private func booksList(_ books: [Audiobook]) -> some View {
         let shown = filtered(books)
+        let byAuthor = settings.includesAll ? [] : Set(shown.filter {
+            $0.availability == .available && settings.authors.contains($0.authorKey)
+        }.map(\.id))
         if shown.isEmpty {
             ContentUnavailableView.search(text: searchText)
+                // Fill the list's space so the footer stays at the bottom (#120).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             // AppKit, not a SwiftUI `List`: the same checklist
             // as the Q2 page's Music tab (see `ChecklistTableView`).
-            ChecklistTableView(rows: shown.map(checklistRow), title: "Title",
-                               ticked: Set(shown.filter(settings.isTicked).map(\.id)),
+            ChecklistTableView(rows: shown.map { checklistRow($0, byAuthor: byAuthor.contains($0.id)) },
+                               title: "Title",
+                               ticked: Set(shown.filter(settings.isTicked).map(\.id)).union(byAuthor),
                                columns: [.text("author", "Author"),
                                          ChecklistColumn(id: "length", title: "Length", width: 70, maxWidth: 90),
                                          ChecklistColumn(id: "size", title: "Size", width: 70, maxWidth: 90)],
                                isSortable: true,
                                isEnabled: !settings.includesAll) { id, isOn, isForAll in
                 // ⌘-click: every book shown takes this box's
-                // new state, like the Music tab and Finder.
-                let ids = isForAll ? Set(shown.map(\.id)) : [id]
+                // new state, like the Music tab and Finder; books chosen
+                // through their author stay as they are.
+                let ids = isForAll ? Set(shown.map(\.id)).subtracting(byAuthor) : [id]
                 devices.editSyncSettings { $0.audiobooks.setTicked(isOn, ids: ids, in: books) }
             }
             .id(BookList.books)
@@ -258,8 +270,8 @@ struct DeviceAudiobooksView: View {
     }
 
     /// A book as a checklist row: title, author, length, size, and why it
-    /// can't be synced if it can't.
-    private func checklistRow(_ book: Audiobook) -> ChecklistRow {
+    /// can't be synced if it can't. One chosen through its author is dimmed.
+    private func checklistRow(_ book: Audiobook, byAuthor: Bool) -> ChecklistRow {
         let length = book.durationSeconds >= 60
             ? Duration.seconds(book.durationSeconds)
                 .formatted(.units(allowed: [.hours, .minutes], width: .narrow, maximumUnitCount: 2))
@@ -281,7 +293,8 @@ struct DeviceAudiobooksView: View {
                             sortValues: ["length": Double(book.durationSeconds), "size": Double(book.totalSize)],
                             placeholderColumns: book.authorKey.isEmpty ? ["author"] : [],
                             note: note,
-                            isEnabled: availability == .available)
+                            isEnabled: availability == .available && !byAuthor,
+                            toolTip: byAuthor ? "\(book.title): chosen through its ticked author, \(book.displayAuthor)" : nil)
     }
 
     private func footer(_ books: [Audiobook]) -> some View {
@@ -312,6 +325,16 @@ struct DeviceAudiobooksView: View {
                 }
             }
             Spacer()
+            // Like the Music tab's (#128).
+            if settings.isEnabled && !settings.includesAll && !(settings.bookIDs.isEmpty && settings.authors.isEmpty) {
+                Button("Deselect All") {
+                    devices.editSyncSettings {
+                        $0.audiobooks.bookIDs = []
+                        $0.audiobooks.authors = []
+                    }
+                }
+                .help("Untick everything on this tab: authors and books. To untick only one list, ⌘-click a checkbox.")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)

@@ -158,18 +158,19 @@ struct DevicePodcastsView: View {
     }
 
     /// The Shows | Episodes bar, with the number ticked in each, like the
-    /// Audiobooks tab's Authors | Books bar. Episodes counts the hand ticks
-    /// the list shows: not ones the rule covers anyway, or for episodes no
-    /// longer downloaded.
+    /// Audiobooks tab's Authors | Books bar. Episodes counts every box the
+    /// list shows ticked: the rule's grey ticks and the hand ticks, so it
+    /// agrees with the footer (#116); not ticks for episodes no longer
+    /// downloaded.
     private func sectionPicker(_ shows: [PodcastShow]) -> some View {
         let ruleIDs = Set(shows.flatMap { settings.ruleEpisodes(in: $0) }.map(\.id))
-        let handTicked = shows.flatMap(\.episodes).filter {
-            $0.canSync && settings.episodeIDs.contains($0.id) && !ruleIDs.contains($0.id)
+        let tickedEpisodes = shows.flatMap(\.episodes).filter {
+            ruleIDs.contains($0.id) || ($0.canSync && settings.episodeIDs.contains($0.id))
         }.count
         let tickedShows = settings.showIDs.intersection(shows.map(\.id)).count
         return Picker("Section", selection: $section) {
             ForEach(PodcastList.allCases) { choice in
-                let count = choice == .shows ? tickedShows : handTicked
+                let count = choice == .shows ? tickedShows : tickedEpisodes
                 Text(count > 0 ? "\(choice.rawValue) (\(count))" : choice.rawValue).tag(choice)
             }
         }
@@ -244,6 +245,8 @@ struct DevicePodcastsView: View {
             .sorted { SortKey.compare($0.title, $1.title) }
         if shown.isEmpty {
             ContentUnavailableView.search(text: searchText)
+                // Fill the list's space so the footer stays at the bottom (#120).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ChecklistTableView(
                 rows: shown.map { show in
@@ -275,6 +278,8 @@ struct DevicePodcastsView: View {
         let shown = PodcastSearch.filter(shows, matching: searchText)
         if shown.isEmpty {
             ContentUnavailableView.search(text: searchText)
+                // Fill the list's space so the footer stays at the bottom (#120).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             // The rule counts whole shows, not only episodes the search finds.
             let ruleIDs = Set(shows.flatMap { settings.ruleEpisodes(in: $0) }.map(\.id))
@@ -349,6 +354,19 @@ struct DevicePodcastsView: View {
                 }
             }
             Spacer()
+            // Like the Music tab's (#128): the ticks the tab shows, so
+            // shows ticked under "selected podcasts" stay while "all
+            // podcasts" is on.
+            let clearsShows = !settings.includesAll && !settings.showIDs.isEmpty
+            if settings.isEnabled && (clearsShows || !settings.episodeIDs.isEmpty) {
+                Button("Deselect All") {
+                    devices.editSyncSettings {
+                        if !$0.podcasts.includesAll { $0.podcasts.showIDs = [] }
+                        $0.podcasts.episodeIDs = []
+                    }
+                }
+                .help("Untick everything on this tab: shows and episodes. Episodes the Automatically copy rule picks stay. To untick only one list, ⌘-click a checkbox.")
+            }
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)

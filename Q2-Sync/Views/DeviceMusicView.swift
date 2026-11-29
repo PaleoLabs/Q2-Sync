@@ -169,6 +169,8 @@ struct DeviceMusicView: View {
         let ticked = tickedIDs(for: section)
         if rows.isEmpty {
             ContentUnavailableView.search(text: filterText)
+                // Fill the list's space so the footer stays at the bottom (#120).
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             // AppKit, not a SwiftUI `List`: plain reused rows however long
             // the list (see `ChecklistTableView`).
@@ -308,7 +310,7 @@ struct DeviceMusicView: View {
                     // Clears the ticks only; "Sync music" stays as it is.
                     update { $0 = SyncSelection(isEnabled: $0.isEnabled, mode: .selectedItems) }
                 }
-                .help("Untick everything on every tab. To tick or untick only this tab, ⌘-click a checkbox.")
+                .help("Untick everything on this tab: artists, albums, genres and playlists. To untick only one list, ⌘-click a checkbox.")
             }
         }
         .padding(.horizontal, 20)

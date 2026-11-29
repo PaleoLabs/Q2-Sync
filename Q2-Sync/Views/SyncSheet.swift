@@ -979,6 +979,10 @@ struct SyncPreviewView: View {
         }
         .labelsHidden()
         .fixedSize()
+        // VoiceOver says the choice it shows, as for an AppKit pop-up,
+        // with the group as its description (#109).
+        .accessibilityLabel(groupChoiceTitle(group))
+        .accessibilityHint(group.title)
     }
 
     /// An album row (or a song row, for a lone song). Its songs show when

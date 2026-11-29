@@ -212,7 +212,11 @@ struct GroupTableView: NSViewRepresentable {
             case "q2":
                 // The Q2 state alone; can't-copy locks are on the items.
                 let q2 = item.hasQ2 ? item.marks.flatMap(TableIcon.groupQ2) : nil
-                return TableCells.icons(tableView, id: id, [q2])
+                // Nothing on the Q2 or coming: a dash, as for an item not
+                // chosen in the table on the right (#108).
+                let isNotChosen = item.hasQ2 && (item.marks?.syncable ?? 0) > 0
+                return TableCells.icons(tableView, id: id, [q2], placeholder: isNotChosen,
+                                        placeholderHelp: "Nothing here is on your Q2 or chosen for it.")
             case "songs":
                 return TableCells.text(tableView, id: id, (item.marks?.total ?? item.group.trackIDs.count).formatted(),
                                        secondary: true, monospacedDigits: true, alignment: .right)

@@ -176,6 +176,10 @@ are kept.
      Click a column header to sort by it; click again to reverse the order.
      Names sort as on the Q2: a leading "The", "A" or "An" is ignored, so
      "The Example Band" is under E, in every list and browser.
+     **Deselect All**, at the bottom right, unticks everything on the tab
+     (artists, albums, genres and playlists); **⌘**-click a box to untick
+     only the list that's showing. The Audiobooks, Podcasts and Photos tabs
+     have the same button.
 
 **Don't want music on your Q2?** Untick **Sync music onto** your Q2 (for
 example, to sync only audiobooks). Everything below it dims, and Q2 Sync no
@@ -247,9 +251,12 @@ have chapters, and stay out of your music and shuffle.
    Albums on the Music tab, and tick what you want. Ticking an author
    syncs every book by them, including books you add to Apple Books
    later; **Unknown Author**, at the end, covers books with no author. A
-   book chosen by its author isn't ticked in the Books list, just as an
-   album isn't ticked when you tick its artist. The bar shows how many are
-   ticked in each, e.g. **Authors (2)**. The search box searches the list
+   book chosen by its author shows a grey tick in the Books list, like an
+   episode the Podcasts tab's rule copies: hover over it to see which
+   author brings it. The bar shows how many are ticked in each, e.g.
+   **Authors (2)**; Books counts the grey ticks too, so it matches the
+   footer. **Deselect All**, at the bottom right, unticks every author and
+   book. The search box searches the list
    that's showing: authors by name, books by title or author (**⌘F** puts
    the cursor there). **⌘**-click a box to tick or untick everything shown.
    Both lists have column headers: click one to sort by it. The Authors
@@ -341,7 +348,10 @@ same way the q2-podcasts app on the Q2 names them.
    Episodes the rule copies are
    ticked and dimmed. Tick any other episode to copy it too, whatever the
    rule says: with **Automatically copy** off, only the episodes you tick
-   go. The bar shows how many shows and episodes you've ticked. The search
+   go. The bar shows how many shows and episodes are ticked; Episodes
+   counts the rule's grey ticks too, so it matches the footer. **Deselect
+   All**, at the bottom right, unticks every show and every episode you
+   ticked by hand (the rule's episodes stay). The search
    box finds shows or episodes, whichever list is showing (**⌘F** puts the
    cursor there). **⌘**-click a box to tick or untick everything listed.
 6. Click **Apply**, as for music.
@@ -425,7 +435,8 @@ album; its **All Photos** shows every photo on the card.
      its photo count. The **Search Albums** box finds albums. **⌘**-click a
      box under **Media Types** or **My Albums** to tick or untick every
      album shown under that heading; on Favorites, Recently Added or Hidden
-     it changes every album shown.
+     it changes every album shown. **Deselect All**, at the bottom right,
+     unticks every album.
 4. Options:
    - **Automatically include photos from** (Selected albums only): also copy
      the photos taken in the last week, month, 2, 3 or 6 months or year,
@@ -505,7 +516,9 @@ Playlists) shows your library as it relates to your Q2, even when the Q2 is
 unplugged:
 
 - a green **checkmark**: on your Q2; a teal **half circle**: partly on it;
-  a grey **arrow**: chosen, and copied at the next sync; nothing: not chosen.
+  a grey **arrow**: chosen, and copied at the next sync; a **dash**: not
+  chosen, as in the songs' **On Q2** column. The Books, Episodes and Photo
+  Albums browsers' lists show the same.
 - In **Playlists**, an icon before each name shows its kind: a list for a
   playlist, a gear for a smart playlist. Hover over it for the kind.
 - Hover over an icon for the numbers, or select the row: each song's
