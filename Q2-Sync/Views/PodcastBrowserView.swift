@@ -163,10 +163,13 @@ struct PodcastBrowserView: View {
             if found.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
-                let groups = searchText.trimmingCharacters(in: .whitespaces).isEmpty
-                    ? data.groups : PodcastBrowserCache.groups(for: found)
+                // Under a search, only the shows with episodes found, and
+                // their counts of those episodes, so the list matches the table.
+                let isSearching = !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+                let groups = isSearching ? PodcastBrowserCache.groups(for: found) : data.groups
+                let counts = isSearching ? data.groupMarks(for: groups) : data.groupMarks
                 HSplitView {
-                    showList(groups, data: data)
+                    showList(groups, counts: counts, data: data)
                         .frame(minWidth: 180, idealWidth: 230, maxWidth: 360, maxHeight: .infinity)
                     // Both panes fill the height, as in the Albums browser.
                     episodeTable(groups, data: data)
@@ -177,8 +180,9 @@ struct PodcastBrowserView: View {
     }
 
     /// All Episodes, then each show, with its On Q2 icon and episode count.
-    private func showList(_ groups: [TrackGroup], data: PodcastBrowserCache.Values) -> some View {
-        let rows = groups.map { GroupRow(group: $0, marks: data.groupMarks[$0.id], hasQ2: data.marks.hasQ2) }
+    private func showList(_ groups: [TrackGroup], counts: [String: GroupMarks],
+                          data: PodcastBrowserCache.Values) -> some View {
+        let rows = groups.map { GroupRow(group: $0, marks: counts[$0.id], hasQ2: data.marks.hasQ2) }
         return GroupTableView(rows: rows, title: "Show", selection: $groupID,
                               files: { $0.trackIDs.compactMap { data.episodesByID[$0]?.fileURL } },
                               countTitle: "Episodes")
@@ -322,6 +326,16 @@ final class PodcastBrowserCache {
             counts[PodcastBrowserCache.allID] = Self.marks(of: episodes, marks)
             for show in shows { counts["show:" + show.id] = Self.marks(of: show.episodes, marks) }
             groupMarks = counts
+        }
+
+        /// The rows' counts, of the episodes each row lists: under a
+        /// search, only the episodes found, so the list matches the table.
+        func groupMarks(for groups: [TrackGroup]) -> [String: GroupMarks] {
+            var counts: [String: GroupMarks] = [:]
+            for group in groups {
+                counts[group.id] = Self.marks(of: group.trackIDs.compactMap { episodesByID[$0] }, marks)
+            }
+            return counts
         }
 
         private static func marks(of episodes: [PodcastEpisode], _ marks: PodcastMarks) -> GroupMarks {

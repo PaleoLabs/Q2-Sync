@@ -296,7 +296,8 @@ even when the Q2 is unplugged. It works like the Music Library browser:
   then the next sync, not chosen and can't be synced; click it again to see
   what isn't on your Q2 first. A book with no author says **Unknown
   Author** in grey and sorts last by Author. **Search** with the field in the toolbar (**⌘F** puts the
-  cursor there): it narrows both lists.
+  cursor there): it narrows both lists, and the counts on the left count
+  only the books it finds.
 - Double-click a book (or click **Book Info** in the toolbar, or press
   **⌘I**, or right-click it and choose **Show Info**) for a panel with its
   status, author, length, size and files in order, with **Show in Finder**.
@@ -385,7 +386,8 @@ unplugged. It works like the Music Library browser:
   and **On Q2**, plus **Show** under **All Episodes**. Click a column header
   to sort; **On Q2** puts episodes on your Q2 first (click again for what
   isn't). **Search** with the field in the toolbar (**⌘F** puts the cursor
-  there): it narrows both lists.
+  there): it narrows both lists, and the counts on the left count only the
+  episodes it finds.
 - The **On Q2** column shows a green check (on your Q2), a grey arrow
   (copied at the next sync), a dash (not chosen: neither the **Automatically
   copy** rule nor your ticks choose it), or an orange lock or film when

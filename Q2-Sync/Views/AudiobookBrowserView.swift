@@ -160,10 +160,13 @@ struct AudiobookBrowserView: View {
             if found.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
-                let groups = searchText.trimmingCharacters(in: .whitespaces).isEmpty
-                    ? data.groups : AudiobookBrowserCache.groups(for: found)
+                // Under a search, only the authors of the books found, and
+                // their counts of those books, so the list matches the table (#118).
+                let isSearching = !searchText.trimmingCharacters(in: .whitespaces).isEmpty
+                let groups = isSearching ? AudiobookBrowserCache.groups(for: found) : data.groups
+                let counts = isSearching ? data.groupMarks(for: groups) : data.groupMarks
                 HSplitView {
-                    authorList(groups, data: data)
+                    authorList(groups, counts: counts, data: data)
                         .frame(minWidth: 180, idealWidth: 230, maxWidth: 360, maxHeight: .infinity)
                     // Both panes fill the height, as in the Albums browser.
                     bookTable(groups, data: data)
@@ -174,8 +177,9 @@ struct AudiobookBrowserView: View {
     }
 
     /// All Books, then each author, with the On Q2 icon and book count.
-    private func authorList(_ groups: [TrackGroup], data: AudiobookBrowserCache.Values) -> some View {
-        let rows = groups.map { GroupRow(group: $0, marks: data.groupMarks[$0.id], hasQ2: data.marks.hasQ2) }
+    private func authorList(_ groups: [TrackGroup], counts: [String: GroupMarks],
+                            data: AudiobookBrowserCache.Values) -> some View {
+        let rows = groups.map { GroupRow(group: $0, marks: counts[$0.id], hasQ2: data.marks.hasQ2) }
         return GroupTableView(rows: rows, title: "Author", selection: $groupID,
                               files: { $0.trackIDs.compactMap { data.booksByID[$0]?.parts.first?.fileURL } },
                               countTitle: "Books")
@@ -295,6 +299,17 @@ final class AudiobookBrowserCache {
             self.booksByID = booksByID
             let groups = AudiobookBrowserCache.groups(for: books)
             self.groups = groups
+            groupMarks = Self.counts(for: groups, booksByID: booksByID, marks: marks)
+        }
+
+        /// The rows' counts, of the books each row lists: under a search,
+        /// only the books found, so the list matches the table (#118).
+        func groupMarks(for groups: [TrackGroup]) -> [String: GroupMarks] {
+            Self.counts(for: groups, booksByID: booksByID, marks: marks)
+        }
+
+        private static func counts(for groups: [TrackGroup], booksByID: [String: Audiobook],
+                                   marks: AudiobookMarks) -> [String: GroupMarks] {
             var counts: [String: GroupMarks] = [:]
             for group in groups {
                 var count = GroupMarks()
@@ -309,7 +324,7 @@ final class AudiobookBrowserCache {
                 }
                 counts[group.id] = count
             }
-            groupMarks = counts
+            return counts
         }
     }
 
