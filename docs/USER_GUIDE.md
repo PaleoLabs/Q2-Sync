@@ -1,7 +1,9 @@
 # Q2 Sync User Guide
 
 Q2 Sync copies music from Apple Music on your Mac to your Shanling Q2, much like
-Finder used to sync an iPod. This guide walks you through everything, step by
+Finder used to sync an iPod. With Q2 Pod firmware it also copies audiobooks
+from Apple Books, podcast episodes from the Podcasts app and photos from your
+Photos library. This guide walks you through everything, step by
 step. No technical knowledge needed. In the app, choose **Help › Q2 Sync
 Help** (**⌘?**) to read it; it works offline and matches your version.
 
@@ -12,11 +14,15 @@ DRM-free since 2009) or downloaded. **It can't sync songs from an Apple Music
 subscription**, even ones downloaded for offline listening, because Apple
 protects them with DRM so they only play in Apple's apps. Songs that are only
 in iCloud are skipped too. These are listed as "can't be synced".
+On Q2 Pod it can also sync downloaded, DRM-free audiobooks, downloaded podcast
+episodes and your photos and albums (see
+[Choose what to sync](#3-choose-what-to-sync)).
 
 **The most important thing first:** Q2 Sync only *reads* your Apple Music
-library. It never changes, moves or deletes anything in your library or its
-music files. It only copies music **to** your Q2. Your Music library stays
-the source of truth, and the Q2 is simply one more device it syncs to.
+library, Apple Books, the Podcasts app and your Photos library. It never
+changes, moves or deletes anything in them or their files. It only copies
+**to** your Q2. Your libraries stay the source of truth, and the Q2 is simply
+one more device they sync to.
 
 ---
 
@@ -54,7 +60,7 @@ The card must be formatted **exFAT** or **FAT32** (Shanling prefers exFAT)
 on a **Master Boot Record** partition table. New cards usually are. If your
 card uses another scheme (such as the GUID Partition Map Disk Utility may
 pick), Q2 Sync shows a warning on the Q2's General tab with the steps to
-erase it in Disk Utility: choose **View → Show All Devices**, select the card
+erase it in Disk Utility: choose **View › Show All Devices**, select the card
 itself, click **Erase**, and pick Format **ExFAT** and Scheme **Master Boot
 Record**. Erasing deletes everything on the card, and Q2 Sync never erases or
 formats a card itself.
@@ -281,8 +287,9 @@ have chapters, and stay out of your music and shuffle.
   yourself, such as DRM-free `.m4b` files, sync.
 - **Only downloaded books are listed.** A book that's only in iCloud doesn't
   appear: download it in Apple Books first.
-- **Very long books:** Q2 Pod can refuse a single file of around 40 hours.
-  Books with a file over 35 hours are marked **May be too long**.
+- **Very long books:** Q2 Pod can't play a single file of 2 GB or more, and
+  one longer than about 24 hours may not play. Books with a file over 35
+  hours are marked **May be too long**.
 - A book you untick, or delete from Apple Books, is removed from the card at
   the next sync if you tick **Remove Them** in the preview. Q2 Sync only
   removes books it copied; anything else in `Audiobooks` is left alone.
@@ -619,8 +626,8 @@ and the next sync leaves that kind of content on the card as it is:
 ## 4. Run a sync
 
 1. Click **Sync** (or **Apply**, if you've just changed your choices).
-2. Q2 Sync reads your Music library, Apple Books and the Podcasts app
-   (whichever this Q2 syncs; the sheet names each as it reads it), checks
+2. Q2 Sync reads your Music library, Apple Books, the Podcasts app and your
+   Photos library (whichever this Q2 syncs; the sheet names each as it reads it), checks
    the card, and shows a **preview**: one
    sentence saying what the sync will do (for example "This sync will update
    3 playlists. Everything else you chose is already on the card."), and how much space
@@ -644,15 +651,16 @@ and the next sync leaves that kind of content on the card as it is:
    lists by song, artist, album or path; the counts stay the same.
 3. **Nothing changes until you click Sync** (or **Sync and Remove …**, see
    below) on the preview. Click **Cancel** to leave the card as it is.
-4. **Removing what you unticked:** songs, audiobooks and podcast episodes
-   you no longer sync that are still on the card share one line, in its own box, with one
+4. **Removing what you unticked:** songs, audiobooks, podcast episodes and
+   photos you no longer sync that are still on the card share one line, in its own box, with one
    **Remove It** / **Remove Them** checkbox. Nothing is removed unless you
    tick it. Unticked, the box is orange and says what you no longer sync
    will stay on the card; ticked, it turns red and says it will be deleted
    from the card, and the button reads **Sync and Remove** with the number
    of items. While the box is unticked, the Remove count under Details
    reads 0 and the line below the counts says what will stay; tick it and
-   the count shows what will be removed. Removed songs, books and episodes are deleted from the card only.
+   the count shows what will be removed. Removed songs, books, episodes and
+   photos are deleted from the card only.
    Each podcast episode to remove says why: no longer downloaded in
    Podcasts, not ticked and its show isn't chosen, not ticked and
    **Automatically copy** is off, no longer covered by the
@@ -694,11 +702,17 @@ and the next sync leaves that kind of content on the card as it is:
    click **Done**.
 
 Every sync is recorded in a log. Click the **Show Log in Finder** link on the
-result to open a Finder window with the log selected, or go to your Q2's **General** tab → **Card** → **Show Logs in Finder**.
+result to open a Finder window with the log selected, or go to your Q2's **General** tab › **Card** › **Show Logs in Finder**.
 
-**Where things go on the card:** music goes in `Music/Artist/Album/`,
-playlists in `_explaylist_data/`, and Q2 Sync's own records in a hidden
-`.q2sync` folder. Q2 Sync never touches the Q2's own files and folders.
+**Where things go on the card:**
+- Music: `Music/Artist/Album/`.
+- Playlists: `_explaylist_data/`.
+- Audiobooks (Q2 Pod): `Audiobooks/`, one folder per book.
+- Podcasts (Q2 Pod): `Podcasts/`, one folder per show.
+- Photos (Q2 Pod): `Photos/`, one folder per album.
+- Q2 Sync's own records: a hidden `.q2sync` folder.
+
+Q2 Sync never touches the Q2's own files and folders.
 
 **Covers (on by default):** Apple Music often keeps artwork
 in its own library rather than inside the song files, so the Q2 would show no
@@ -725,13 +739,12 @@ show the same pictures.
 **Refresh Cover Flow after covers change (Q2 Pod).** Cover Flow keeps its
 own cache of album covers, so after a sync that adds or removes album covers
 (for example after turning the setting on or off), the Sync Complete window
-adds steps to (the Q2's General tab also lists these last under **After Each
-Sync**). Book and show covers aren't in Cover Flow, so they don't add these
+adds steps to. Book and show covers aren't in Cover Flow, so they don't add these
 steps:
 
-1. Update the library as usual (Library → Update Library → Scan music now).
+1. Update the library as usual (Library › Update Library › Scan music now).
    Refreshing Cover Flow doesn't rescan your music.
-2. Choose **System settings → Display → Coverflow → Refresh Coverflow**. It
+2. Choose **System settings › Display › Coverflow › Refresh Coverflow**. It
    also redoes the album covers in Library. (Since Q2 Pod 1.4.3 there's no
    Refresh tile at the end of Cover Flow; this setting replaces it.)
 3. Open **Cover Flow**: the covers rebuild then.
@@ -813,14 +826,14 @@ steps only when covers changed.
 
 | Firmware | Steps |
 | --- | --- |
-| **Q2 Pod** | **Library → Update Library → Scan music now** |
-| **Shanling stock** | **Local Songs → Update Library → Scan music now** |
+| **Q2 Pod** | **Library › Update Library › Scan music now** |
+| **Shanling stock** | **Local Songs › Update Library › Scan music now** |
 
 3. To bring in your playlists:
 
 | Firmware | Steps |
 | --- | --- |
-| **Q2 Pod** | **Library → Playlists → Import** (in the Classic theme, under **Select Playlists…**) |
+| **Q2 Pod** | **Library › Playlists › Import** (in the Classic theme, under **Select Playlists…**) |
 | **Shanling stock** | Open **Playlists** and choose **Import** |
 
 Importing a playlist with the same name replaces the old one. The Q2 keeps up
@@ -929,7 +942,7 @@ make room, or open Q2 Sync from the Applications folder.
 
 Q2 Sync can put **Q2 Pod** or **Shanling's stock firmware** on your card, so
 you can switch between them or update. Open your Q2's **General** tab and
-click **Install Firmware…** (or choose **Device → Install Firmware…**).
+click **Install Firmware…** (or choose **Device › Install Firmware…**).
 
 1. Pick **Q2 Pod** or **Shanling (stock)**. The firmware your Q2 runs now
    (as set on its General tab) is picked to start with, to update it; pick
@@ -942,7 +955,7 @@ click **Install Firmware…** (or choose **Device → Install Firmware…**).
    `update.tar`. Your music isn't touched.
 3. Follow the steps it shows: eject (if the card is in a card reader, put it
    back in the Q2), make sure the Q2 is charged, then on the Q2 choose
-   **System settings → System Update → TF card update** and confirm. Leave
+   **System settings › System Update › TF card update** and confirm. Leave
    the card in until the Q2 restarts by itself.
 4. Next time you connect the Q2, Q2 Sync asks **Did the Firmware Update
    Finish?** Click **Yes, It's Updated** to switch its settings to the new
@@ -968,7 +981,7 @@ closed until you click it, so they don't fill the tab. While you're on the
 General tab, the page header doesn't repeat that an update is available.
 
 - Q2 Sync can't see which version your Q2 runs, so type it in under
-  **Installed version** (on the Q2: **System settings → About**, shown as
+  **Installed version** (on the Q2: **System settings › About**, shown as
   "CFW. Version"). Then it can tell you whether you're up to date.
 - If you leave it blank, Q2 Sync tells you about each new release once; click
   **Dismiss** to hide it until the next one.
@@ -977,9 +990,9 @@ General tab, the page header doesn't repeat that an update is available.
 
 **Shanling stock:** not checked automatically. Click **Check Now** under
 **Firmware Updates** to see the latest version on Shanling's download page,
-then compare it with yours (on the Q2: **System Setting → About**). **Install
-V…** puts it on the card. Your Q2 can also check by itself: **System Setting →
-System Update → Network update**.
+then compare it with yours (on the Q2: **System Setting › About**). **Install
+V…** puts it on the card. Your Q2 can also check by itself: **System Setting ›
+System Update › Network update**.
 
 **Device › Check for Firmware Updates** checks whichever firmware your Q2 runs,
 even with automatic checking off. While the other firmware is on the card and
@@ -994,7 +1007,7 @@ Card** on the General tab.
 ### Verify the card
 
 microSD cards can damage files without warning. On your Q2's **General**
-tab, under **Card**, click **Verify Card…** (or **Device → Verify Card…**, or
+tab, under **Card**, click **Verify Card…** (or **Device › Verify Card…**, or
 **Verify Card…** on the Sync Complete window).
 Q2 Sync reads every song it put on the card and compares it, byte for byte,
 with the song on your Mac. Nothing changes while it checks.
@@ -1007,6 +1020,8 @@ with the song on your Mac. Nothing changes while it checks.
 - Songs changed on your Mac since copying aren't checked: your next sync
   updates them.
 - Read your library first (the arrow at the top right).
+- Only songs are checked for now. Audiobooks, podcast episodes and photos
+  aren't checked yet.
 - Checking a full card over USB takes a while; a card reader is faster.
 
 ### Back up Q2 Pod's data
@@ -1082,7 +1097,8 @@ iPhone instead. With Apple's default setting (**Remove Played Downloads**),
 the Podcasts app removes the download within about a day, and the next sync
 removes the episode from the card if you tick **Remove Them**. With an
 **unplayed** or **new** rule, a played episode is removed at the next sync
-straight away, unless you ticked it by hand.
+straight away, unless you ticked it by hand. Q2 Pod remembers your place in
+an episode only after its first 30 seconds and before its last 30.
 
 **Why can't this podcast episode be synced?**
 It's a video episode (video podcasts aren't synced yet) or it's protected,
@@ -1092,6 +1108,19 @@ doesn't appear at all: download it in the Podcasts app.
 **Can Q2 Sync change my Apple Books library?**
 No. It only reads Apple Books' folder, with a read-only permission you give
 once.
+
+**Can Q2 Sync change my Photos library?**
+No. It only reads it, with the permission macOS asks for the first time.
+Photos are copied as new JPEGs sized for the Q2's screen, without location
+data; your originals aren't touched.
+
+**Why does an album stop at 500 photos on the Q2?**
+Q2 Pod shows at most 500 photos in an album and in All Photos, and at most
+200 albums. Q2 Sync still copies everything, and the sync preview warns you.
+Split a big album into smaller ones in Photos to see them all.
+
+**Photos or Cover Flow don't build on the Q2.**
+Both need at least 16 MB free on the card.
 
 **Can Q2 Sync damage my Apple Music library?**
 No. It only reads your library, and macOS itself prevents it from writing to
@@ -1149,7 +1178,10 @@ Q2 Sync always leaves 200 MB free for the Q2's own use.
 `.q2sync` holds Q2 Sync's record of what it copied.
 `_explaylist_data` holds playlists for the Q2 to import. Please don't edit
 `.q2sync/manifest.json`. If it ever gets damaged, delete it: the next sync
-rebuilds it without copying identical songs again.
+rebuilds it without copying identical songs again. On Q2 Pod you'll also see
+`Audiobooks`, `Podcasts` and `Photos` (one folder per book, show or album),
+and Q2 Pod's own hidden folders, such as `.photos` and `.coverflow`, which
+Q2 Sync leaves alone.
 
 **Can I rename my card?**
 Yes. In Finder, Control-click the card in the sidebar, choose **Rename**, type
@@ -1165,7 +1197,7 @@ Choose **Help › Show Sync Logs**, or click **Show Logs in Finder** under
 **Card** on your Q2's **General** tab.
 
 **I clicked "Not My Q2" by mistake.**
-**Q2 Sync › Settings → Ask Again About "Not My Q2" Drives**.
+**Q2 Sync › Settings › Ask Again About "Not My Q2" Drives**.
 
 ---
 
@@ -1182,7 +1214,7 @@ Choose **Help › Show Sync Logs**, or click **Show Logs in Finder** under
 | **⌘R** | Refresh what the sidebar shows: the Music library, or Audiobooks, Podcasts or Photos in their browsers |
 | **⇧⌘R** | Show the selected songs in Finder |
 | **⌘F** | Search your library or the lists on your Q2's page, or filter the sync preview |
-| **⌘**-click a checkbox | On the Music tab, tick or untick every item shown |
+| **⌘**-click a checkbox | On the Music, Audiobooks, Podcasts and Photos tabs, tick or untick every item shown |
 | **⌘I** | Show or hide Song Info, Book Info on Books, Episode Info on Episodes, or Photo Info on Albums |
 | **⇧⌘S** | Sync Now |
 | **⌘E** | Eject |
