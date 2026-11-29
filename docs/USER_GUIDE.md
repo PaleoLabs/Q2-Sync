@@ -1,10 +1,10 @@
 # Q2 Sync User Guide
 
 Q2 Sync copies music from Apple Music on your Mac to your Shanling Q2, much like
-Finder used to sync an iPod. With Q2 Pod firmware it also copies audiobooks
-from Apple Books, podcast episodes from the Podcasts app and photos from your
-Photos library. This guide walks you through everything, step by
-step. No technical knowledge needed. In the app, choose **Help › Q2 Sync
+Finder used to sync an iPod. With Q2 Pod firmware (1.3.0 or later, the latest
+recommended) it also copies audiobooks from Apple Books, podcast episodes from
+the Podcasts app and photos from your Photos library. This guide walks you
+through everything, step by step. No technical knowledge needed. In the app, choose **Help › Q2 Sync
 Help** (**⌘?**) to read it; it works offline and matches your version.
 
 **What Q2 Sync can sync:** music stored as **local, DRM-free files** in the

@@ -6,11 +6,11 @@
 </p>
 
 <p align="center">
-  <b>Sync the music files in your Mac's Music app to a Shanling Q2, the way Finder syncs an iPod.</b>
+  <b>Sync the music, audiobooks, podcasts and photos on your Mac to a Shanling Q2, the way Finder syncs an iPod.</b>
 </p>
 
 <p align="center">
-  Your own MP3, AAC, Apple Lossless, WAV and AIFF files · Not Apple Music subscription streams or downloads
+  Your own music files, not Apple Music subscription songs · Audiobooks, podcasts and photos with Q2 Pod 1.3.0 or later
 </p>
 
 <p align="center">
@@ -78,7 +78,7 @@ books come too). Each book gets its own folder in
 **Audiobooks › Books** section, by author like the Music browser, which
 shows each book's length, size and whether it's on your Q2, with search and
 **Book Info** (**⌘I**). Needs Q2 Pod
-firmware.
+1.3.0 or later.
 
 ### 🎙️ Podcasts from the Podcasts app
 On Q2 Pod, sync the episodes the **Podcasts** app has downloaded, like Finder:
@@ -90,7 +90,7 @@ remembers your place. Q2 Sync only reads the Podcasts app, and leaves episodes
 the q2-podcasts card app downloaded alone. Browse them in the sidebar's
 **Podcasts › Episodes** section, shows on the left and their episodes on the
 right, with **Episode Info** (**⌘I**). Needs Q2 Pod
-firmware.
+1.3.0 or later.
 
 ### 🖼️ Photos from your Photos library
 On Q2 Pod, sync **all photos and albums or just the albums you tick**, like
@@ -100,7 +100,7 @@ favorites** and recent photos. Each album becomes a folder in `Photos`,
 copied as JPEGs sized for the Q2's screen without location data. Q2 Sync
 only reads your library. Browse it in the sidebar's **Photos › Albums**
 section, albums on the left and their photos on the right like the Music
-browser, with **Photo Info** (**⌘I**). Needs Q2 Pod firmware.
+browser, with **Photo Info** (**⌘I**). Needs Q2 Pod 1.3.0 or later.
 
 ### 🔎 Browse your library against your Q2
 The **Music Library** browser marks what's on your Q2, what the next sync adds
@@ -193,8 +193,12 @@ the card, which you fix by syncing again.
 - **Read-only toward Apple Music.** The library is read with Apple's
   `iTunesLibrary` framework, which can't change it. The App Sandbox gives the
   app **read-only** access to `~/Music`, so macOS itself blocks any write
-  there. Song files are opened read-only. Apple Books' folder, which you
-  allow once to sync audiobooks, is also read-only.
+  there. Song files are opened read-only. Apple Books' folder and the
+  Podcasts app's folder, which you allow once to sync audiobooks and
+  podcasts, are also read-only.
+- **Photos is only read.** macOS only offers apps read-and-write access to
+  the Photos library, but Q2 Sync only reads it: it never asks Photos to
+  change, add or delete anything.
 - **One path guard.** Every change on the card passes a single checker that
   refuses anything outside the confirmed card, on the wrong or an internal
   disk, inside your Music folder, or on the list of firmware files. It has
@@ -235,9 +239,13 @@ the card, which you fix by syncing again.
   even when downloaded), older protected iTunes Store purchases, and songs
   only in iCloud are listed but can't be copied. Files are copied as they
   are, without converting.
-- For audiobooks: **Q2 Pod** firmware, and books **downloaded** in Apple
-  Books that aren't protected (DRM), such as `.m4b` files you added
-  yourself. Most audiobooks bought in the Apple Books store are protected.
+- For audiobooks, podcasts and photos: **Q2 Pod** firmware, version
+  **1.3.0 or later** (the latest is recommended)
+- For audiobooks: books **downloaded** in Apple Books that aren't protected
+  (DRM), such as `.m4b` files you added yourself. Most audiobooks bought in
+  the Apple Books store are protected.
+- For podcasts: episodes **downloaded** in the Podcasts app
+- For photos: your **Photos** library, which macOS asks you to allow once
 
 ## Install
 
@@ -291,12 +299,18 @@ New to the app? Read the [User Guide](docs/USER_GUIDE.md), also in the app under
 | --- | --- | --- |
 | Syncing music | ✅ | ✅ |
 | Audiobooks (`Audiobooks/`) | ✅ Library › Audiobooks, with chapters and your place | ❌ needs Q2 Pod |
+| Podcasts (`Podcasts/`) | ✅ Library › Podcasts, with your place | ❌ needs Q2 Pod |
+| Photos (`Photos/`) | ✅ Library › Photos | ❌ needs Q2 Pod |
 | Playlists (`_explaylist_data/*.m3u`) | ✅ confirmed on Q2 Pod 1.8.9 | ✅ same folder, to verify on device |
 | Album covers (`cover.jpg`, optional) | ✅ Cover Flow and Library (refresh Cover Flow after changes) | ✅ Now Playing and Album Wall (to verify on device) |
 | Audiobook and podcast covers (`cover.jpg` in each book and show folder) | ✅ (to verify on device) | ❌ needs Q2 Pod |
 | "Update the library on your Q2" steps | Library → Update Library → Scan music now | Local Songs → Update Library → Scan music now |
 | Install / switch firmware | ✅ latest GitHub release (checksum-verified) | ✅ latest from Shanling's download page |
 | Firmware update notices | ✅ from GitHub releases | Checked when you ask |
+
+Audiobooks, podcasts and photos need **Q2 Pod 1.3.0 or later** (the latest is
+recommended): 1.3.0 is the first release that keeps podcast episodes out of
+the music albums and artists.
 
 Firmware-specific behavior lives in one place, `DeviceProfile`, so other
 firmware can be added. Some details were documented before a Q2 was available
