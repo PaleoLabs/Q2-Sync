@@ -117,11 +117,12 @@ struct TrackTableView: NSViewRepresentable {
         /// The columns, in their default order. Clicking "#" sorts back to
         /// the natural (album or playlist) order.
         static let columns: [ColumnSpec] = [
-            ColumnSpec(id: "number", title: "#", width: 28, minWidth: 24, maxWidth: 60, sortKey: "position"),
+            // "#" and Time are wide enough for their sort arrow (#121).
+            ColumnSpec(id: "number", title: "#", width: 36, minWidth: 34, maxWidth: 60, sortKey: "position"),
             ColumnSpec(id: "title", title: "Title", width: 220, minWidth: 80, sortKey: "title"),
             ColumnSpec(id: "artist", title: "Artist", width: 160, minWidth: 60, sortKey: "artist"),
             ColumnSpec(id: "album", title: "Album", width: 180, minWidth: 60, sortKey: "album"),
-            ColumnSpec(id: "time", title: "Time", width: 50, minWidth: 40, maxWidth: 80, sortKey: "time"),
+            ColumnSpec(id: "time", title: "Time", width: 64, minWidth: 58, maxWidth: 90, sortKey: "time"),
             ColumnSpec(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60, sortKey: "q2"),
             ColumnSpec(id: "file", title: "File", width: 300, minWidth: 80, hiddenByDefault: true),
         ]

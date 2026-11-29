@@ -114,6 +114,7 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
+        context.coordinator.fitColumnsOnceShown(in: scrollView)
         return scrollView
     }
 
@@ -156,6 +157,32 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         private var isUpdating = false
 
         init(columns: [MediaColumn<Item>]) { self.columns = columns }
+
+        /// Watches for the pane's first real width, see `fitColumns`.
+        private var frameObserver: NSObjectProtocol?
+
+        /// The first time the table has a width, shrinks its columns to fit
+        /// if they're wider (the defaults or saved widths in a narrow
+        /// pane), so the last column (On Q2) shows without scrolling
+        /// sideways (#102). After that, the user's widths stand.
+        func fitColumnsOnceShown(in scrollView: NSScrollView) {
+            let clip = scrollView.contentView
+            clip.postsFrameChangedNotifications = true
+            frameObserver = NotificationCenter.default.addObserver(
+                forName: NSView.frameDidChangeNotification, object: clip, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.fitColumns() }
+            }
+        }
+
+        private func fitColumns() {
+            guard let tableView, let width = tableView.enclosingScrollView?.contentView.bounds.width,
+                  width > 0, let frameObserver else { return }
+            NotificationCenter.default.removeObserver(frameObserver)
+            self.frameObserver = nil
+            let shown = tableView.tableColumns.filter { !$0.isHidden }
+            let total = shown.reduce(0) { $0 + $1.width + tableView.intercellSpacing.width }
+            if total > width { tableView.sizeToFit() }
+        }
 
         /// Takes new items or marks. A different list reloads and clears
         /// the selection (and says so); changed marks only redraw.

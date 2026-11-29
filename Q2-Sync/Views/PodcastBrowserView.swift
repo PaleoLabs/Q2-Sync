@@ -210,17 +210,17 @@ struct PodcastBrowserView: View {
 
     /// The episode table's columns. Show only appears under All Episodes.
     private static let columns: [MediaColumn<PodcastEpisode>] = [
-        MediaColumn(id: "show", title: "Show", width: 160, minWidth: 100,
+        MediaColumn(id: "show", title: "Show", width: 140, minWidth: 90,
                     compare: { SortKey.order($0.showTitle, $1.showTitle) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "show", item.showTitle, secondary: true, toolTip: item.showTitle) }),
-        MediaColumn(id: "title", title: "Title", width: 300, minWidth: 160,
+        MediaColumn(id: "title", title: "Title", width: 240, minWidth: 140,
                     compare: { SortKey.order($0.title, $1.title) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "title", item.title, toolTip: item.title) }),
         MediaColumn(id: "date", title: "Date", width: 105, minWidth: 95, maxWidth: 125,
                     compare: { valueOrder($0.publishedSortKey, $1.publishedSortKey) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "date", item.published?.formatted(date: .abbreviated, time: .omitted) ?? "",
                                             secondary: true, monospacedDigits: true) }),
-        MediaColumn(id: "played", title: "Played", width: 80, minWidth: 60, maxWidth: 100,
+        MediaColumn(id: "played", title: "Played", width: 72, minWidth: 60, maxWidth: 100,
                     compare: { valueOrder($0.playStateSortKey, $1.playStateSortKey) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "played", item.playState.label, secondary: true) }),
         MediaColumn(id: "size", title: "Size", width: 75, minWidth: 60, maxWidth: 90, alignRight: true,

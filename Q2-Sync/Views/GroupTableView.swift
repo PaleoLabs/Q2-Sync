@@ -83,9 +83,12 @@ struct GroupTableView: NSViewRepresentable {
         tableView.addTableColumn(q2)
         let songs = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("songs"))
         songs.title = countTitle
-        songs.width = 48
-        songs.minWidth = 40
-        songs.maxWidth = 80
+        // Wide enough for its title ("Episodes") with room for a sort
+        // arrow, so the header isn't cut to "Episo…" (#102).
+        let titleWidth = ceil(songs.headerCell.cellSize.width) + 12
+        songs.width = max(48, titleWidth)
+        songs.minWidth = max(40, titleWidth)
+        songs.maxWidth = max(80, titleWidth)
         songs.headerCell.alignment = .right
         tableView.addTableColumn(songs)
 
