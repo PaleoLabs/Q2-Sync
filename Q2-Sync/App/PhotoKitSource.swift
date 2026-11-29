@@ -206,7 +206,7 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
 
     /// Called by the executor on its background thread, never the main
     /// thread (PhotoKit's synchronous requests block until done).
-    func content(for assetID: String, fullResolution: Bool) -> PhotoImageContent? {
+    func content(for assetID: String) -> PhotoImageContent? {
         let fetch = PHFetchOptions()
         fetch.includeHiddenAssets = true
         guard let asset = PHAsset.fetchAssets(withLocalIdentifiers: [assetID], options: fetch).firstObject else {
@@ -221,17 +221,11 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
         options.isNetworkAccessAllowed = true
 
         let result = ResultBox()
-        if fullResolution {
-            PHImageManager.default().requestImageDataAndOrientation(for: asset, options: options) { data, _, _, _ in
-                result.content = data.map { .data($0) }
-            }
-        } else {
-            options.resizeMode = .exact
-            let size = CGSize(width: PhotoImage.screenWidth, height: PhotoImage.screenHeight)
-            PHImageManager.default().requestImage(for: asset, targetSize: size, contentMode: .aspectFit,
-                                                  options: options) { image, _ in
-                result.content = image?.cgImage(forProposedRect: nil, context: nil, hints: nil).map { .image($0) }
-            }
+        options.resizeMode = .exact
+        let size = CGSize(width: PhotoImage.screenWidth, height: PhotoImage.screenHeight)
+        PHImageManager.default().requestImage(for: asset, targetSize: size, contentMode: .aspectFit,
+                                              options: options) { image, _ in
+            result.content = image?.cgImage(forProposedRect: nil, context: nil, hints: nil).map { .image($0) }
         }
         return result.content
     }

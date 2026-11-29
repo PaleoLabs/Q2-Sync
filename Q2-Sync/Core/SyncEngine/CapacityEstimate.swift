@@ -106,7 +106,7 @@ struct CapacityEstimate: Sendable, Equatable {
     ///   - photos: The Photos library and the Q2's Photos settings, or
     ///     `nil` if not read; counted per photo per folder from the
     ///     manifest. Photos to add count at their estimated card size
-    ///     (`PhotoPlanner.estimatedCardSize`): they're made as they're written.
+    ///     (`PhotoPlanner.screenCopySize`): they're made as they're written.
     /// - Returns: The estimate.
     static func compute(totalBytes: Int64, freeBytes: Int64, manifest: SyncManifest?,
                         selection: ResolvedSelection?,
@@ -189,15 +189,10 @@ struct CapacityEstimate: Sendable, Equatable {
             if wantedPhotos.map({ $0[key] != nil }) ?? true { photoOnCard += Int64(record.cardSize) }
             else { deselectedMusic += Int64(record.cardSize) }
         }
-        if let wantedPhotos, let fullResolution = photos?.selection.fullResolution {
-            for (key, asset) in wantedPhotos {
-                let estimate = Int64(PhotoPlanner.estimatedCardSize(for: asset, fullResolution: fullResolution))
-                if let record = photoRecords[key] {
-                    if record.fullResolution != fullResolution { toAdd += max(0, estimate - Int64(record.cardSize)) }
-                } else {
-                    toAdd += estimate
-                }
-            }
+        if let wantedPhotos {
+            // An old full-resolution copy is redone smaller, so it adds nothing.
+            toAdd += Int64(wantedPhotos.keys.filter { photoRecords[$0] == nil }.count)
+                * Int64(PhotoPlanner.screenCopySize)
         }
 
         let used = max(0, totalBytes - freeBytes)

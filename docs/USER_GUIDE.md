@@ -415,16 +415,15 @@ album; its **All Photos** shows every photo on the card.
      loose in `Photos`, unless a ticked album already brings them.
    - **Only favorites:** only photos marked as favourites, within the albums
      chosen.
-   - **Include full-resolution photos:** copy each photo at its original
-     size instead of a copy sized for the Q2's screen. It takes far more
-     space, and big photos open slowly on the Q2.
 5. Click **Apply**, as for music. The bottom of the tab shows how many
    photos will be on the card and about how much space they take.
 
 - **Copied for the Q2's screen.** Photos are made into JPEGs that fit
   750 × 580 (about 120 KB each), the right way up, with your edits and
   without location data. Photos stored only in iCloud are downloaded as
-  they're copied, so the first sync can take a while.
+  they're copied, so the first sync can take a while. There's no
+  full-size option: the Q2 only shows a photo fitted to its screen, and
+  Q2 Pod skips photos over 6 MB or 4096 pixels across.
 - **500 photos per album.** Q2 Pod shows at most 500 photos in an album
   and in All Photos, and at most 200 albums. Everything is still copied; the
   sync preview warns you, and the tab marks albums over 500 with an orange
@@ -434,8 +433,7 @@ album; its **All Photos** shows every photo on the card.
   never by All photos and albums.
 - **People and Recently Deleted aren't listed.** macOS doesn't let other
   apps read them. Videos aren't synced yet.
-- **Edited a photo, or changed Include full-resolution photos?** The next
-  sync replaces those photos on the card.
+- **Edited a photo?** The next sync replaces it on the card.
 - A photo you deleted in Photos, an album you untick, or a photo that's no
   longer a favourite while **Only favorites** is on is removed from the card
   at the next sync if you tick **Remove Them** in the preview. The preview

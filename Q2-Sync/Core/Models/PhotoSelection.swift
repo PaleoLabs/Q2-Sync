@@ -6,8 +6,10 @@
 //  What a Q2's Photos tab is set to (issue #68), like Finder's iPod Photos
 //  page: "Sync photos onto [Q2]" on or off, where the photos come from,
 //  "All photos and albums" or "Selected albums", "Only favorites",
-//  "Automatically include photos from" a recent period, and "Include
-//  full-resolution photos".
+//  and "Automatically include photos from" a recent period. Photos are
+//  always screen-size copies: Q2 Pod only shows a photo fitted to its
+//  screen, and skips big ones (over 6 MB or 4096 pixels), so an
+//  "Include full-resolution photos" option was dropped (#129).
 //
 //  HOW IT FITS
 //  Saved per Q2 in `KnownDevice.photos` and part of `DeviceSyncSettings`,
@@ -95,20 +97,15 @@ struct PhotoSelection: Codable, Hashable, Sendable {
     /// used under "Selected albums" (greyed out under "All").
     var recentWindow: PhotoRecentWindow? = nil
 
-    /// "Include full-resolution photos": copy the originals (as JPEG)
-    /// instead of screen-size copies. Off by default.
-    var fullResolution = false
-
     init(isEnabled: Bool = false, source: PhotoSyncSource = .photosLibrary, includesAll: Bool = true,
          albumIDs: Set<String> = [], onlyFavorites: Bool = false,
-         recentWindow: PhotoRecentWindow? = nil, fullResolution: Bool = false) {
+         recentWindow: PhotoRecentWindow? = nil) {
         self.isEnabled = isEnabled
         self.source = source
         self.includesAll = includesAll
         self.albumIDs = albumIDs
         self.onlyFavorites = onlyFavorites
         self.recentWindow = recentWindow
-        self.fullResolution = fullResolution
     }
 
     /// `true` if the album's tick box shows ticked. Under "All", every
@@ -129,9 +126,10 @@ struct PhotoSelection: Codable, Hashable, Sendable {
     }
 
     // Missing keys decode to their defaults, so later additions don't
-    // break settings saved by this version.
+    // break settings saved by this version. Unknown keys are ignored, such
+    // as `fullResolution` from before #129.
     private enum CodingKeys: String, CodingKey {
-        case isEnabled, source, includesAll, albumIDs, onlyFavorites, recentWindow, fullResolution
+        case isEnabled, source, includesAll, albumIDs, onlyFavorites, recentWindow
     }
 
     init(from decoder: Decoder) throws {
@@ -144,7 +142,6 @@ struct PhotoSelection: Codable, Hashable, Sendable {
         albumIDs = try c.decodeIfPresent(Set<String>.self, forKey: .albumIDs) ?? []
         onlyFavorites = try c.decodeIfPresent(Bool.self, forKey: .onlyFavorites) ?? false
         recentWindow = try? c.decodeIfPresent(PhotoRecentWindow.self, forKey: .recentWindow)
-        fullResolution = try c.decodeIfPresent(Bool.self, forKey: .fullResolution) ?? false
     }
 }
 

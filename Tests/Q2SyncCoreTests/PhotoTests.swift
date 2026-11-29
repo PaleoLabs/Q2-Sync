@@ -91,10 +91,14 @@ struct PhotoSelectionTests {
     @Test("Settings round-trip, and old or partial ones decode with defaults")
     func decoding() throws {
         let full = PhotoSelection(isEnabled: true, source: .folder(bookmark: Data([1, 2, 3])), includesAll: false,
-                                  albumIDs: ["a"], onlyFavorites: true, recentWindow: .last3Months,
-                                  fullResolution: true)
+                                  albumIDs: ["a"], onlyFavorites: true, recentWindow: .last3Months)
         let data = try JSONEncoder().encode(full)
         #expect(try JSONDecoder().decode(PhotoSelection.self, from: data) == full)
+
+        // Settings saved with the dropped "Include full-resolution photos" (#129).
+        let old = try JSONDecoder().decode(PhotoSelection.self,
+                                           from: Data(#"{"isEnabled":true,"fullResolution":true}"#.utf8))
+        #expect(old == PhotoSelection(isEnabled: true))
 
         let partial = try JSONDecoder().decode(PhotoSelection.self, from: Data(#"{"isEnabled":true}"#.utf8))
         #expect(partial == PhotoSelection(isEnabled: true))
@@ -349,10 +353,6 @@ struct PhotoPlannerTests {
         #expect(p.unchangedPhotos == 1)
         #expect(p.copies.map(\.destination) == ["Photos/Old Name/b.jpg", "Photos/Old Name/c.jpg", "Photos/Old Name/d.jpg"])
         #expect(p.copies.allSatisfy { $0.kind == .update })
-
-        let full = plan(lib, PhotoSelection(isEnabled: true, fullResolution: true), card: card, manifest: m)
-        #expect(full.unchangedPhotos == 0 && full.copies.count == 4)
-        #expect(full.copies.allSatisfy { $0.estimatedSize == 4_000_000 && $0.fullResolution })
     }
 
     @Test("Photos no longer wanted are removed, each with its reason; missing ones are forgotten")
@@ -493,7 +493,7 @@ private func properties(_ jpeg: Data) throws -> [CFString: Any] {
 /// Hands out test photos by asset id.
 private struct FakePhotos: PhotoRendering {
     let photos: [String: Data]
-    func content(for assetID: String, fullResolution: Bool) -> PhotoImageContent? {
+    func content(for assetID: String) -> PhotoImageContent? {
         photos[assetID].map { .data($0) }
     }
 }
@@ -501,20 +501,19 @@ private struct FakePhotos: PhotoRendering {
 @Suite("Photos on the card: making the JPEGs")
 struct PhotoImageTests {
 
-    @Test("Screen copies fit 750 × 580 keeping their shape; full resolution and small photos keep their size")
+    @Test("Screen copies fit 750 × 580 keeping their shape; small photos keep their size")
     func sizes() {
-        #expect(PhotoImage.outputSize(width: 4_000, height: 3_000, fullResolution: false) == (750, 563))
-        #expect(PhotoImage.outputSize(width: 3_000, height: 4_000, fullResolution: false) == (435, 580))
-        #expect(PhotoImage.outputSize(width: 4_000, height: 3_000, fullResolution: true) == (4_000, 3_000))
-        #expect(PhotoImage.outputSize(width: 300, height: 200, fullResolution: false) == (300, 200))
-        #expect(PhotoImage.outputSize(width: 0, height: 200, fullResolution: false) == (0, 0))
+        #expect(PhotoImage.outputSize(width: 4_000, height: 3_000) == (750, 563))
+        #expect(PhotoImage.outputSize(width: 3_000, height: 4_000) == (435, 580))
+        #expect(PhotoImage.outputSize(width: 8_064, height: 6_048) == (750, 563))
+        #expect(PhotoImage.outputSize(width: 300, height: 200) == (300, 200))
+        #expect(PhotoImage.outputSize(width: 0, height: 200) == (0, 0))
     }
 
     @Test("Photos become baseline RGB JPEGs, turned upright, with no location or orientation tag")
     func format() throws {
         // Stored 1600 × 1200 but tagged "turn a quarter": upright it's 1200 × 1600.
-        let jpeg = try #require(PhotoImage.makeJPEG(from: cameraPhoto(width: 1_600, height: 1_200, orientation: 6),
-                                                    fullResolution: false))
+        let jpeg = try #require(PhotoImage.makeJPEG(from: cameraPhoto(width: 1_600, height: 1_200, orientation: 6)))
         let props = try properties(jpeg)
         #expect(props[kCGImagePropertyPixelWidth] as? Int == 435)
         #expect(props[kCGImagePropertyPixelHeight] as? Int == 580)
@@ -525,16 +524,14 @@ struct PhotoImageTests {
         let hasSOF2 = zip(bytes, bytes.dropFirst()).contains { $0 == 0xFF && $1 == 0xC2 }
         #expect(!hasSOF2)
 
-        let full = try #require(PhotoImage.makeJPEG(from: cameraPhoto(width: 1_600, height: 1_200), fullResolution: true))
-        #expect(try properties(full)[kCGImagePropertyPixelWidth] as? Int == 1_600)
-        #expect(PhotoImage.makeJPEG(from: Data("not a photo".utf8), fullResolution: false) == nil)
+        #expect(PhotoImage.makeJPEG(from: Data("not a photo".utf8)) == nil)
     }
 
     @Test("An image PhotoKit drew is scaled the same way")
     func fromImage() throws {
         let source = try #require(CGImageSourceCreateWithData(cameraPhoto(width: 2_000, height: 1_000) as CFData, nil))
         let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        let jpeg = try #require(PhotoImage.makeJPEG(from: .image(image), fullResolution: false))
+        let jpeg = try #require(PhotoImage.makeJPEG(from: .image(image)))
         #expect(try properties(jpeg)[kCGImagePropertyPixelWidth] as? Int == 750)
         #expect(try properties(jpeg)[kCGImagePropertyPixelHeight] as? Int == 375)
     }
@@ -608,30 +605,34 @@ struct PhotoExecutorTests {
         #expect(photoPlan.photosToAdd == 1 && again.photosCopied == 1)
     }
 
-    @Test("Turning on full resolution redoes photos in place, and the safety check counts the space they free")
-    func fullResolution() async throws {
+    @Test("An old full-resolution copy is redone at screen size in place, and the safety check counts the space it frees")
+    func oldFullResolution() async throws {
         let card = try TestCard(); defer { card.cleanUp() }
         let logs = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: logs) }
         var executor = SyncExecutor(fileSystem: card.fileSystem, deviceName: "Test", logsDirectory: logs)
         executor.photoRenderer = FakePhotos(photos: ["1": cameraPhoto(width: 1_600, height: 1_200)])
         let lib = PhotoLibraryContents(assets: [photo("1", size: (1_600, 1_200))], albums: [])
         _ = try await sync(lib, PhotoSelection(isEnabled: true), card: card, executor: executor)
-        let oldSize = try SyncManifest.load(from: card.fileSystem).photos?["1|"]?.cardSize ?? 0
+        // As a version before #129 recorded a full-resolution copy.
+        var old = try SyncManifest.load(from: card.fileSystem)
+        old.photos?["1|"]?.fullResolution = true
+        try old.save(to: card.fileSystem)
+        let oldSize = old.photos?["1|"]?.cardSize ?? 0
 
-        let full = PhotoSelection(isEnabled: true, fullResolution: true)
-        let redo = plan(lib, full, card: card, manifest: try SyncManifest.load(from: card.fileSystem))
+        let redo = plan(lib, PhotoSelection(isEnabled: true), card: card,
+                        manifest: try SyncManifest.load(from: card.fileSystem))
         #expect(redo.photosToUpdate == 1 && redo.bytesFreedByUpdates == oldSize)
         var redoPlan = SyncPlan(); redoPlan.photos = redo
         let assessment = SyncSafety.assess(plan: redoPlan, health: .healthy, isFirstSync: false,
                                            availableBytes: 1_000_000_000, includeRemovals: false)
         #expect(assessment.projectedFreeBytes == 1_000_000_000 + Int64(oldSize) - Int64(redo.bytesToCopy))
 
-        let (_, report) = try await sync(lib, full, card: card, executor: executor)
+        let (_, report) = try await sync(lib, PhotoSelection(isEnabled: true), card: card, executor: executor)
         #expect(report.photosCopied == 1)
         let record = try #require(try SyncManifest.load(from: card.fileSystem).photos?["1|"])
-        #expect(record.fullResolution && record.path == "Photos/2024-07-01 IMG_1.jpg")
+        #expect(!record.fullResolution && record.path == "Photos/2024-07-01 IMG_1.jpg")
         let data = try Data(contentsOf: card.root.appending(path: record.path))
-        #expect(try properties(data)[kCGImagePropertyPixelWidth] as? Int == 1_600)
+        #expect(try properties(data)[kCGImagePropertyPixelWidth] as? Int == 750)
     }
 }
 

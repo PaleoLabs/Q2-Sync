@@ -6,8 +6,7 @@
 //  The Q2's Photos tab, shaped like Finder's iPod Photos tab: "Sync photos
 //  onto <Q2>", where from (the Photos library; a chosen folder comes
 //  later), all photos and albums or only the ticked ones, "Only
-//  favorites", "Automatically include photos from", "Include
-//  full-resolution photos", and the albums list.
+//  favorites", "Automatically include photos from", and the albums list.
 //
 //  HOW IT FITS
 //  Shown by `DeviceView`. Changes are edits until Apply (the Sync bar
@@ -149,11 +148,6 @@ struct DevicePhotosView: View {
                     set: { on in devices.editSyncSettings { $0.photos.onlyFavorites = on } }))
                     .toggleStyle(.checkbox)
                     .help("Copies only photos marked as favorites, within the albums chosen.")
-                Toggle("Include full-resolution photos", isOn: Binding(
-                    get: { settings.fullResolution },
-                    set: { on in devices.editSyncSettings { $0.photos.fullResolution = on } }))
-                    .toggleStyle(.checkbox)
-                    .help("Copies each photo at its full size (as JPEG) instead of a copy sized for the Q2's screen. Uses far more space, and big photos open slowly on the Q2. Changing this replaces the photos on the card at the next sync.")
             }
             .padding(.leading, 22)
             .disabled(!settings.isEnabled)
@@ -276,9 +270,7 @@ struct DevicePhotosView: View {
 
     private func footer(_ library: PhotoLibraryContents) -> some View {
         let wanted = PhotoPlanner.wantedKeys(library: library, selection: settings) ?? [:]
-        let bytes = wanted.values.reduce(UInt64(0)) {
-            $0 + PhotoPlanner.estimatedCardSize(for: $1, fullResolution: settings.fullResolution)
-        }
+        let bytes = UInt64(wanted.count) * PhotoPlanner.screenCopySize
         return HStack(spacing: 12) {
             Image(systemName: "photo").foregroundStyle(.secondary)
             Text(pluralized(wanted.count, "photo")).fontWeight(.medium)

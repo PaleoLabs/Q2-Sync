@@ -817,9 +817,7 @@ struct SyncPreviewView: View {
     @ViewBuilder
     private var photoSections: some View {
         let photos = plan.photos
-        collapsibleSection("photoCopies", "Copy Photos", photos.copies,
-                           footer: photos.copies.contains(where: \.fullResolution)
-                               ? "Full resolution: big photos open slowly on the Q2." : nil) { copy in
+        collapsibleSection("photoCopies", "Copy Photos", photos.copies) { copy in
             row((copy.destination as NSString).lastPathComponent, detail: copy.albumTitle ?? "All Photos",
                 symbol: copy.kind == .add ? "plus.circle" : "arrow.triangle.2.circlepath", color: .green)
         }

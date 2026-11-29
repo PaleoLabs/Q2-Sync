@@ -96,8 +96,7 @@ firmware.
 On Q2 Pod, sync **all photos and albums or just the albums you tick**, like
 Finder does for an iPod (the albums listed in the same order as the Photos
 browser, under **Media Types** and **My Albums** headings), with **Only
-favorites**, recent photos, and an
-optional **full-resolution** copy. Each album becomes a folder in `Photos`,
+favorites** and recent photos. Each album becomes a folder in `Photos`,
 copied as JPEGs sized for the Q2's screen without location data. Q2 Sync
 only reads your library. Browse it in the sidebar's **Photos › Albums**
 section, albums on the left and their photos on the right like the Music

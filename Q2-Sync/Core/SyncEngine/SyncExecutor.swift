@@ -523,8 +523,8 @@ struct SyncExecutor: Sendable {
                         // The bar moves by the estimate the total was made of.
                         progress.bytesCopied += copy.estimatedSize
                     }
-                    guard let content = photoRenderer?.content(for: copy.assetID, fullResolution: copy.fullResolution),
-                          let jpeg = PhotoImage.makeJPEG(from: content, fullResolution: copy.fullResolution) else {
+                    guard let content = photoRenderer?.content(for: copy.assetID),
+                          let jpeg = PhotoImage.makeJPEG(from: content) else {
                         report.photosNotRead += 1
                         log.write("NOTE  Photo not read from the Photos library, left for the next sync: \(copy.destination)")
                         try finishOperation()
@@ -536,7 +536,7 @@ struct SyncExecutor: Sendable {
                         let size = UInt64(jpeg.count)
                         photos[copy.key] = PhotoRecord(path: copy.destination, assetID: copy.assetID,
                                                        albumID: copy.albumID, albumTitle: copy.albumTitle,
-                                                       modified: copy.modified, fullResolution: copy.fullResolution,
+                                                       modified: copy.modified, fullResolution: false,
                                                        cardSize: size, syncedAt: .now)
                         manifest.photos = photos
                         report.photosCopied += 1

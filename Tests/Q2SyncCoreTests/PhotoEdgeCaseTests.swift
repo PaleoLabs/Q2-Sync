@@ -7,7 +7,7 @@
 //  2026-11-28 end-to-end run: the "Automatically include photos from"
 //  period at month ends, leap days and clock changes; photos on its
 //  boundary; shrinking the period; the period with Only favorites and
-//  hidden photos; switching full resolution on and off; album names
+//  hidden photos; old full-resolution copies (#129); album names
 //  that clash on the card; the day in file names across time zones; and
 //  edit dates surviving a save and load of the manifest.
 //
@@ -65,9 +65,8 @@ private func manifest(_ records: [PhotoRecord]) -> SyncManifest {
 }
 
 /// "Selected albums" with nothing ticked and a recent period.
-private func recent(_ window: PhotoRecentWindow, favorites: Bool = false, full: Bool = false) -> PhotoSelection {
-    PhotoSelection(isEnabled: true, includesAll: false, onlyFavorites: favorites, recentWindow: window,
-                   fullResolution: full)
+private func recent(_ window: PhotoRecentWindow, favorites: Bool = false) -> PhotoSelection {
+    PhotoSelection(isEnabled: true, includesAll: false, onlyFavorites: favorites, recentWindow: window)
 }
 
 // MARK: - The recent period
@@ -190,10 +189,10 @@ struct PhotoRecentWindowEdgeTests {
     }
 }
 
-// MARK: - Full resolution
+// MARK: - Old full-resolution copies
 
-@Suite("Photos edge cases: full resolution")
-struct PhotoFullResolutionEdgeTests {
+@Suite("Photos edge cases: copies from the dropped full-resolution option")
+struct PhotoOldFullResolutionEdgeTests {
 
     private let now = Date(timeIntervalSince1970: 1_795_000_000)
 
@@ -207,43 +206,22 @@ struct PhotoFullResolutionEdgeTests {
         PhotoLibraryContents(assets: [asset("a", created: now)], albums: [album("t", "Trip", ["a"])])
     }
 
-    @Test("Turning full resolution on replaces each photo in place, sized as the original")
-    func turnOn() throws {
+    @Test("A photo copied at full resolution is redone as a screen-size copy, in place (#129)")
+    func redone() throws {
         let card = try TestCard(); defer { card.cleanUp() }
-        let m = try onCard(card, fullResolution: false)
-        let p = plan(library, PhotoSelection(isEnabled: true, fullResolution: true), card: card, manifest: m, now: now)
+        let m = try onCard(card, fullResolution: true)
+        let p = plan(library, PhotoSelection(isEnabled: true), card: card, manifest: m, now: now)
         #expect(p.copies.map(\.kind) == [.update] && p.copies.map(\.destination) == ["Photos/Trip/a.jpg"])
-        #expect(p.copies.allSatisfy { $0.fullResolution && $0.replacedSize == 7 })
-        #expect(p.copies.first?.estimatedSize == PhotoPlanner.estimatedCardSize(for: asset("a", created: now),
-                                                                                fullResolution: true))
+        #expect(p.copies.allSatisfy { $0.replacedSize == 7 && $0.estimatedSize == PhotoPlanner.screenCopySize })
         #expect(p.removals.isEmpty)
     }
 
-    @Test("Turning it off again goes back to screen-size copies, also in place")
-    func turnOff() throws {
-        let card = try TestCard(); defer { card.cleanUp() }
-        let m = try onCard(card, fullResolution: true)
-        let p = plan(library, PhotoSelection(isEnabled: true, fullResolution: false), card: card, manifest: m, now: now)
-        #expect(p.copies.map(\.kind) == [.update] && p.copies.allSatisfy { !$0.fullResolution })
-        #expect(p.copies.first?.estimatedSize == PhotoPlanner.screenCopySize)
-    }
-
-    @Test("Leaving it as it was changes nothing")
+    @Test("A screen-size copy stays as it is")
     func unchanged() throws {
         let card = try TestCard(); defer { card.cleanUp() }
-        for full in [false, true] {
-            let m = try onCard(card, fullResolution: full)
-            let p = plan(library, PhotoSelection(isEnabled: true, fullResolution: full), card: card, manifest: m, now: now)
-            #expect(p.copies.isEmpty && p.unchangedPhotos == 1)
-        }
-    }
-
-    @Test("Full resolution with the recent period: loose recent photos are full size too")
-    func withRecent() throws {
-        let card = try TestCard(); defer { card.cleanUp() }
-        let p = plan(PhotoLibraryContents(assets: [asset("r", created: now)]), recent(.lastWeek, full: true),
-                     card: card, now: now)
-        #expect(p.copies.count == 1 && p.copies.allSatisfy(\.fullResolution))
+        let m = try onCard(card, fullResolution: false)
+        let p = plan(library, PhotoSelection(isEnabled: true), card: card, manifest: m, now: now)
+        #expect(p.copies.isEmpty && p.unchangedPhotos == 1)
     }
 }
 

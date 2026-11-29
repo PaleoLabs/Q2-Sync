@@ -68,7 +68,9 @@ struct PhotoRecord: Codable, Sendable, Hashable {
     var albumTitle: String?
     /// The photo's edit date when copied: a later one redoes the copy.
     var modified: Date?
-    /// Copied at full resolution (or as a screen-size copy).
+    /// Copied at full resolution, before that option was dropped (#129):
+    /// such a photo is redone as a screen-size copy. Always `false` now;
+    /// kept so older manifests still load.
     var fullResolution: Bool
     /// The card file's size after writing.
     var cardSize: UInt64
@@ -93,7 +95,7 @@ struct PhotoCopy: Sendable, Hashable, Identifiable {
         /// Not on the card yet.
         case add
         /// On the card, but edited since, missing, changed on the card, or
-        /// "Include full-resolution photos" changed.
+        /// an old full-resolution copy.
         case update
     }
 
@@ -103,7 +105,6 @@ struct PhotoCopy: Sendable, Hashable, Identifiable {
     let albumTitle: String?
     let destination: CardPath
     let modified: Date?
-    let fullResolution: Bool
     /// A guess at the card file's size, for the capacity bar.
     let estimatedSize: UInt64
     /// For an update, the size of the card file it replaces (0 if missing).
@@ -251,10 +252,10 @@ enum PhotoPlanner {
                 // while Photos' own edit dates have them.
                 let edited = wholeSeconds(placement.asset.modified) > wholeSeconds(record.modified)
                 if let onCard, onCard.size == record.cardSize, !edited,
-                   record.fullResolution == selection.fullResolution {
+                   !record.fullResolution {
                     plan.unchangedPhotos += 1
                 } else {
-                    var update = copy(placement, kind: .update, to: record.path, selection: selection)
+                    var update = copy(placement, kind: .update, to: record.path)
                     update.replacedSize = onCard?.size ?? 0
                     plan.copies.append(update)
                 }
@@ -268,7 +269,7 @@ enum PhotoPlanner {
                 number += 1
             }
             usedPaths.insert(CardLayout.caseKey(path))
-            plan.copies.append(copy(placement, kind: .add, to: path, selection: selection))
+            plan.copies.append(copy(placement, kind: .add, to: path))
         }
 
         // Q2 Pod's limits: warn, but copy everything.
@@ -309,14 +310,6 @@ enum PhotoPlanner {
         return FilenameSanitizer.sanitizeFileName(base: "\(date) \(name)", fileExtension: "jpg", fallback: "Photo")
     }
 
-    /// A guess at the card file's size: a fixed size for screen-size
-    /// copies; for full resolution, about a third of a byte per pixel
-    /// (a JPEG of a camera photo at quality 0.85).
-    static func estimatedCardSize(for asset: PhotoAsset, fullResolution: Bool) -> UInt64 {
-        guard fullResolution else { return screenCopySize }
-        let pixels = UInt64(max(asset.pixelWidth, 0)) * UInt64(max(asset.pixelHeight, 0))
-        return max(pixels / 3, screenCopySize)
-    }
 
     /// The manifest keys of every photo the settings want, with the photo:
     /// for the capacity bar, which has no card listing. Empty if photos
@@ -409,11 +402,9 @@ enum PhotoPlanner {
         return folder
     }
 
-    private static func copy(_ placement: Placement, kind: PhotoCopy.Kind, to path: CardPath,
-                             selection: PhotoSelection) -> PhotoCopy {
+    private static func copy(_ placement: Placement, kind: PhotoCopy.Kind, to path: CardPath) -> PhotoCopy {
         PhotoCopy(kind: kind, assetID: placement.asset.id, albumID: placement.album?.id,
                   albumTitle: placement.album?.title, destination: path, modified: placement.asset.modified,
-                  fullResolution: selection.fullResolution,
-                  estimatedSize: estimatedCardSize(for: placement.asset, fullResolution: selection.fullResolution))
+                  estimatedSize: screenCopySize)
     }
 }

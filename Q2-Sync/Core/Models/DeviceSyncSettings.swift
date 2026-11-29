@@ -60,7 +60,7 @@ struct DeviceSyncSettings: Hashable, Sendable {
     var podcasts: PodcastSelection = PodcastSelection()
 
     /// The Photos tab: on or off, all or the ticked albums, favourites,
-    /// recent photos and full resolution.
+    /// and recent photos.
     var photos: PhotoSelection = PhotoSelection()
 
     /// Every kind of content's settings. A new kind is added here.

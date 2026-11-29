@@ -250,7 +250,7 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `LibraryMarks` | The library browser's marks: per song `TrackPlacement` (on Q2 / next sync / not chosen / can't sync), per group `GroupMarks` counts | Built once per library read, card record and selection (it resolves the selection); compares against `CardContentsRecord`. |
 | `LibrarySearch` | The library browser's search (`results(in:of:includingSubtitles:)`): which groups stay listed, and the songs shown for each | Every word must be in the group's name, or in one song's title, artist, album artist or album (`localizedStandardContains`: case and accents ignored). Goes through every song, so the view runs it off the main thread. |
 | `SongListCSV` | CSV text of the songs on the Q2 or chosen for it (`make(snapshot:marks:)`) | Pure text. File › Export Song List… (`SongListCommands` in `AppCommands`) builds the marks for `devices.referenceContents` and saves it with an `NSSavePanel`. |
-| `PhotoSelection`, `PhotoAsset`, `PhotoAlbum` (#68) | The Photos tab's settings for one Q2 (source, All or Selected albums, Only favorites, the recent period, full resolution), and our read-only view of the Photos library | `PhotoSyncSource.folder` is stored but not built yet. `PhotoAlbumKind.isIncludedByAll`: only user albums come with "All"; Favorites, Recently Added, media types and Hidden must be ticked. A `PhotoSource` reads the library (`FixturePhotoSource` in tests). |
+| `PhotoSelection`, `PhotoAsset`, `PhotoAlbum` (#68) | The Photos tab's settings for one Q2 (source, All or Selected albums, Only favorites, the recent period; no full-resolution option since #129, and an old `fullResolution` key is ignored), and our read-only view of the Photos library | `PhotoSyncSource.folder` is stored but not built yet. `PhotoAlbumKind.isIncludedByAll`: only user albums come with "All"; Favorites, Recently Added, media types and Hidden must be ticked. A `PhotoSource` reads the library (`FixturePhotoSource` in tests). |
 | `PhotoMarks` | The Albums browser's marks: per photo `TrackPlacement` (on Q2 / next sync / not chosen) and per-album "on Q2" counts; `anySyncsPhotos` decides whether the sidebar shows Photos | Marked per photo, not per copy: a photo in two albums is on the Q2 if either copy is (`CardContentsRecord.photoAssetIDs`). "Next sync" is `PhotoPlanner.wantedKeys` for the Q2's applied settings, so it matches what the sync copies. |
 | `SyncSelection` | What you ticked for a device | Stores *intent* (artist/album/genre/playlist IDs) so new albums by a ticked artist sync automatically. |
 
@@ -381,7 +381,7 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `AlbumCovers.plan(tracks:finalPaths:manifest:cardFiles:)` | songs' final paths → `[CoverWrite]` (one `cover.jpg` per album folder; skips folders with the user's own cover/folder image; manifest `albumCovers` records Q2 Sync's, album, book and show covers alike; `AlbumCovers.write(in:…)` is the per-folder rule all three share) | none |
 | `FolderCovers.plan(books:audiobooks:shows:podcasts:manifest:cardFiles:)` | the book and show folders after the sync (`bookFolders`, `showFolders`: kept, adopted and copied, minus removals) → `[CoverWrite]` for book and show folders (#81, #82). `CoverWrite.source` says where the picture comes from: `.track` (Apple Music), `.embedded` (`Audiobook.artworkFileURL`, read by `EmbeddedArtwork` at sync time) or `.imageFile` (`PodcastShow.artworkURL`). Planned in `SyncCoordinator.buildPlan` under the same **Add covers** switch, with `FolderCovers.cardFiles(audiobooks:podcasts:)` (the folders' own `CardFolderListing`s, which the book and episode planners use too) as `cardFiles`: the whole-card scan skips reserved root folders, so it never saw an existing `cover.jpg` (#101); the executor's cover step keeps a cover while its folder holds a managed song, book or episode | none |
 | `CoverImage.makeJPEG(from:maxPixels:)` | artwork bytes → baseline RGB JPEG ≤ 1000 px (what the Q2 decodes cheaply) | none |
-| `PhotoImage.makeJPEG(from:fullResolution:)` | a photo (bytes or `CGImage`) → upright baseline RGB JPEG fitting 750 × 580, or at its own size; no metadata kept | none |
+| `PhotoImage.makeJPEG(from:)` | a photo (bytes or `CGImage`) → upright baseline RGB JPEG fitting 750 × 580; no metadata kept | none |
 | `TimeRemainingEstimator.update(bytesCopied:totalBytes:at:)` / `describe` | progress samples → seconds left, "About 12 minutes remaining". Counts bytes for music; `forCovers()` counts covers for the album-cover step (`SyncProgress.isAddingCovers`, `coversDone`/`coversTotal`), which has its own bar | none |
 | `CardVerifier.verify(manifest:tracks:fileSystem:onProgress:)` / `repairPlan` | managed songs → byte-for-byte comparison with the Mac → `VerifyResult`; failed songs → a copies-only `SyncPlan` | none (reads only) |
 | `CardScanner.scan(folder:on:)` / `files(in:from:)` | card folder → files keyed by case-insensitive path (reserved items skipped); `files(in:from:)` takes one top-level folder from a whole-card scan | none |
@@ -589,15 +589,16 @@ records are keyed by `"assetID|albumID"` (one per photo per folder); only
 recorded files are ever replaced or removed, and a new photo takes a free
 name rather than overwrite anything. A recorded photo is redone when it was
 edited (edit dates compared to the whole second, since the manifest's ISO 8601
-dates drop Photos' fractions), its file is missing or a different size, or "Include full-resolution
-photos" changed. Q2 Pod's limits (500 photos per grid, 200 albums) give
+dates drop Photos' fractions), its file is missing or a different size, or its record says
+`fullResolution` (a copy from the dropped "Include full-resolution photos",
+#129: Q2 Pod only shows a photo fitted to its screen and skips a JPEG over
+6 MB or 4096 pixels, so it's redone as a screen-size copy). Q2 Pod's limits (500 photos per grid, 200 albums) give
 `PhotoPlan.overLimit` / `tooManyAlbums` warnings; everything is still copied.
-Copy sizes are estimates (`estimatedCardSize`). `SyncExecutor` step 5d
+Copy sizes are estimates (`screenCopySize`). `SyncExecutor` step 5d
 removes (only with the user's "remove" choice, like podcasts; an automatic
 sync waits for review), then asks its `photoRenderer` (`PhotoRendering`:
 encoded bytes or a drawn `CGImage` per asset) for each photo and makes the
-card file with `PhotoImage`: fits 750 × 580 (full resolution keeps its
-size), upright, baseline RGB JPEG at 0.85 with no metadata (no location).
+card file with `PhotoImage`: fits 750 × 580, upright, baseline RGB JPEG at 0.85 with no metadata (no location).
 The real file size goes in the `PhotoRecord`. A photo the renderer can't
 supply counts in `SyncReport.photosNotRead` and is left for the next sync.
 Redone photos replace their file in place, so `SyncSafety` counts
@@ -628,7 +629,7 @@ or a plain spinner when there's no count. The cache is also saved every
 30 s during the lookups (not more often: each save rewrites the whole
 file), so a first read that's cut short carries on next time. Each read logs its timings (category `photos`). It is
 also the `PhotoRendering` (synchronous `PHImageManager` requests with network access, so iCloud-only photos download: a drawn image
-fitting 750 × 580, or `requestImageDataAndOrientation` at full resolution).
+fitting 750 × 580).
 `App/PhotoLibraryModel.swift` holds the last read for the views.
 `SyncCoordinator.prepare` reads the library when photos are on (with photos
 off it plans every recorded photo as a `photosOff` removal without reading
