@@ -186,4 +186,12 @@ struct SongListCSVTests {
         #expect(Track.missingFileReason(for: folder.appending(path: "no/gone.mp3")).hasPrefix("Moved or deleted"))
         #expect(Track.missingFileReason(for: nil) == "File not found on disk")
     }
+
+    @Test("The On Q2 column sorts on the Q2 first, then next sync, not chosen, can't sync, no record")
+    func placementOrder() {
+        let places: [TrackPlacement?] = [nil, .cantSync, .notChosen, .nextSync, .onQ2]
+        let sorted = places.sorted { TrackPlacement.order($0, $1) == .orderedAscending }
+        #expect(sorted == [.onQ2, .nextSync, .notChosen, .cantSync, nil])
+        #expect(TrackPlacement.order(.onQ2, .onQ2) == .orderedSame)
+    }
 }

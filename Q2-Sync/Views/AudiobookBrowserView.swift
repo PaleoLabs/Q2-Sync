@@ -205,11 +205,11 @@ struct AudiobookBrowserView: View {
     /// The book table's columns. Author only appears under All Books.
     private static let columns: [MediaColumn<Audiobook>] = [
         MediaColumn(id: "title", title: "Title", width: 260, minWidth: 160,
-                    compare: { $0.title.localizedStandardCompare($1.title) },
+                    compare: { SortKey.order($0.title, $1.title) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "title", item.title, toolTip: item.title) }),
         MediaColumn(id: "author", title: "Author", width: 160, minWidth: 100,
-                    compare: { $0.authorSortKey.localizedStandardCompare($1.authorSortKey) },
-                    cell: { tableView, item, _ in TableCells.text(tableView, id: "author", item.author ?? "", secondary: true, toolTip: item.author) }),
+                    compare: Audiobook.authorOrder,
+                    cell: { tableView, item, _ in TableCells.text(tableView, id: "author", item.displayAuthor, secondary: true, toolTip: item.displayAuthor) }),
         MediaColumn(id: "length", title: "Length", width: 70, minWidth: 60, maxWidth: 90, alignRight: true,
                     compare: { valueOrder($0.durationSeconds, $1.durationSeconds) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "length", item.lengthText, secondary: true,
@@ -218,7 +218,7 @@ struct AudiobookBrowserView: View {
                     compare: { valueOrder($0.totalSize, $1.totalSize) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "size", Int64(item.totalSize).formatted(.byteCount(style: .file)),
                                             secondary: true, monospacedDigits: true, alignment: .right) }),
-        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60,
+        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60, sortsByPlacement: true,
                     cell: { tableView, book, placement in
                         TableCells.icons(tableView, id: "q2", [TableIcon.book(book, placement: placement)],
                                          placeholder: placement == .notChosen,
@@ -250,9 +250,6 @@ extension TableIcon {
 }
 
 extension Audiobook {
-    /// The author for sorting; books without one sort first.
-    var authorSortKey: String { author ?? "" }
-
     /// "11h 3m", or "" under a minute.
     var lengthText: String {
         guard durationSeconds >= 60 else { return "" }

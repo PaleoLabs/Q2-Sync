@@ -47,6 +47,10 @@ struct ChecklistRow: Identifiable, Equatable {
     /// Numbers to sort by, by column ID, where the text doesn't sort
     /// right ("1,234", "2.1 GB", a date). Other columns sort by their text.
     var sortValues: [String: Double] = [:]
+    /// Column IDs whose text stands in for nothing (a book's "Unknown
+    /// Author"): shown grey, and sorted after every other row whichever
+    /// way the column sorts, like the Authors list.
+    var placeholderColumns: Set<String> = []
     var note: Note? = nil
     /// `false` greys the row out and its checkbox can't be clicked.
     var isEnabled = true
@@ -92,9 +96,9 @@ struct ChecklistTableView: NSViewRepresentable {
     var headings: [String: String] = [:]
     /// The right-hand columns, set when the table is made.
     var columns: [ChecklistColumn] = [.count("Songs")]
-    /// `true` lets a header click sort the list (item lists); `false`
-    /// keeps the given order (the Authors and Shows lists, and Photos
-    /// albums in Photos' order, like the browsers' left-hand lists).
+    /// `true` lets a header click sort the list (every list but one);
+    /// `false` keeps the given order (Photos albums in Photos' order, under
+    /// their headings, like the Photos browser's album list).
     var isSortable = false
     /// `false` greys out the whole list (everything is copied anyway).
     var isEnabled = true
@@ -242,17 +246,21 @@ struct ChecklistTableView: NSViewRepresentable {
             guard let descriptor = tableView?.sortDescriptors.first, let key = descriptor.key else { return rows }
             let ascending = descriptor.ascending
             return rows.enumerated().sorted { a, b in
-                let result = compare(a.element, b.element, by: key)
+                let aLast = a.element.placeholderColumns.contains(key),
+                    bLast = b.element.placeholderColumns.contains(key)
+                if aLast != bLast { return bLast }
+                let result = aLast ? .orderedSame : compare(a.element, b.element, by: key)
                 if result == .orderedSame { return a.offset < b.offset }
                 return (result == .orderedAscending) == ascending
             }.map(\.element)
         }
 
         /// Compares by the column's number if both rows have one, else by
-        /// its text as Finder does ("Track 2" before "Track 10").
+        /// its text as the browsers do (`SortKey`: a leading "The" ignored,
+        /// "Track 2" before "Track 10").
         private func compare(_ a: ChecklistRow, _ b: ChecklistRow, by key: String) -> ComparisonResult {
             if let x = a.sortValues[key], let y = b.sortValues[key] { return valueOrder(x, y) }
-            return text(of: a, in: key).localizedStandardCompare(text(of: b, in: key))
+            return SortKey.order(text(of: a, in: key), text(of: b, in: key))
         }
 
         private func text(of row: ChecklistRow, in key: String) -> String {
@@ -325,7 +333,8 @@ struct ChecklistTableView: NSViewRepresentable {
                 guard let index = columns.firstIndex(where: { $0.id == id }) else { return nil }
                 let text = item.columns.indices.contains(index) ? item.columns[index] : ""
                 let isText = columns[index].isText
-                cell = TableCells.text(tableView, id: id, text, secondary: !isText,
+                cell = TableCells.text(tableView, id: id, text,
+                                       secondary: !isText || item.placeholderColumns.contains(id),
                                        monospacedDigits: !isText, alignment: isText ? .natural : .right,
                                        toolTip: isText ? text : item.toolTip)
             }

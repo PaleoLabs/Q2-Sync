@@ -29,6 +29,27 @@ enum TrackPlacement: Sendable, Equatable {
     case cantSync
 }
 
+extension TrackPlacement {
+
+    /// The browsers' On Q2 column order: on the Q2, then coming at the
+    /// next sync, not chosen, and can't be synced.
+    private var sortRank: Int {
+        switch self {
+        case .onQ2: 0
+        case .nextSync: 1
+        case .notChosen: 2
+        case .cantSync: 3
+        }
+    }
+
+    /// Compares two places for sorting by the On Q2 column; no place (no
+    /// Q2 record yet) sorts last.
+    static func order(_ a: TrackPlacement?, _ b: TrackPlacement?) -> ComparisonResult {
+        let x = a?.sortRank ?? 4, y = b?.sortRank ?? 4
+        return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame
+    }
+}
+
 /// Counts for one group (artist, album, genre, playlist).
 struct GroupMarks: Sendable, Equatable {
     /// Songs in the group.

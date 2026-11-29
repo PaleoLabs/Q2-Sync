@@ -363,6 +363,20 @@ struct AudiobookSelectionTests {
         #expect(groups.map { AudiobookAuthors.key(fromID: $0.id) } == ["andy weir", "zadie smith", ""])
     }
 
+    @Test("An Author column sorts like the Authors list: \"The\" ignored, Unknown Author last")
+    func authorColumnOrder() {
+        func book(_ id: String, _ author: String?) -> Audiobook {
+            Audiobook(id: id, title: id, author: author, durationSeconds: 1, parts: [], availability: .available)
+        }
+        let books = [book("1", nil), book("2", "The Ashby Writers"), book("3", "Mira Bell"), book("4", " ")]
+        let sorted = books.sorted { Audiobook.authorOrder($0, $1) == .orderedAscending }
+        #expect(sorted.map(\.id).prefix(2) == ["2", "3"], "\"The Ashby Writers\" sorts under A, before M")
+        #expect(Set(sorted.map(\.id).suffix(2)) == ["1", "4"], "No author sorts last")
+        #expect(Audiobook.authorOrder(book("1", nil), book("4", " ")) == .orderedSame)
+        #expect(book("1", nil).displayAuthor == "Unknown Author")
+        #expect(book("2", " The Ashby Writers ").displayAuthor == "The Ashby Writers")
+    }
+
     @Test("Settings saved before author ticks load with none")
     func oldSelectionLoads() throws {
         let json = #"{"isEnabled":true,"includesAll":false,"bookIDs":["a"]}"#

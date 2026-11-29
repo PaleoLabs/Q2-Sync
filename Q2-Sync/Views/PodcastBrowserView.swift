@@ -207,10 +207,10 @@ struct PodcastBrowserView: View {
     /// The episode table's columns. Show only appears under All Episodes.
     private static let columns: [MediaColumn<PodcastEpisode>] = [
         MediaColumn(id: "show", title: "Show", width: 160, minWidth: 100,
-                    compare: { $0.showTitle.localizedStandardCompare($1.showTitle) },
+                    compare: { SortKey.order($0.showTitle, $1.showTitle) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "show", item.showTitle, secondary: true, toolTip: item.showTitle) }),
         MediaColumn(id: "title", title: "Title", width: 300, minWidth: 160,
-                    compare: { $0.title.localizedStandardCompare($1.title) },
+                    compare: { SortKey.order($0.title, $1.title) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "title", item.title, toolTip: item.title) }),
         MediaColumn(id: "date", title: "Date", width: 105, minWidth: 95, maxWidth: 125,
                     compare: { valueOrder($0.publishedSortKey, $1.publishedSortKey) },
@@ -223,7 +223,7 @@ struct PodcastBrowserView: View {
                     compare: { valueOrder($0.fileSize, $1.fileSize) },
                     cell: { tableView, item, _ in TableCells.text(tableView, id: "size", Int64(item.fileSize).formatted(.byteCount(style: .file)),
                                             secondary: true, monospacedDigits: true, alignment: .right) }),
-        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60,
+        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60, sortsByPlacement: true,
                     cell: { tableView, episode, placement in
                         TableCells.icons(tableView, id: "q2", [TableIcon.episode(episode, placement: placement)],
                                          placeholder: placement == .notChosen,

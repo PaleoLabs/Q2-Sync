@@ -174,6 +174,8 @@ are kept.
      click the **×** in it to clear the search. Albums show their artist and
      playlists their folder in a column, and every list has a song count.
      Click a column header to sort by it; click again to reverse the order.
+     Names sort as on the Q2: a leading "The", "A" or "An" is ignored, so
+     "The Example Band" is under E, in every list and browser.
 
 **Don't want music on your Q2?** Untick **Sync music onto** your Q2 (for
 example, to sync only audiobooks). Everything below it dims, and Q2 Sync no
@@ -250,8 +252,11 @@ have chapters, and stay out of your music and shuffle.
    ticked in each, e.g. **Authors (2)**. The search box searches the list
    that's showing: authors by name, books by title or author (**⌘F** puts
    the cursor there). **⌘**-click a box to tick or untick everything shown.
-   The Books list has **Title**, **Author**, **Length** and **Size**
-   columns: click a header to sort by it.
+   Both lists have column headers: click one to sort by it. The Authors
+   list sorts by **Author** or **Books** (how many), with **Unknown
+   Author** always last. The Books list has **Title**, **Author**,
+   **Length** and **Size**; a book with no author says **Unknown Author**
+   in grey and sorts last by Author, as in the Authors list.
 4. Click **Apply**, as for music.
 
 - **Protected books can't be synced.** Most audiobooks bought in the Apple
@@ -286,8 +291,11 @@ even when the Q2 is unplugged. It works like the Music Library browser:
   the book can't be synced (a lock for protected books; others for not
   downloaded, files missing or unreadable). Hover over it for why. For an
   author, a teal half circle means some of their books are on your Q2.
-- Click a column header (Title, Length, Size, and Author under **All
-  Books**) to sort. **Search** with the field in the toolbar (**⌘F** puts the
+- Click a column header (Title, Length, Size, **On Q2**, and Author under
+  **All Books**) to sort. Sorting by **On Q2** puts books on your Q2 first,
+  then the next sync, not chosen and can't be synced; click it again to see
+  what isn't on your Q2 first. A book with no author says **Unknown
+  Author** in grey and sorts last by Author. **Search** with the field in the toolbar (**⌘F** puts the
   cursor there): it narrows both lists.
 - Double-click a book (or click **Book Info** in the toolbar, or press
   **⌘I**, or right-click it and choose **Show Info**) for a panel with its
@@ -324,7 +332,8 @@ same way the q2-podcasts app on the Q2 names them.
    that can be synced, so **3 most recent** puts 3 of each show on your Q2.
 4. Under **selected podcasts**, a **Shows** | **Episodes** bar appears, like
    the Audiobooks tab's Authors | Books. Tick shows under **Shows**: the rule
-   copies from them, including episodes downloaded later.
+   copies from them, including episodes downloaded later. The Shows list
+   is in A–Z order; click **Show** or **Episodes** (how many) to sort it.
 5. **Episodes** lists every downloaded episode, newest first, with its
    show, date, size and whether it's played. Click a column header to sort
    by it: **Show** groups the episodes by show, newest first within each.
@@ -374,7 +383,8 @@ unplugged. It works like the Music Library browser:
   right, newest first.
 - Columns: **Title**, **Date**, **Played** (Played or In progress), **Size**
   and **On Q2**, plus **Show** under **All Episodes**. Click a column header
-  to sort. **Search** with the field in the toolbar (**⌘F** puts the cursor
+  to sort; **On Q2** puts episodes on your Q2 first (click again for what
+  isn't). **Search** with the field in the toolbar (**⌘F** puts the cursor
   there): it narrows both lists.
 - The **On Q2** column shows a green check (on your Q2), a grey arrow
   (copied at the next sync), a dash (not chosen: neither the **Automatically
@@ -470,7 +480,8 @@ it relates to your Q2, even when the Q2 is unplugged:
   green check, a teal half circle when only some of its photos are, a grey
   arrow when they go over at the next sync) and how many **Photos** it has.
 - On the right, the album's photos: **Name**, **Date**, **Size** (in pixels)
-  and **On Q2**, with a heart for favourites. Click a column header to sort.
+  and **On Q2**, with a heart for favourites. Click a column header to sort;
+  **On Q2** puts photos on your Q2 first (click again for what isn't).
   **Search** by file name with the field in the toolbar (**⌘F**).
 - The **On Q2** column is an icon, as in Music: a green check (on your Q2),
   a grey arrow (next sync) or a dash (not chosen); hover over it for the
@@ -503,8 +514,10 @@ unplugged:
   Trash, on a drive that isn't connected, or moved or deleted.
 - An artist's songs are listed album by album (albums in A–Z order, as on
   the Q2), each album in track order. A genre's songs are listed by album
-  artist, then album, then track. Click a column header to sort another way;
-  click **#** to go back to the album or playlist order. Drag column headers
+  artist, then album, then track. Click a column header to sort another way
+  (**On Q2** puts songs on your Q2 first, then the next sync, not chosen and
+  can't be synced; click again for what isn't on your Q2 first); click **#**
+  to go back to the album or playlist order. Drag column headers
   to reorder them or their edges to resize them; Q2 Sync remembers.
 - Drag the divider between the list and the songs to resize the list; Q2
   Sync remembers the width.

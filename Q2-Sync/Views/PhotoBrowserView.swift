@@ -245,7 +245,7 @@ struct PhotoBrowserView: View {
     /// date, size and the On Q2 icon.
     private static let columns: [MediaColumn<PhotoAsset>] = [
         MediaColumn(id: "name", title: "Name", width: 220, minWidth: 140,
-                    compare: { $0.displayName.localizedStandardCompare($1.displayName) },
+                    compare: { SortKey.order($0.displayName, $1.displayName) },
                     cell: { tableView, photo, _ in
                         TableCells.text(tableView, id: "name", photo.displayName,
                                         trailing: photo.isFavorite ? "heart.fill" : nil,
@@ -263,7 +263,7 @@ struct PhotoBrowserView: View {
                         TableCells.text(tableView, id: "size", "\(photo.pixelWidth) × \(photo.pixelHeight)",
                                         secondary: true, monospacedDigits: true, alignment: .right)
                     }),
-        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60,
+        MediaColumn(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60, sortsByPlacement: true,
                     cell: { tableView, _, placement in
                         TableCells.icons(tableView, id: "q2", [TableIcon.item(placement, cantSync: nil)],
                                          placeholder: placement == .notChosen,

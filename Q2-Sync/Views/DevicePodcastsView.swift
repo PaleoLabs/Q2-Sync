@@ -239,7 +239,9 @@ struct DevicePodcastsView: View {
     @ViewBuilder
     private func showsList(_ shows: [PodcastShow]) -> some View {
         let query = searchText.trimmingCharacters(in: .whitespaces)
+        // By name with a leading "The" ignored, like the Episodes browser.
         let shown = shows.filter { query.isEmpty || $0.title.localizedStandardContains(query) }
+            .sorted { SortKey.compare($0.title, $1.title) }
         if shown.isEmpty {
             ContentUnavailableView.search(text: searchText)
         } else {
@@ -247,11 +249,13 @@ struct DevicePodcastsView: View {
                 rows: shown.map { show in
                     ChecklistRow(id: show.id, title: show.title, subtitle: nil,
                                  columns: [show.episodes.count.formatted()],
+                                 sortValues: ["count": Double(show.episodes.count)],
                                  toolTip: show.author.map { "\(show.title), by \($0)" })
                 },
                 title: "Show",
                 ticked: settings.showIDs.intersection(shown.map(\.id)),
-                columns: [.count("Episodes")]) { id, isOn, isForAll in
+                columns: [.count("Episodes")],
+                isSortable: true) { id, isOn, isForAll in
                 // ⌘-click: every show listed takes this box's new state.
                 let ids = isForAll ? Set(shown.map(\.id)) : [id]
                 devices.editSyncSettings { $0.podcasts.setTicked(isOn, ids: ids) }

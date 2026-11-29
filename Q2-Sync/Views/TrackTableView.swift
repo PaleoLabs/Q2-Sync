@@ -122,7 +122,7 @@ struct TrackTableView: NSViewRepresentable {
             ColumnSpec(id: "artist", title: "Artist", width: 160, minWidth: 60, sortKey: "artist"),
             ColumnSpec(id: "album", title: "Album", width: 180, minWidth: 60, sortKey: "album"),
             ColumnSpec(id: "time", title: "Time", width: 50, minWidth: 40, maxWidth: 80, sortKey: "time"),
-            ColumnSpec(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60),
+            ColumnSpec(id: "q2", title: "On Q2", width: 48, minWidth: 48, maxWidth: 60, sortKey: "q2"),
             ColumnSpec(id: "file", title: "File", width: 300, minWidth: 80, hiddenByDefault: true),
         ]
 
@@ -163,6 +163,16 @@ struct TrackTableView: NSViewRepresentable {
             } else if newPlacements != placements || newTracks != tracks {
                 tracks = newTracks
                 placements = newPlacements
+                // Sorted by On Q2: the rows move, so re-sort (keeping the
+                // selection) instead of redrawing in place.
+                if tableView.sortDescriptors.first?.key == "q2" {
+                    let selected = Set(selectedTracks().map(\.id))
+                    sortRows()
+                    tableView.reloadData()
+                    let rows = IndexSet(order.indices.filter { selected.contains(tracks[order[$0]].id) })
+                    tableView.selectRowIndexes(rows, byExtendingSelection: false)
+                    return
+                }
                 // Redraw rows in place: `reloadData` would drop the selection.
                 tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<order.count),
                                      columnIndexes: IndexSet(integersIn: 0..<tableView.numberOfColumns))
@@ -175,16 +185,17 @@ struct TrackTableView: NSViewRepresentable {
             guard let descriptor = tableView?.sortDescriptors.first, let key = descriptor.key,
                   key != "position" || !descriptor.ascending else { return }
             let ascending = descriptor.ascending
-            let tracks = tracks
+            let tracks = tracks, placements = placements
             order.sort { i, j in
                 let a = tracks[i], b = tracks[j]
                 let result: ComparisonResult
                 switch key {
-                case "title":  result = a.title.localizedStandardCompare(b.title)
+                case "title":  result = SortKey.order(a.title, b.title)
                 case "artist": result = SortKey.order(a.displayArtist, b.displayArtist)
                 case "album":  result = SortKey.order(a.displayAlbum, b.displayAlbum)
                 case "time":   result = a.durationSeconds < b.durationSeconds ? .orderedAscending
                                    : a.durationSeconds > b.durationSeconds ? .orderedDescending : .orderedSame
+                case "q2":     result = TrackPlacement.order(placements[i], placements[j])
                 default:       result = .orderedSame // "position": natural order, reversed below.
                 }
                 if result == .orderedSame { return ascending ? i < j : i > j }

@@ -175,13 +175,18 @@ struct DeviceAudiobooksView: View {
         } else {
             ChecklistTableView(rows: shown.map {
                                    ChecklistRow(id: $0.id, title: $0.title, subtitle: nil,
-                                                columns: [$0.trackIDs.count.formatted()])
+                                                columns: [$0.trackIDs.count.formatted()],
+                                                sortValues: ["count": Double($0.trackIDs.count)],
+                                                // Unknown Author stays last, as in the Books browser.
+                                                placeholderColumns: $0.id == AudiobookAuthors.idPrefix
+                                                    ? [ChecklistTableView.Coordinator.nameColumn] : [])
                                },
                                title: "Author",
                                ticked: Set(shown.map(\.id).filter {
                                    settings.authors.contains(AudiobookAuthors.key(fromID: $0))
                                }),
-                               columns: [.count("Books")]) { id, isOn, isForAll in
+                               columns: [.count("Books")],
+                               isSortable: true) { id, isOn, isForAll in
                 // ⌘-click: every author shown takes this box's new state.
                 let keys = Set((isForAll ? shown.map(\.id) : [id]).map(AudiobookAuthors.key(fromID:)))
                 devices.editSyncSettings { $0.audiobooks.setTicked(isOn, authors: keys) }
@@ -272,8 +277,9 @@ struct DeviceAudiobooksView: View {
                          text: "May be too long")
         }
         return ChecklistRow(id: book.id, title: book.title,
-                            columns: [book.author ?? "", length, size],
+                            columns: [book.displayAuthor, length, size],
                             sortValues: ["length": Double(book.durationSeconds), "size": Double(book.totalSize)],
+                            placeholderColumns: book.authorKey.isEmpty ? ["author"] : [],
                             note: note,
                             isEnabled: availability == .available)
     }

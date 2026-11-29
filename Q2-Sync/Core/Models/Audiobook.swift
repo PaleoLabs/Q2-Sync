@@ -81,6 +81,23 @@ struct Audiobook: Codable, Hashable, Identifiable, Sendable {
         (author ?? "").trimmingCharacters(in: .whitespaces).lowercased()
     }
 
+    /// The author as lists show it: trimmed, or "Unknown Author".
+    var displayAuthor: String {
+        let name = (author ?? "").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? AudiobookAuthors.unknownName : name
+    }
+
+    /// Compares two books by author for an Author column, as the Authors
+    /// list orders them: by name (`SortKey`), Unknown Author last.
+    static func authorOrder(_ a: Audiobook, _ b: Audiobook) -> ComparisonResult {
+        switch (a.authorKey.isEmpty, b.authorKey.isEmpty) {
+        case (true, true): .orderedSame
+        case (true, false): .orderedDescending
+        case (false, true): .orderedAscending
+        case (false, false): SortKey.order(a.displayAuthor, b.displayAuthor)
+        }
+    }
+
     /// `true` if a part is long enough that Q2 Pod may refuse to play it.
     var hasLongPart: Bool {
         parts.contains { $0.durationSeconds > Self.longPartWarningSeconds }
@@ -98,6 +115,9 @@ enum AudiobookAuthors {
 
     /// The start of an author row's ID; the rest is `Audiobook.authorKey`.
     static let idPrefix = "author:"
+
+    /// The name shown for books with no author.
+    static let unknownName = "Unknown Author"
 
     /// Each author by name, then Unknown Author (books with none), like
     /// Music's Unknown Genre. A row's ID is `"author:"` + the author key;
@@ -117,7 +137,7 @@ enum AudiobookAuthors {
         }
         let authors = names.sorted { SortKey.compare($0.value, $1.value) }
             .map { TrackGroup(id: idPrefix + $0.key, title: $0.value, subtitle: nil, trackIDs: ids[$0.key] ?? []) }
-        let none = unknown.isEmpty ? [] : [TrackGroup(id: idPrefix, title: "Unknown Author", subtitle: nil, trackIDs: unknown)]
+        let none = unknown.isEmpty ? [] : [TrackGroup(id: idPrefix, title: unknownName, subtitle: nil, trackIDs: unknown)]
         return authors + none
     }
 

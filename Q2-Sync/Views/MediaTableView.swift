@@ -30,6 +30,9 @@ struct MediaColumn<Item> {
     var alignRight = false
     /// How the column sorts, or `nil` for a column that doesn't.
     var compare: ((Item, Item) -> ComparisonResult)? = nil
+    /// Sorts by where each item stands with the Q2 (the On Q2 column), on
+    /// the Q2 first; `compare` is then unused.
+    var sortsByPlacement = false
     /// Builds the cell for an item and its Q2 placement.
     let cell: @MainActor (NSTableView, Item, TrackPlacement?) -> NSView
 }
@@ -86,7 +89,7 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
             column.width = spec.width
             column.minWidth = spec.minWidth
             if let maxWidth = spec.maxWidth { column.maxWidth = maxWidth }
-            if spec.compare != nil {
+            if spec.compare != nil || spec.sortsByPlacement {
                 column.sortDescriptorPrototype = NSSortDescriptor(key: spec.id, ascending: true)
             }
             if spec.alignRight { column.headerCell.alignment = .right }
@@ -178,6 +181,16 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
                 }
             } else if newPlacements != placements {
                 placements = newPlacements
+                // Sorted by On Q2: the rows move, so reload (keeping the
+                // selection) instead of redrawing in place.
+                if isSortedByPlacement {
+                    let selected = selectedIDs()
+                    sortRows()
+                    tableView.reloadData()
+                    let rows = IndexSet(order.indices.filter { selected.contains(items[order[$0]].id) })
+                    tableView.selectRowIndexes(rows, byExtendingSelection: false)
+                    return
+                }
                 tableView.reloadData(forRowIndexes: IndexSet(integersIn: 0..<order.count),
                                      columnIndexes: IndexSet(integersIn: 0..<tableView.numberOfColumns))
             }
@@ -187,14 +200,28 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         private func sortRows() {
             order = Array(items.indices)
             guard let descriptor = tableView?.sortDescriptors.first, let key = descriptor.key,
-                  let compare = columns.first(where: { $0.id == key })?.compare else { return }
+                  let column = columns.first(where: { $0.id == key }) else { return }
             let ascending = descriptor.ascending
-            let items = items
+            let items = items, placements = placements
+            let compare: (Int, Int) -> ComparisonResult
+            if column.sortsByPlacement {
+                compare = { TrackPlacement.order(placements[$0], placements[$1]) }
+            } else if let byItem = column.compare {
+                compare = { byItem(items[$0], items[$1]) }
+            } else {
+                return
+            }
             order.sort { i, j in
-                let result = compare(items[i], items[j])
+                let result = compare(i, j)
                 if result == .orderedSame { return i < j }
                 return (result == .orderedAscending) == ascending
             }
+        }
+
+        /// Whether the table is sorted by the On Q2 column.
+        private var isSortedByPlacement: Bool {
+            guard let key = tableView?.sortDescriptors.first?.key else { return false }
+            return columns.first { $0.id == key }?.sortsByPlacement == true
         }
 
         // MARK: Data source and delegate
