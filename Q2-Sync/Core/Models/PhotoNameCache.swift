@@ -6,7 +6,7 @@
 //  Remembers each photo's original file name and type between reads of
 //  the Photos library (issue #68). Asking PhotoKit for them
 //  (`PHAssetResource.assetResources(for:)`) costs a few milliseconds per
-//  photo: about 10 of the 11 seconds a 4,418-photo library took to read.
+//  photo: about 10 of the 12 seconds a 5,000-photo library takes to read.
 //  With this cache only photos new since the last read are asked about
 //  (that library's refresh: 0.8 s instead of 12 s).
 //

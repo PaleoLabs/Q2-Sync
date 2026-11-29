@@ -155,7 +155,7 @@ struct PhotoReadProgress: Equatable, Sendable {
     let done: Int
     let total: Int
 
-    /// "1,200 of 4,418", for "Reading your Photos library… 1,200 of 4,418".
+    /// "1,200 of 5,000", for "Reading your Photos library… 1,200 of 5,000".
     var text: String { "\(done.formatted()) of \(total.formatted())" }
 
     /// Said under the count, so a first read doesn't look like something

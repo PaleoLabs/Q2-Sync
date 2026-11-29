@@ -161,7 +161,7 @@ struct PhotoKitSource: PhotoSource, PhotoRendering {
     /// The original file's name and type (not an edited render's) for a
     /// photo. Looked up one after another: PhotoKit answers these lookups
     /// one at a time anyway (spreading them over the cores was measured no
-    /// faster: 11.3 s for 4,418 photos either way).
+    /// faster: about 12 s for 5,000 photos either way).
     private static func lookUpOriginal(of asset: PHAsset) -> PhotoNameCache.Entry {
         autoreleasepool {
             let resources = PHAssetResource.assetResources(for: asset)

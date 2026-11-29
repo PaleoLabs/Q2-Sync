@@ -630,7 +630,7 @@ the `PhotoSource` (every photo, hidden included; Favorites, Recently
 Added, the photo media types, Hidden and user albums inside folders; shared
 albums left out). Each photo's original file name
 and type come from `PHAssetResource.assetResources(for:)`, a few ms per
-photo (10 of the 11 s a 4,418-photo library took), so they're kept in
+photo (about 10 of the 12 s a 5,000-photo library takes), so they're kept in
 `Core/Models/PhotoNameCache.swift` by asset ID (an original never changes)
 and only new photos are looked up (a refresh of that library: 0.8 s, mostly
 the album walk; the lookups don't go faster spread over the cores). While
@@ -640,7 +640,7 @@ it looks photos up it reports a `PhotoReadProgress` (done of total, every
 hop each one to the main actor and drop late or out-of-order ones, and the
 views show `PhotoReadProgressView` (in `Views/PhotoBrowserView.swift`): a
 bar with `PhotoReadProgress.readingText` ("Reading your Photos library…
-1,200 of 4,418", then `onceNote` on a second line saying it happens once),
+1,200 of 5,000", then `onceNote` on a second line saying it happens once),
 or a plain spinner when there's no count. The cache is also saved every
 30 s during the lookups (not more often: each save rewrites the whole
 file), so a first read that's cut short carries on next time. Each read logs its timings (category `photos`). It is
