@@ -12,6 +12,7 @@ import CoreGraphics
 import Foundation
 import ImageIO
 import Testing
+import os
 import UniformTypeIdentifiers
 @testable import Q2SyncCore
 
@@ -140,8 +141,14 @@ struct AlbumCoverTests {
                                     layout: layout, albumCovers: true)
         var executor = SyncExecutor(fileSystem: card.fileSystem, deviceName: "Test", logsDirectory: logs)
         executor.artwork = FakeArtwork(images: ["A": makeImage(width: 600, height: 600)])
-        var report = await executor.run(plan: plan, manifest: manifest, options: SyncOptions()) { _ in }
+        let seen = OSAllocatedUnfairLock(initialState: [SyncProgress]())
+        var report = await executor.run(plan: plan, manifest: manifest, options: SyncOptions()) { progress in
+            seen.withLock { $0.append(progress) }
+        }
         #expect(report.succeeded && report.coversWritten == 1 && report.albumCoversChanged == 1)
+        // One song is one item; the cover is named on its own (#115).
+        let progress = seen.withLock { $0 }
+        #expect(progress.allSatisfy { $0.itemsTotal == 1 && $0.itemsDone <= 1 && $0.coversTotal == 1 })
         let cover = card.root.appending(path: "Music/Artist/Album/cover.jpg")
         #expect(FileManager.default.fileExists(atPath: cover.path))
         manifest = try SyncManifest.load(from: card.fileSystem)

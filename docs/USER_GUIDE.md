@@ -621,8 +621,10 @@ and the next sync leaves that kind of content on the card as it is:
    same box may also ask about playlists still waiting in the import folder.
    Tick **I imported them on the Q2** only if you did (see
    [Update the library on your Q2](#6-update-the-library-on-your-q2)).
-5. Click **Sync**. A progress bar shows what's being copied, with an
-   estimate such as "About 12 minutes remaining" once it has measured the
+5. Click **Sync**. A progress bar shows what's being copied, such as "1.2 GB
+   of 8.4 GB · 120 of 431 items" (songs, books, episodes and photos, as in
+   the preview; with photos the size reads "of about", since each photo's
+   size is known only once it's made), with an estimate such as "About 12 minutes remaining" once it has measured the
    copying speed (after about 10 seconds). If covers are on, they're
    added after the music: the window then reads **Adding Covers…**,
    with its own progress bar, "Cover 12 of 950", and its own estimate once

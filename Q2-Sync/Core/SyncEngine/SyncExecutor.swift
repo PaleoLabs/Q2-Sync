@@ -42,8 +42,19 @@ import Foundation
 struct SyncProgress: Sendable, Equatable {
     var completedOperations = 0
     var totalOperations = 0
+    /// The operations the progress line counts as items: songs, books,
+    /// episodes and photos removed, renamed, recorded or copied, and files
+    /// only on the card. Leaves out covers (named on their own, "then 3
+    /// covers") and playlists, which come last, so the count matches the
+    /// preview's (#115).
+    var itemsTotal = 0
+    /// Items done so far: `completedOperations`, as items all come first.
+    var itemsDone: Int { min(completedOperations, itemsTotal) }
     var bytesCopied: UInt64 = 0
     var totalBytes: UInt64 = 0
+    /// `true` when `totalBytes` includes photos, whose size is only known
+    /// once each is made, so it's an estimate ("of about 67.3 MB").
+    var totalBytesIsEstimate = false
     /// What's happening now, e.g. "Copying “Hello”".
     var currentItem = ""
     /// Album covers to write, and written (or skipped) so far.
@@ -214,15 +225,19 @@ struct SyncExecutor: Sendable {
         }
 
         let playlistPlan = plan.playlistPlan
+        let items = cardOnlyCopies.count + cardOnlyRemovals.count + removals.count + plan.adoptions.count
+            + plan.moves.count + plan.copies.count
+            + audiobookRemovals.count + plan.audiobooks.copies.count
+            + podcastRemovals.count + plan.podcasts.copies.count
+            + photoRemovals.count + plan.photos.copies.count
         var progress = SyncProgress(
-            totalOperations: cardOnlyCopies.count + cardOnlyRemovals.count + removals.count + plan.adoptions.count + plan.moves.count + plan.copies.count
+            totalOperations: items
                 + playlistPlan.writes.count + playlistPlan.leavingImport.count + playlistPlan.removals.count
                 + plan.coverWrites.count
-                + plan.coverRemovals.count
-                + audiobookRemovals.count + plan.audiobooks.copies.count
-                + podcastRemovals.count + plan.podcasts.copies.count
-                + photoRemovals.count + plan.photos.copies.count,
+                + plan.coverRemovals.count,
+            itemsTotal: items,
             totalBytes: plan.allBytesToCopy,
+            totalBytesIsEstimate: !plan.photos.copies.isEmpty,
             coversTotal: plan.coverWrites.count,
             removalsTotal: cardOnlyRemovals.count + removals.count)
         var lastReport = clock.now

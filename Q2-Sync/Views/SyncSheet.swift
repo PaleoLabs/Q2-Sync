@@ -1295,10 +1295,13 @@ struct SyncProgressView: View {
         let style = ByteCountFormatStyle(style: .file)
         var parts: [String] = []
         if progress.totalBytes > 0 {
-            parts.append("\(Int64(progress.bytesCopied).formatted(style)) of \(Int64(progress.totalBytes).formatted(style))")
+            let about = progress.totalBytesIsEstimate ? "about " : ""
+            parts.append("\(Int64(progress.bytesCopied).formatted(style)) of \(about)\(Int64(progress.totalBytes).formatted(style))")
         }
-        if progress.totalOperations > 0 {
-            parts.append("\(progress.completedOperations.formatted()) of \(pluralized(progress.totalOperations, "item"))")
+        // Songs, books, episodes and photos, as the preview counts them
+        // (#115); covers are named on their own below.
+        if progress.itemsTotal > 0 {
+            parts.append("\(progress.itemsDone.formatted()) of \(pluralized(progress.itemsTotal, "item"))")
         }
         // Covers come after the music; say so, as the estimate above is
         // for the music only until they start.
