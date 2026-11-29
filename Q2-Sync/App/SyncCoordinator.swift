@@ -424,12 +424,17 @@ final class SyncCoordinator {
         // of copying the same songs again.
         CardOnlyFinder.adoptIdenticalCopies(in: &adjusted, musicFolderName: profile.musicFolderName)
 
+        // The Audiobooks and Podcasts folders are listed on their own: the
+        // whole-card scan skips reserved root folders. The covers below use
+        // the same listings.
+        let audiobookListing = CardFolderListing.scan(folderName: profile.audiobooksFolderName, on: fileSystem)
+        let podcastListing = CardFolderListing.scan(folderName: profile.podcastsFolderName, on: fileSystem)
+
         // Audiobooks, in their own reserved folder (see AudiobookSync.swift).
         if let folderName = profile.audiobooksFolderName {
             if let books {
                 adjusted.audiobooks = AudiobookPlanner.plan(books: books, selection: audiobookSelection,
-                                                            manifest: manifest,
-                                                            card: AudiobookCardListing.scan(on: fileSystem),
+                                                            manifest: manifest, card: audiobookListing,
                                                             folderName: folderName)
             }
             if let audiobookNote { adjusted.audiobooks.note = audiobookNote }
@@ -441,9 +446,7 @@ final class SyncCoordinator {
         if let folderName = profile.podcastsFolderName {
             if let shows {
                 adjusted.podcasts = PodcastPlanner.plan(shows: shows, selection: podcastSelection,
-                                                        manifest: manifest,
-                                                        card: CardFolderListing.scan(folderName: folderName,
-                                                                                     on: fileSystem),
+                                                        manifest: manifest, card: podcastListing,
                                                         folderName: folderName)
             }
             if let podcastNote { adjusted.podcasts.note = podcastNote }
@@ -452,11 +455,7 @@ final class SyncCoordinator {
         // Covers for book and show folders (#81, #82), by the album covers'
         // switch and rules. Only for what was planned from a fresh read.
         if albumCovers {
-            let spokenFiles = [profile.audiobooksFolderName, profile.podcastsFolderName]
-                .compactMap { $0 }
-                .reduce(into: [String: CardFile]()) { files, folder in
-                    files.merge(CardScanner.files(in: folder, from: wholeCard)) { first, _ in first }
-                }
+            let spokenFiles = FolderCovers.cardFiles(audiobooks: audiobookListing, podcasts: podcastListing)
             let folderCovers = FolderCovers.plan(
                 books: profile.audiobooksFolderName == nil ? nil : books, audiobooks: adjusted.audiobooks,
                 shows: profile.podcastsFolderName == nil ? nil : shows, podcasts: adjusted.podcasts,

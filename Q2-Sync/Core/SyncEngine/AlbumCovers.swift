@@ -168,6 +168,13 @@ enum AlbumCovers {
 ///   artwork isn't cached gets none until it is.
 enum FolderCovers {
 
+    /// The files `plan` checks for an existing `cover.jpg`: the Audiobooks
+    /// and Podcasts folders' own listings. Not the whole-card scan, which
+    /// skips reserved root folders, so it never sees these covers (#101).
+    static func cardFiles(audiobooks: CardFolderListing, podcasts: CardFolderListing) -> [String: CardFile] {
+        audiobooks.files.merging(podcasts.files) { first, _ in first }
+    }
+
     /// The covers to write for books and shows that will be on the card
     /// after the sync.
     ///

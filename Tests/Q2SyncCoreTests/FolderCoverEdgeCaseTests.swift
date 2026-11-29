@@ -3,13 +3,11 @@
 //  Q2-Sync › Tests
 //
 //  PURPOSE
-//  Pins down why "Covers: podcast show cover.jpg is written again on every
-//  sync" (#101): the sync finds the card's files for book and show covers
-//  in a whole-card scan, which skips reserved root folders, and
-//  `Audiobooks/` and `Podcasts/` are reserved roots on Q2 Pod. So an
-//  up-to-date `cover.jpg` there is never seen, and is written again. The
-//  same happens to audiobook covers. A listing of the folder itself
-//  (`CardFolderListing`, as the book and episode planners use) does see it.
+//  Guards "Covers: podcast show cover.jpg is written again on every sync"
+//  (#101): a whole-card scan skips reserved root folders, and `Audiobooks/`
+//  and `Podcasts/` are reserved roots on Q2 Pod, so it never sees an
+//  up-to-date `cover.jpg` there. The sync checks the folders' own listings
+//  (`CardFolderListing`, as the book and episode planners use) instead.
 //
 //  SAFETY
 //  Uses temporary folders only; never a real card.
@@ -45,18 +43,18 @@ struct FolderCoverCardFilesTests {
         #expect(write == nil)
     }
 
-    @Test("The whole-card scan the sync uses finds the same cover, so none is written",
+    @Test("The files the sync checks for covers include an up-to-date cover, so none is written",
           arguments: ["Podcasts/Up First", "Audiobooks/Wool"])
-    func wholeCardScan(folder: String) throws {
+    func syncCardFiles(folder: String) throws {
         let card = try TestCard(); defer { card.cleanUp() }
         try write(card, "\(folder)/cover.jpg")
-        let top = String(folder.split(separator: "/")[0])
         // As SyncCoordinator builds `spokenFiles`.
-        let files = CardScanner.files(in: top, from: CardScanner.scan(folder: "", on: card.fileSystem))
+        let profile = card.fileSystem.pathGuard.profile
+        let files = FolderCovers.cardFiles(
+            audiobooks: CardFolderListing.scan(folderName: profile.audiobooksFolderName, on: card.fileSystem),
+            podcasts: CardFolderListing.scan(folderName: profile.podcastsFolderName, on: card.fileSystem))
         let write = AlbumCovers.write(in: folder, source: .imageFile(URL(filePath: "/x.heic")), sourceKey: "k",
                                       name: "Show", ours: ours(folder, key: "k"), cardFiles: files)
-        withKnownIssue("Covers: podcast show cover.jpg is written again on every sync (#101)") {
-            #expect(write == nil)
-        }
+        #expect(write == nil)
     }
 }
