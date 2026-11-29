@@ -205,7 +205,7 @@ struct SyncPreviewView: View {
         }
         .confirmationDialog("Permanently delete \(pluralized(cardOnlyDeleteCount, "file")) from the card?",
                             isPresented: $confirmingDeletes) {
-            Button("Delete \(cardOnlyDeleteCount) Files and Sync", role: .destructive) {
+            Button("Delete \(pluralized(cardOnlyDeleteCount, "File")) and Sync", role: .destructive) {
                 continueApplying(deletesConfirmed: true)
             }
         } message: {

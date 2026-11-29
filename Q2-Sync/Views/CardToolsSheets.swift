@@ -112,7 +112,7 @@ struct VerifyCardSheet: View {
                     Button("Done") { model.close() }.keyboardShortcut(.defaultAction)
                 } else {
                     Button("Close") { model.close() }.keyboardShortcut(.cancelAction)
-                    Button("Copy \(result.problems.count) Songs Again") { model.repair() }
+                    Button("Copy \(pluralized(result.problems.count, "Song")) Again") { model.repair() }
                         .keyboardShortcut(.defaultAction)
                 }
             }
