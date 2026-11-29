@@ -345,7 +345,10 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   `ejectStep` words "eject, then go to your Q2" for a cable or a card reader.
 - **`DeviceProfile.postSyncSteps(connection:includePlaylists:includeCovers:)`**
   · the numbered steps after a sync: eject, scan the library, then playlist
-  import and cover refresh only when asked for.
+  import and cover refresh only when asked for. `SyncResultView` asks for
+  the cover refresh only when `SyncReport.albumCoversChanged` > 0: music
+  album covers written or removed, not book or show covers, which Cover
+  Flow doesn't show (#114).
 - **`FirmwareSources`** · builds a `FirmwareOffer` from the GitHub release
   (Q2 Pod) or Shanling's download page (stock: version + Google Drive link;
   `fetchStockOffer()` reads the page). `KnownDevice.knownFirmware` is `nil`
@@ -378,7 +381,7 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `SyncManifest.load` / `save` | card ↔ record of managed songs, playlist files, playlist fingerprints and covers (newer fields are optional, so older manifests load) | `save` writes `.q2sync/manifest.json` atomically |
 | `PlaylistNaming.disambiguate(_:folders:)` | selected playlists → same-named ones in a folder renamed "Folder - Name" | none |
 | `PlaylistImportRule.needsImport(...)` / `digest` | a playlist's bytes + its last fingerprint → whether it goes up for the Q2's Import (with the setting on, only changed playlists are added to `_explaylist_data`; unchanged ones come out only when `SyncOptions.playlistsWereImported` is set from the sync window's checkbox) | none |
-| `AlbumCovers.plan(tracks:finalPaths:manifest:cardFiles:)` | songs' final paths → `[CoverWrite]` (one `cover.jpg` per album folder; skips folders with the user's own cover/folder image; manifest `albumCovers` records Q2 Sync's, album, book and show covers alike; `AlbumCovers.write(in:…)` is the per-folder rule all three share) | none |
+| `AlbumCovers.plan(tracks:finalPaths:manifest:cardFiles:)` | songs' final paths → `[CoverWrite]` (one `cover.jpg` per album folder; skips folders with the user's own cover/folder image; manifest `albumCovers` records Q2 Sync's, album, book and show covers alike; `AlbumCovers.write(in:…)` is the per-folder rule all three share; `CoverWrite.isUpdate` is set when it replaces a cover of Q2 Sync's whose picture changed, so the preview counts it as Update, #113) | none |
 | `FolderCovers.plan(books:audiobooks:shows:podcasts:manifest:cardFiles:)` | the book and show folders after the sync (`bookFolders`, `showFolders`: kept, adopted and copied, minus removals) → `[CoverWrite]` for book and show folders (#81, #82). `CoverWrite.source` says where the picture comes from: `.track` (Apple Music), `.embedded` (`Audiobook.artworkFileURL`, read by `EmbeddedArtwork` at sync time) or `.imageFile` (`PodcastShow.artworkURL`). Planned in `SyncCoordinator.buildPlan` under the same **Add covers** switch, with `FolderCovers.cardFiles(audiobooks:podcasts:)` (the folders' own `CardFolderListing`s, which the book and episode planners use too) as `cardFiles`: the whole-card scan skips reserved root folders, so it never saw an existing `cover.jpg` (#101); the executor's cover step keeps a cover while its folder holds a managed song, book or episode | none |
 | `CoverImage.makeJPEG(from:maxPixels:)` | artwork bytes → baseline RGB JPEG ≤ 1000 px (what the Q2 decodes cheaply) | none |
 | `PhotoImage.makeJPEG(from:)` | a photo (bytes or `CGImage`) → upright baseline RGB JPEG fitting 750 × 580; no metadata kept | none |
@@ -670,8 +673,10 @@ through `chosenIDs(in:)` / `episodes(from:)` / `skipped(from:)`, never one
 episode alone: the planner, `CapacityEstimate`, `PodcastMarks` and the tab.
 The rule counts only copyable episodes (`canSync`); undated ones count as
 oldest. Old settings decode `unplayedOnly` into the rule (`.allUnplayed` or
-`.all`). Removals (episode no longer downloaded, show unticked, `notCovered`
-by the rule, podcasts off) need Remove Them, like songs; auto-sync stops for
+`.all`). Removals (episode no longer downloaded; `notTicked`: not ticked by
+hand and its show isn't ticked, since the manifest doesn't record whether an
+episode came by hand or by rule, #112; `autoCopyOff`; `notCovered` by the
+rule; podcasts off) need Remove Them, like songs; auto-sync stops for
 review.
 
 ### Adding a profile

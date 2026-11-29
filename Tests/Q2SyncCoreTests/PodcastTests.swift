@@ -448,13 +448,24 @@ struct PodcastPlannerTests {
         let selection = PodcastSelection(isEnabled: true, rule: .allUnplayed, includesAll: false, showIDs: ["show-a"])
         let p = plan(shows, selection, card: card, manifest: manifest)
         let reasons = Dictionary(uniqueKeysWithValues: p.removals.map { ($0.episodeID, $0.reason) })
-        #expect(reasons == ["gone": .notDownloaded, "played": .notCovered, "other": .showNotChosen])
+        #expect(reasons == ["gone": .notDownloaded, "played": .notCovered, "other": .notTicked])
         #expect(p.forgotten == ["missing"])
         #expect(p.unchangedEpisodes == 1)
         #expect(p.bytesFreedByRemovals == 30)
 
         let off = plan(shows, PodcastSelection(), card: card, manifest: manifest)
         #expect(off.removals.count == 4 && off.removals.allSatisfy { $0.reason == .podcastsOff })
+    }
+
+    @Test("Removal reason for an unticked episode with Automatically copy off")
+    func removalAutoCopyOff() throws {
+        let card = try TestCard(); defer { card.cleanUp() }
+        try write(card, "Podcasts/The Daily/one.mp3", bytes: 10)
+        var manifest = SyncManifest()
+        manifest.podcasts = ["1": record("Podcasts/The Daily/one.mp3")]
+        let selection = PodcastSelection(isEnabled: true, autoCopy: false)
+        let p = plan([show([episode("1")])], selection, card: card, manifest: manifest)
+        #expect(p.removals.map(\.reason) == [.autoCopyOff])
     }
 
     @Test("A recorded episode that's now protected stays on the card")

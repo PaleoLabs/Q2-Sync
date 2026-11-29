@@ -89,6 +89,10 @@ struct SyncReport: Sendable, Equatable {
     var playlistsTakenOut = 0
     var coversWritten = 0
     var coversRemoved = 0
+    /// Of those, music album covers written or removed: only these change
+    /// Cover Flow, so only these need it refreshed on the Q2 (#114). Book
+    /// and show covers don't.
+    var albumCoversChanged = 0
     /// Audiobooks copied (added or updated) and removed, counted by book.
     var audiobooksCopied = 0
     var audiobooksRemoved = 0
@@ -569,6 +573,7 @@ struct SyncExecutor: Sendable {
                     manifest.albumCovers?[path] = nil
                     fileSystem.removeEmptyFolders(above: path)
                     report.coversRemoved += 1
+                    if isAlbumCover(path) { report.albumCoversChanged += 1 }
                     log.write("REMOVE COVER  \(path)")
                 } catch let error where Self.isPerSongError(error) {
                     record(error, path: path, in: &report, log: log)
@@ -599,6 +604,7 @@ struct SyncExecutor: Sendable {
                             manifest.albumCovers?[cover.path] = SyncManifest.CoverEntry(sourceKey: cover.sourceKey,
                                                                                          writtenAt: .now)
                             report.coversWritten += 1
+                            if isAlbumCover(cover.path) { report.albumCoversChanged += 1 }
                             log.write("COVER  \(cover.path)  (\(SyncLog.size(UInt64(jpeg.count))))")
                         } catch let error where Self.isPerSongError(error) {
                             record(error, path: cover.path, in: &report, log: log)
@@ -720,6 +726,15 @@ struct SyncExecutor: Sendable {
     }
 
     // MARK: - Helpers
+
+    /// `true` for a music album's cover, `false` for a book's or a show's
+    /// (in the profile's audiobooks or podcasts folder).
+    private func isAlbumCover(_ path: CardPath) -> Bool {
+        let profile = fileSystem.pathGuard.profile
+        let top = CardLayout.caseKey(String(path.split(separator: "/").first ?? ""))
+        return ![profile.audiobooksFolderName, profile.podcastsFolderName]
+            .compactMap { $0 }.contains { CardLayout.caseKey($0) == top }
+    }
 
     /// The album folder of a card path, as a case-insensitive key.
     static func folderKey(_ path: CardPath) -> String {

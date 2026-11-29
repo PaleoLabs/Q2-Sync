@@ -583,11 +583,13 @@ and the next sync leaves that kind of content on the card as it is:
    Click **Details** for the counts and every change, song by song. The
    counts have a header row with the actions (**Add**, **Update**,
    **Rename**, **Remove**, **Can't Sync**), then one row per kind of
-   content with something to do (**Songs**, **Audiobooks**, **Podcasts**, **Playlists**,
-   **Covers**), with an icon and a number under each action. The
-   counts say only what this sync will do. A count of 0 is greyed out, and
-   a dash means the action doesn't apply (audiobooks are never renamed,
-   for example); hold the pointer over a dash or a 0 to see why. A line
+   content with something to do (**Songs**, **Audiobooks**, **Podcasts**, **Photos**,
+   **Playlists**, **Covers**), with an icon and a number under each action. The
+   counts say only what this sync will do. A count of 0 is greyed out: the
+   action can happen for that kind, but this sync has none. A dash means
+   the action can't happen for that kind (audiobooks are never renamed,
+   for example); hold the pointer over a dash or a 0 to see why. A cover
+   whose picture changed counts as **Update**, a new one as **Add**. A line
    below the counts says what's already on the card, what you no longer
    sync that will stay on it, and what's only on the card. The lists
    below follow the same order, after the sections that need a choice. Q2
@@ -606,7 +608,8 @@ and the next sync leaves that kind of content on the card as it is:
    reads 0 and the line below the counts says what will stay; tick it and
    the count shows what will be removed. Removed songs, books and episodes are deleted from the card only.
    Each podcast episode to remove says why: no longer downloaded in
-   Podcasts, its show isn't chosen any more, no longer covered by the
+   Podcasts, not ticked and its show isn't chosen, not ticked and
+   **Automatically copy** is off, no longer covered by the
    **Automatically copy** rule, or podcasts turned off for this Q2.
    They're still in your library, so ticking them again puts them back at
    the next sync. If that's more than 20% of the songs on the card, you'll
@@ -622,9 +625,12 @@ and the next sync leaves that kind of content on the card as it is:
    with its own progress bar, "Cover 12 of 950", and its own estimate once
    a few covers are done. Until then, the line under the bar notes "then
    950 covers". You can click
-   **Cancel** at any time; songs already copied stay, and the next sync carries
-   on where it stopped.
-6. When it's done, you'll see **Sync Complete** with numbered steps for what
+   **Cancel** at any time; what was already copied stays on the card, and the
+   next sync carries on where it stopped. The window then reads **Sync
+   Cancelled** and says what was copied.
+6. When it's done, you'll see **Sync Complete**, a summary such as "12 songs
+   added, 1 updated, 3 podcast episodes copied" (kinds with nothing to do
+   are left out), and numbered steps for what
    to do next on your Q2 (see
    [Update the library on your Q2](#6-update-the-library-on-your-q2)). Read
    them, then choose:
@@ -639,8 +645,8 @@ and the next sync leaves that kind of content on the card as it is:
    or a notification) while the window is open, the steps stay there until you
    click **Done**.
 
-Every sync is recorded in a log. Click the **Show Log** link on the result, or
-go to your Q2's **General** tab → **Show Sync Logs**.
+Every sync is recorded in a log. Click the **Show Log in Finder** link on the
+result to open a Finder window with the log selected, or go to your Q2's **General** tab → **Show Sync Logs**.
 
 **Where things go on the card:** music goes in `Music/Artist/Album/`,
 playlists in `_explaylist_data/`, and Q2 Sync's own records in a hidden
@@ -669,10 +675,11 @@ show the same pictures.
   (listed under **Remove Covers** in the preview).
 
 **Refresh Cover Flow after covers change (Q2 Pod).** Cover Flow keeps its
-own cache of covers, so after a sync that adds or removes covers (for
-example after turning the setting on or off), the Sync Complete window adds
-steps to (the Q2's General tab also lists these last under **After Each
-Sync**):
+own cache of album covers, so after a sync that adds or removes album covers
+(for example after turning the setting on or off), the Sync Complete window
+adds steps to (the Q2's General tab also lists these last under **After Each
+Sync**). Book and show covers aren't in Cover Flow, so they don't add these
+steps:
 
 1. Update the library as usual (Library → Update Library → Scan music now).
    Refreshing Cover Flow doesn't rescan your music.

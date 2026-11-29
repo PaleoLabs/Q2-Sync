@@ -129,7 +129,7 @@ struct FolderCoverTests {
         #expect(plan.coverWrites.map(\.path) == ["Podcasts/One/cover.jpg"])
         let executor = SyncExecutor(fileSystem: card.fileSystem, deviceName: "Test", logsDirectory: logs)
         var report = await executor.run(plan: plan, manifest: manifest, options: SyncOptions()) { _ in }
-        #expect(report.succeeded && report.coversWritten == 1, "\(report)")
+        #expect(report.succeeded && report.coversWritten == 1 && report.albumCoversChanged == 0, "\(report)")
         let cover = showFolder.appending(path: "cover.jpg")
         #expect(try Data(contentsOf: cover).starts(with: [0xFF, 0xD8]))
         manifest = try SyncManifest.load(from: card.fileSystem)

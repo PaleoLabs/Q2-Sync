@@ -86,8 +86,12 @@ struct PodcastRemoval: Sendable, Hashable, Identifiable {
     enum Reason: String, Sendable {
         /// The Podcasts app no longer has it downloaded.
         case notDownloaded
-        /// Its show isn't chosen any more.
-        case showNotChosen
+        /// Not ticked by hand, and its show isn't ticked. Covers both an
+        /// unticked show and an unticked episode of a show that isn't
+        /// chosen: the manifest doesn't say which way it was chosen.
+        case notTicked
+        /// Not ticked by hand, and "Automatically copy" is off.
+        case autoCopyOff
         /// Its show is still chosen, but the rule no longer covers it
         /// (played, or no longer among the most recent).
         case notCovered
@@ -214,7 +218,7 @@ enum PodcastPlanner {
             } else if !downloadedIDs.contains(id) {
                 reason = .notDownloaded
             } else if let episode = byID[id], !selection.ruleApplies(toShow: episode.showID) {
-                reason = .showNotChosen
+                reason = selection.autoCopy ? .notTicked : .autoCopyOff
             } else {
                 reason = .notCovered
             }

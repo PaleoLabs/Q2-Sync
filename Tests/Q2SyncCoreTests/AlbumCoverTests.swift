@@ -141,7 +141,7 @@ struct AlbumCoverTests {
         var executor = SyncExecutor(fileSystem: card.fileSystem, deviceName: "Test", logsDirectory: logs)
         executor.artwork = FakeArtwork(images: ["A": makeImage(width: 600, height: 600)])
         var report = await executor.run(plan: plan, manifest: manifest, options: SyncOptions()) { _ in }
-        #expect(report.succeeded && report.coversWritten == 1)
+        #expect(report.succeeded && report.coversWritten == 1 && report.albumCoversChanged == 1)
         let cover = card.root.appending(path: "Music/Artist/Album/cover.jpg")
         #expect(FileManager.default.fileExists(atPath: cover.path))
         manifest = try SyncManifest.load(from: card.fileSystem)

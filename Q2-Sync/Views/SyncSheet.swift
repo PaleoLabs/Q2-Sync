@@ -479,8 +479,9 @@ struct SyncPreviewView: View {
             .count(newPlaylists), .count(playlists.writes.count - newPlaylists), .notApplicable,
             .count(playlists.removals.count), .count(playlists.overLimit.count),
         ]
+        let coverUpdates = plan.coverWrites.filter(\.isUpdate).count
         let coverCells: [CountCell] = [
-            .count(plan.coverWrites.count), .notApplicable, .notApplicable,
+            .count(plan.coverWrites.count - coverUpdates), .count(coverUpdates), .notApplicable,
             .count(plan.coverRemovals.count), .notApplicable,
         ]
 
@@ -1372,13 +1373,15 @@ struct SyncResultView: View {
                                                            includePlaylists: report.playlistsToImport > 0,
                                                            includeCovers: coversChanged))
             } else {
-                Text("The card is still connected. Fix the problems above and sync again; songs already copied won't be copied twice.")
+                Text(report.wasCancelled && report.errors.isEmpty && report.abortReason == nil
+                     ? "Sync stopped. What was copied stays on the card; the next sync carries on from there."
+                     : "The card is still connected. Fix the problems above and sync again; what was already copied won't be copied again.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if let log = report.logURL {
-                Button("Show Log") { NSWorkspace.shared.activateFileViewerSelecting([log]) }
+                Button("Show Log in Finder") { NSWorkspace.shared.activateFileViewerSelecting([log]) }
                     .buttonStyle(.link)
                     .font(.callout)
             }
@@ -1416,15 +1419,21 @@ struct SyncResultView: View {
         devices.connected != nil && devices.connected?.device.volumeUUID == sync.deviceUUID
     }
 
-    /// `true` if this sync added or removed album covers, so Cover Flow
-    /// needs refreshing on the Q2.
-    private var coversChanged: Bool { report.coversWritten + report.coversRemoved > 0 }
+    /// `true` if this sync added or removed music album covers, so Cover
+    /// Flow needs refreshing on the Q2. Book and show covers don't (#114).
+    private var coversChanged: Bool { report.albumCoversChanged > 0 }
 
-    /// e.g. "Added 12, updated 1, removed 0 · 84.3 MB in 0:42".
+    /// e.g. "12 songs added, 1 updated, 3 podcast episodes copied · 84.3 MB
+    /// copied". Song counts of zero are left out (#114).
     private var summary: String {
-        var parts = ["Added \(report.added)", "updated \(report.updated)"]
-        if report.moved > 0 { parts.append("renamed \(report.moved)") }
-        if report.removed > 0 { parts.append("removed \(report.removed)") }
+        var parts: [String] = []
+        var noun = true
+        for (count, verb) in [(report.added, "added"), (report.updated, "updated"),
+                              (report.moved, "renamed"), (report.removed, "removed")] where count > 0 {
+            // The first says "songs", the rest follow it: "12 songs added, 1 updated".
+            parts.append(noun ? "\(pluralized(count, "song")) \(verb)" : "\(count.formatted()) \(verb)")
+            noun = false
+        }
         if report.adopted > 0 { parts.append("recorded \(report.adopted) already on the card") }
         if report.cardOnlyMovedToMac > 0 { parts.append("\(report.cardOnlyMovedToMac) moved to your Mac") }
         if report.cardOnlyRemoved > 0 { parts.append("\(pluralized(report.cardOnlyRemoved, "card-only file")) deleted") }
@@ -1451,7 +1460,9 @@ struct SyncResultView: View {
         let copied = report.bytesCopied == 0
             ? "nothing copied"
             : "\(Int64(report.bytesCopied).formatted(ByteCountFormatStyle(style: .file))) copied"
-        return parts.joined(separator: ", ") + " · \(copied)"
+        if parts.isEmpty { return "Nothing changed on the card · \(copied)" }
+        let text = parts.joined(separator: ", ")
+        return text.prefix(1).uppercased() + text.dropFirst() + " · \(copied)"
     }
 }
 
@@ -1461,7 +1472,8 @@ extension PodcastRemoval.Reason {
     var explanation: String {
         switch self {
         case .notDownloaded: "No longer downloaded in Podcasts"
-        case .showNotChosen: "Its show isn't chosen any more"
+        case .notTicked: "Not ticked, and its show isn't chosen"
+        case .autoCopyOff: "Not ticked, and Automatically copy is off"
         case .notCovered: "No longer covered by the Automatically copy rule"
         case .podcastsOff: "Podcasts are turned off for this Q2"
         }

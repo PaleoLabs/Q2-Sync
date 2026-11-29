@@ -52,6 +52,9 @@ struct CoverWrite: Sendable, Hashable, Identifiable {
     let sourceKey: String
     /// For the preview, e.g. "Adele — 25", a book's or a show's title.
     let albumName: String
+    /// `true` if it replaces a cover Q2 Sync wrote earlier whose picture
+    /// changed (an Update in the preview's counts), `false` for a new one.
+    var isUpdate = false
     var id: CardPath { path }
 
     /// The song whose artwork is used, for album covers.
@@ -143,7 +146,8 @@ enum AlbumCovers {
             if hasOwnArt { return nil }
         }
         if let existing, existing.sourceKey == sourceKey, cardFiles[coverKey] != nil { return nil }
-        return CoverWrite(path: coverPath, source: source, sourceKey: sourceKey, albumName: name)
+        return CoverWrite(path: coverPath, source: source, sourceKey: sourceKey, albumName: name,
+                          isUpdate: existing != nil && cardFiles[coverKey] != nil)
     }
 
     /// The track and its modification date: changes when the album's first

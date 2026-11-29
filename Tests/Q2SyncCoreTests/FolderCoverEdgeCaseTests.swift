@@ -57,4 +57,18 @@ struct FolderCoverCardFilesTests {
                                       name: "Show", ours: ours(folder, key: "k"), cardFiles: files)
         #expect(write == nil)
     }
+
+    @Test("A changed cover counts as an update, a new one as an add (#113)")
+    func updateOrAdd() throws {
+        let card = try TestCard(); defer { card.cleanUp() }
+        let folder = "Podcasts/Up First"
+        try write(card, "\(folder)/cover.jpg")
+        let files = CardFolderListing.scan(folderName: "Podcasts", on: card.fileSystem).files
+        let changed = AlbumCovers.write(in: folder, source: .imageFile(URL(filePath: "/x.heic")), sourceKey: "new",
+                                        name: "Show", ours: ours(folder, key: "old"), cardFiles: files)
+        #expect(changed?.isUpdate == true)
+        let fresh = AlbumCovers.write(in: "Podcasts/Other", source: .imageFile(URL(filePath: "/x.heic")),
+                                      sourceKey: "k", name: "Show", ours: [:], cardFiles: files)
+        #expect(fresh?.isUpdate == false)
+    }
 }
