@@ -273,13 +273,18 @@ struct DevicePhotosView: View {
 
     private func footer(_ library: PhotoLibraryContents) -> some View {
         let wanted = PhotoPlanner.wantedKeys(library: library, selection: settings) ?? [:]
-        let bytes = UInt64(wanted.count) * PhotoPlanner.screenCopySize
+        // Photos already on the card count at their real size, like the
+        // capacity bar; only the ones still to copy are estimated (#107).
+        let size = PhotoPlanner.cardBytes(of: wanted.keys, records: devices.cardManifest?.photos ?? [:])
+        let sizeText = Int64(size.bytes).formatted(ByteCountFormatStyle(style: .file))
         return HStack(spacing: 12) {
             Image(systemName: "photo").foregroundStyle(.secondary)
             Text(pluralized(wanted.count, "photo")).fontWeight(.medium)
-            Text("about " + Int64(bytes).formatted(ByteCountFormatStyle(style: .file)))
+            Text(size.estimated > 0 ? "about " + sizeText : sizeText)
                 .foregroundStyle(.secondary)
-                .help("Sizes are estimated: the copies are made as they're written to the card.")
+                .help(size.estimated > 0
+                      ? "Photos on the card count at their size there. The size of the \(pluralized(size.estimated, "photo")) still to copy is estimated: the copies are made as they're written to the card."
+                      : "What these photos take on the card.")
             Spacer()
             Text("\(pluralized(library.assets.count, "photo")) in your library")
                 .foregroundStyle(.secondary)

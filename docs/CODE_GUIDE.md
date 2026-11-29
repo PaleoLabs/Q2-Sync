@@ -608,9 +608,15 @@ The real file size goes in the `PhotoRecord`. A photo the renderer can't
 supply counts in `SyncReport.photosNotRead` and is left for the next sync.
 Redone photos replace their file in place, so `SyncSafety` counts
 `PhotoPlan.bytesFreedByUpdates`; `CapacityEstimate` has `photoBytes` (from
-`PhotoPlanner.wantedKeys`), fed by `DeviceView`'s capacity bar once the
+`PhotoPlanner.wantedKeys`) and `toFreeBytes` (`PhotoPlanner.bytesFreedByResizing`:
+what redoing old full-resolution copies at screen size frees, taken out of
+`photoBytes` and added to `freeAfterBytes`; the bar's Free part leaves it out
+so the parts add up, #126), fed by `DeviceView`'s capacity bar once the
 library has been read (`MusicTabCache.Key` compares
-`PhotoLibraryModel.loadCount`, not the whole library).
+`PhotoLibraryModel.loadCount`, not the whole library). The Photos tab's
+footer size is `PhotoPlanner.cardBytes`: the manifest's `cardSize` for
+photos already on the card, `screenCopySize` only for the rest ("about" only
+then, #107).
 
 In the app, `App/PhotosAccess.swift` asks macOS once with its privacy prompt
 (`PHPhotoLibrary.requestAuthorization(for: .readWrite)`, the only level macOS

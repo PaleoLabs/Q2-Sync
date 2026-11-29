@@ -210,7 +210,9 @@ The line at the bottom of the Music tab shows:
 At the bottom of your Q2's page, on every tab:
 
 - the **capacity bar**: your music, audiobooks, podcast episodes and photos,
-  what you've unticked, what this sync will add, **Other** (everything else:
+  what you've unticked, what this sync will add, what it will free (**To
+  free**: photos an earlier version copied at full size, which it redoes at
+  screen size), **Other** (everything else:
   the Q2's own data such as its library and Cover Flow images, playlists and
   album covers, and music copied there another way), and free space. Hover
   over any legend item to see what it means. A warning appears if your

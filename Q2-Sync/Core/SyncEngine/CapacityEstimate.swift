@@ -20,8 +20,10 @@
 //    toAdd         = selected songs not on the card yet (library sizes)
 //    deselected    = Q2 Sync songs on the card that aren't selected; they
 //                    stay unless you choose to remove them in the preview
-//    free after    = free − toAdd            (without removals)
-//                  = free − toAdd + deselected (with removals)
+//    toFree        = what redoing old full-resolution photo copies at
+//                    screen size frees (#126); taken out of `photos`
+//    free after    = free − toAdd + toFree            (without removals)
+//                  = free − toAdd + toFree + deselected (with removals)
 //  The app always keeps `SyncSafety.reservedFreeBytes` free.
 //
 //  WHEN THE NUMBERS CAN'T BE TRUSTED
@@ -65,6 +67,10 @@ struct CapacityEstimate: Sendable, Equatable {
     var otherBytes: Int64
     /// Selected songs not on the card yet.
     var toAddBytes: Int64
+    /// Space the next sync frees by making files on the card smaller
+    /// (old full-resolution photos redone at screen size, #126). Not in
+    /// `photoBytes`, which is what they'll take afterwards.
+    var toFreeBytes: Int64 = 0
     /// The verdict.
     var fit: Fit
     /// `false` if Q2 Sync can't read the card (no access): then only
@@ -82,7 +88,7 @@ struct CapacityEstimate: Sendable, Equatable {
     }
 
     /// Free space after the sync if deselected songs are kept.
-    var freeAfterBytes: Int64 { freeBytes - toAddBytes }
+    var freeAfterBytes: Int64 { freeBytes - toAddBytes + toFreeBytes }
 
     /// Computes the estimate.
     ///
@@ -189,29 +195,34 @@ struct CapacityEstimate: Sendable, Equatable {
             if wantedPhotos.map({ $0[key] != nil }) ?? true { photoOnCard += Int64(record.cardSize) }
             else { deselectedMusic += Int64(record.cardSize) }
         }
+        var toFree: Int64 = 0
         if let wantedPhotos {
-            // An old full-resolution copy is redone smaller, so it adds nothing.
+            // An old full-resolution copy is redone smaller, so it adds
+            // nothing, and what it shrinks by is shown as to free.
             toAdd += Int64(wantedPhotos.keys.filter { photoRecords[$0] == nil }.count)
                 * Int64(PhotoPlanner.screenCopySize)
+            toFree = Int64(PhotoPlanner.bytesFreedByResizing(wantedPhotos.keys, records: photoRecords))
+            photoOnCard -= toFree
         }
 
         let used = max(0, totalBytes - freeBytes)
-        let other = max(0, used - selectedMusic - deselectedMusic - audiobookOnCard - podcastOnCard - photoOnCard)
+        let other = max(0, used - selectedMusic - deselectedMusic - audiobookOnCard - podcastOnCard - photoOnCard - toFree)
 
         let fit: Fit
-        if freeBytes - toAdd >= reserve {
+        let freeAfter = freeBytes - toAdd + toFree
+        if freeAfter >= reserve {
             fit = .fits
-        } else if freeBytes - toAdd + deselectedMusic >= reserve {
+        } else if freeAfter + deselectedMusic >= reserve {
             fit = .fitsIfRemovingDeselected
         } else {
-            fit = .doesNotFit(shortBy: reserve - (freeBytes - toAdd + deselectedMusic))
+            fit = .doesNotFit(shortBy: reserve - (freeAfter + deselectedMusic))
         }
 
         return CapacityEstimate(totalBytes: totalBytes, freeBytes: freeBytes,
                                 selectedMusicBytes: selectedMusic, deselectedMusicBytes: deselectedMusic,
                                 audiobookBytes: audiobookOnCard, podcastBytes: podcastOnCard,
                                 photoBytes: photoOnCard,
-                                otherBytes: other, toAddBytes: toAdd, fit: fit)
+                                otherBytes: other, toAddBytes: toAdd, toFreeBytes: toFree, fit: fit)
     }
 }
 

@@ -194,6 +194,39 @@ enum PhotoPlanner {
     /// Estimated size of a screen-size copy (750 × 580 JPEG).
     static let screenCopySize: UInt64 = 120_000
 
+    /// What the wanted photos take on the card after the next sync: the
+    /// real size of each one already there, `screenCopySize` for each one
+    /// still to copy, or redo as an old full-resolution copy (#107).
+    ///
+    /// - Parameters:
+    ///   - wanted: The manifest keys of the photos wanted (`wantedKeys`).
+    ///   - records: The manifest's photo records.
+    /// - Returns: The bytes, and how many of the photos are estimated.
+    static func cardBytes(of wanted: some Sequence<String>,
+                          records: [String: PhotoRecord]) -> (bytes: UInt64, estimated: Int) {
+        var bytes: UInt64 = 0
+        var estimated = 0
+        for key in wanted {
+            if let record = records[key], !record.fullResolution {
+                bytes += record.cardSize
+            } else {
+                bytes += screenCopySize
+                estimated += 1
+            }
+        }
+        return (bytes, estimated)
+    }
+
+    /// Space the next sync frees by redoing the wanted photos' old
+    /// full-resolution copies at screen size (#126).
+    static func bytesFreedByResizing(_ wanted: some Sequence<String>,
+                                     records: [String: PhotoRecord]) -> UInt64 {
+        wanted.reduce(0) { sum, key in
+            guard let record = records[key], record.fullResolution, record.cardSize > screenCopySize else { return sum }
+            return sum + record.cardSize - screenCopySize
+        }
+    }
+
     /// The manifest key for a photo in a folder.
     static func key(assetID: String, albumID: String?) -> String {
         "\(assetID)|\(albumID ?? "")"

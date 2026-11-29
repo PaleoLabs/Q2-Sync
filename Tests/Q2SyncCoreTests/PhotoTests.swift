@@ -660,6 +660,35 @@ struct PhotoCapacityTests {
         #expect(unknown.photoBytes == 250_000 && unknown.toAddBytes == 0)
     }
 
+    @Test("The Photos tab's size uses the card's sizes, estimating only what's still to copy (#107)")
+    func tabSize() {
+        let records = manifest([record("Photos/Iceland/a.jpg", asset: "1", album: "ice", size: 90_000),
+                                record("Photos/Iceland/b.jpg", asset: "2", album: "ice", size: 80_000,
+                                       fullResolution: true)]).photos ?? [:]
+        let onCard = PhotoPlanner.cardBytes(of: ["1|ice"], records: records)
+        #expect(onCard.bytes == 90_000 && onCard.estimated == 0)
+        // An old full-size copy is redone at screen size, so it's estimated too.
+        let mixed = PhotoPlanner.cardBytes(of: ["1|ice", "2|ice", "9|"], records: records)
+        #expect(mixed.bytes == 90_000 + 2 * PhotoPlanner.screenCopySize && mixed.estimated == 2)
+    }
+
+    @Test("Old full-size copies show as space to free, not as photos (#126)")
+    func toFree() {
+        let gb: Int64 = 1_000_000_000
+        let big: UInt64 = 2_000_000
+        let m = manifest([record("Photos/Iceland/a.jpg", asset: "1", album: "ice", size: big, fullResolution: true),
+                          record("Photos/Iceland/b.jpg", asset: "2", album: "ice", size: 100_000)])
+        let estimate = CapacityEstimate.compute(totalBytes: 64 * gb, freeBytes: 60 * gb, manifest: m, selection: nil,
+                                                photos: (library, PhotoSelection(isEnabled: true)))
+        let freed = Int64(big - PhotoPlanner.screenCopySize)
+        #expect(estimate.toFreeBytes == freed)
+        #expect(estimate.photoBytes == Int64(PhotoPlanner.screenCopySize) + 100_000)
+        #expect(estimate.freeAfterBytes == 60 * gb - estimate.toAddBytes + freed)
+        // The parts still add up to what's used: nothing extra in Other.
+        let used = 4 * gb
+        #expect(estimate.otherBytes == used - estimate.photoBytes - freed)
+    }
+
     @Test("An automatic sync waits for review when photos would be removed")
     func autoSync() throws {
         let card = try TestCard(); defer { card.cleanUp() }

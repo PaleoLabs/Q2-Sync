@@ -6,7 +6,7 @@
 //  The Finder-style capacity bar at the bottom of the Music tab: one bar
 //  split into coloured parts (files not from Q2 Sync, your synced music,
 //  audiobooks, podcast episodes and photos, what's no longer selected, what the
-//  sync would add, free space),
+//  sync would add, what it would free by making files smaller, free space),
 //  a legend with sizes (hover an item for what it means), and a warning
 //  when the selection won't fit. When the card can't be read it shows only
 //  used and free space, with a short note to grant access (their tooltips
@@ -61,12 +61,21 @@ struct CapacityBarView: View {
                     help: "Songs on the card you've since deselected. The sync preview lets you remove them."),
             Segment(id: "add", label: "To add", bytes: estimate.toAddBytes, color: .green,
                     help: "Selected music the next sync will copy to the card."),
+            // Space a sync frees by making files smaller (#126), next to
+            // what it adds.
+            Segment(id: "free-up", label: "To free", bytes: estimate.toFreeBytes, color: .orange.opacity(0.35),
+                    help: "Space the next sync frees: photos copied at full size by an earlier version are redone at screen size."),
             // "Other", as in Finder: everything that isn't a song in Q2
             // Sync's record. Not all of it is from elsewhere (playlists,
             // covers and Q2 Sync's own record count here too).
             Segment(id: "other", label: "Other", bytes: estimate.otherBytes, color: .yellow, help: otherHelp),
-            Segment(id: "free", label: "Free", bytes: max(0, estimate.freeAfterBytes), color: .secondary.opacity(0.15),
-                    help: "Space left on the card after the next sync."),
+            // Without To free, which has its own part, so the parts add
+            // up to the card, as Not selected does.
+            Segment(id: "free", label: "Free", bytes: max(0, estimate.freeAfterBytes - estimate.toFreeBytes),
+                    color: .secondary.opacity(0.15),
+                    help: estimate.toFreeBytes > 0
+                        ? "Space left on the card after the next sync, besides what it frees (To free)."
+                        : "Space left on the card after the next sync."),
         ].filter { $0.bytes > 0 }
     }
 
