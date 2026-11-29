@@ -300,7 +300,8 @@ struct DeviceGeneralView: View {
             } header: {
                 Text("Auto-Sync")
             } footer: {
-                Text("Automatic syncs follow every safety rule. They never remove songs and never eject; if anything needs your review (the first sync, removals, songs gone from your library, a failed check), they stop, open the preview here, and notify you. Q2 Sync must be running; it stays in the menu bar when its window is closed.")
+                Text("Automatic syncs never remove songs or eject. If something needs your review, they stop and notify you. Q2 Sync keeps running in the menu bar.")
+                    .help("Automatic syncs follow every safety rule. If anything needs your review (the first sync, removals, songs gone from your library, a failed check), they stop, open the preview here, and notify you. Q2 Sync must be running; it stays in the menu bar when its window is closed.")
             }
 
             Section {
@@ -311,9 +312,11 @@ struct DeviceGeneralView: View {
                 Text("Covers")
             } footer: {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Puts a cover.jpg in each album folder, made from the album's artwork in Apple Music, so the Q2 shows covers even for songs without embedded artwork. Audiobook and podcast folders get one too, from the picture in the audiobook's file and the show's artwork in the Podcasts app. Turning it on adds covers at your next sync; turning it off removes the covers Q2 Sync added. Artwork is only read, never changed, and your own cover.jpg or folder.jpg files are never touched.")
+                    Text("Adds a cover.jpg to each album, audiobook and show folder, so the Q2 shows covers even for files without artwork. Your own cover.jpg and folder.jpg files are never replaced.")
+                        .help("Album covers come from the album's artwork in Apple Music, audiobook covers from the picture in the audiobook's file, and show covers from the show's artwork in the Podcasts app. Turning it on adds covers at your next sync; turning it off removes the covers Q2 Sync added. Artwork is only read, never changed.")
                     if connected.device.firmware == .q2Pod {
-                        Text("After changing this and syncing, refresh Cover Flow on the Q2: System settings → Display → Coverflow → Refresh Coverflow, then open Cover Flow. The rebuild needs at least 16 MB free on the card.")
+                        Text("After syncing, refresh Cover Flow on the Q2: System settings → Display → Coverflow → Refresh Coverflow (needs 16 MB free).")
+                            .help("After changing this and syncing, refresh Cover Flow, then open Cover Flow: the covers rebuild then. The rebuild needs at least 16 MB free on the card.")
                     } else {
                         Text("On Shanling's firmware, covers show in Now Playing and Album Wall after you update the library on the Q2.")
                     }
@@ -341,21 +344,12 @@ struct DeviceGeneralView: View {
             } header: {
                 Text("Playlists")
             } footer: {
-                Text("Off (the default): every playlist stays in the card's playlist folder, and the Q2's Import reads them all, which can take minutes. On: Import only reads new or changed playlists. Q2 Sync can't see whether you ran Import on the Q2, so when playlists from an earlier sync are still in the folder, the sync window asks, and takes them out only if you tick \u{201C}I imported them on the Q2.\u{201D} Playlists already on the Q2 stay there either way.")
+                Text("On: the Q2's Import reads only new or changed playlists, which is faster. Off: it reads every playlist each time.")
+                    .help("Off (the default): every playlist stays in the card's playlist folder, and the Q2's Import reads them all, which can take minutes. Q2 Sync can't see whether you ran Import on the Q2, so when playlists from an earlier sync are still in the folder, the sync window asks, and takes them out only if you tick \u{201C}I imported them on the Q2.\u{201D} Playlists already on the Q2 stay there either way.")
             }
 
             PodDataSection(model: autoSync.podData, connected: connected,
                            isBlocked: autoSync.isCardInUse(except: .podData))
-
-            Section("After Each Sync") {
-                // Every step the Sync Complete window can show (it leaves
-                // out playlists and covers when they don't apply).
-                let steps = connected.device.profile.postSyncSteps(connection: connected.connection,
-                                                                   includePlaylists: true, includeCovers: true)
-                ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
-                    Label(step, systemImage: "\(index + 1).circle")
-                }
-            }
 
             Section {
                 LabeledContent("Format", value: connected.volume.formatDescription ?? "Unknown")

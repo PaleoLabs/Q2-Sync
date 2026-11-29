@@ -49,7 +49,7 @@ struct FirmwareUpdateSection: View {
         } header: {
             Text("Firmware Updates").id(GeneralTabSection.firmwareUpdates)
         } footer: {
-            Text("Firmware is downloaded only when you click Install or Update. Q2 Sync checks it and copies it to the card as update.tar; your Q2 installs it when you choose TF card update.")
+            Text("Firmware is downloaded only when you click Install or Update, then copied to the card for the Q2's TF card update; your Q2 installs it when you start the TF update on the device.")
         }
         .onAppear { versionText = connected.device.installedFirmwareVersion ?? "" }
         // Follow changes made elsewhere (Mark as Installed, the "Did the

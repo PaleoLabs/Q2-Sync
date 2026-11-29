@@ -82,23 +82,41 @@ private func makeDatabase(at url: URL, shows: [(pk: Int, uuid: String, title: St
 @Suite("Podcasts: reading the Podcasts app")
 struct PodcastReaderTests {
 
-    @Test("An episode's length comes from ZDURATION; none, or a missing column, reads as 0 (#110)")
+    @Test("An episode's length is read from its downloaded file; unreadable reads as 0 (#110)")
     func length() async throws {
-        let rows = [PodcastEpisodeRow(episodeID: "E1", duration: 2_700, showID: "S1", showTitle: "One"),
+        let rows = [PodcastEpisodeRow(episodeID: "E1", showID: "S1", showTitle: "One"),
                     PodcastEpisodeRow(episodeID: "E2", showID: "S1", showTitle: "One")]
         let files = ["E1", "E2"].map { PodcastDownload(id: $0, url: URL(filePath: "/tmp/\($0).mp3"), size: 1, kind: .audio) }
-        let episodes = PodcastLibrary.shows(files: files, rows: rows).flatMap(\.episodes)
+        let episodes = PodcastLibrary.shows(files: files, rows: rows, durations: ["E1": 2_700]).flatMap(\.episodes)
         #expect(Dictionary(uniqueKeysWithValues: episodes.map { ($0.id, $0.durationSeconds) }) == ["E1": 2_700, "E2": 0])
 
-        // The test database has no ZDURATION column: it still reads.
+        // Through the source: a real 2-second WAV, and a file that isn't audio.
         let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }
         let cache = folder.appending(path: ApplePodcastsSource.downloadsPath)
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-        try Data(repeating: 0, count: 3).write(to: cache.appending(path: "E1.mp3"))
+        try silentWAV(seconds: 2).write(to: cache.appending(path: "E1.wav"))
+        try Data(repeating: 0, count: 3).write(to: cache.appending(path: "E2.mp3"))
         try makeDatabase(at: folder.appending(path: ApplePodcastsSource.databasePath),
-                         shows: [(1, "S-A", "Show")], episodes: [("E1", 1, "One", oct7, 2, nil)])
+                         shows: [(1, "S-A", "Show")],
+                         episodes: [("E1", 1, "One", oct7, 2, nil), ("E2", 1, "Two", oct7, 2, nil)])
         let shows = try await ApplePodcastsSource(folder: folder).loadPodcasts()
-        #expect(shows.flatMap(\.episodes).map(\.durationSeconds) == [0])
+        let lengths = Dictionary(uniqueKeysWithValues: shows.flatMap(\.episodes).map { ($0.id, $0.durationSeconds) })
+        #expect(abs((lengths["E1"] ?? 0) - 2) < 0.1)
+        #expect(lengths["E2"] == 0)
+    }
+
+    /// A mono 8 kHz 16-bit PCM WAV of silence.
+    private func silentWAV(seconds: Int) -> Data {
+        let rate: UInt32 = 8_000
+        let dataBytes = rate * 2 * UInt32(seconds)
+        var data = Data()
+        func append<T: FixedWidthInteger>(_ value: T) { withUnsafeBytes(of: value.littleEndian) { data.append(contentsOf: $0) } }
+        data.append(contentsOf: Array("RIFF".utf8)); append(UInt32(36 + dataBytes))
+        data.append(contentsOf: Array("WAVEfmt ".utf8)); append(UInt32(16))
+        append(UInt16(1)); append(UInt16(1)); append(rate); append(rate * 2); append(UInt16(2)); append(UInt16(16))
+        data.append(contentsOf: Array("data".utf8)); append(dataBytes)
+        data.append(Data(repeating: 0, count: Int(dataBytes)))
+        return data
     }
 
     @Test("Downloads are joined with the database; shows sorted, newest episode first")

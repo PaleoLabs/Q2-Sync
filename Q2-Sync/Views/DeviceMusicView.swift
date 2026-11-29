@@ -83,8 +83,9 @@ struct DeviceMusicView: View {
         }
     }
 
-    /// The note under the choices. Always laid out (invisible when there's
-    /// nothing to say), so the list below doesn't jump when it goes.
+    /// The note under the choices: a warning or the first-step hint, else
+    /// the standing line. Laid out at the longest note's size, so the list
+    /// below doesn't jump when it changes.
     private var headerNote: some View {
         let note: SyncSectionNote? = if !selection.isEnabled {
             // Nothing happens until Apply and the review sheet's Remove Them.
@@ -97,17 +98,25 @@ struct DeviceMusicView: View {
             hasQ2SyncSongs
                 ? SyncSectionNote(text: "Nothing is chosen. Syncing now would remove the songs Q2 Sync put on this card.",
                                   systemImage: "exclamationmark.triangle", color: .orange)
-                : SyncSectionNote(text: "Choose what to put on your Q2: your entire music library, or tick the artists, albums, genres and playlists you want. ⌘-click a box to tick or untick the whole list.",
+                : SyncSectionNote(text: "Sync your entire library, or tick the artists, albums, genres and playlists you want. ⌘-click a box to tick or untick all.",
                                   systemImage: "hand.point.down", color: .accentColor)
         } else {
             nil
         }
         return ZStack(alignment: .topLeading) {
             // Holds the space of the longest note so nothing moves.
-            SyncSectionNote(text: "Choose what to put on your Q2: your entire music library, or tick the artists, albums, genres and playlists you want. ⌘-click a box to tick or untick the whole list.",
+            SyncSectionNote(text: "Sync your entire library, or tick the artists, albums, genres and playlists you want. ⌘-click a box to tick or untick all.",
                             systemImage: "hand.point.down")
                 .hidden()
-            if let note { note }
+            if let note {
+                note
+            } else {
+                // The standing line, like the other Q2 tabs' (#124).
+                Text("Only songs in your Music library on this Mac are listed.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .help("Q2 Sync reads the Music library on this Mac. Songs that are only in iCloud are listed but aren't copied until you download them in Music; DRM-protected songs can't be copied.")
+            }
         }
         .accessibilityElement(children: .contain)
     }

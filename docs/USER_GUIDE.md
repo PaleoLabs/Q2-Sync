@@ -181,6 +181,13 @@ are kept.
      only the list that's showing. The Audiobooks, Podcasts and Photos tabs
      have the same button.
 
+   A grey line under the choices says "Only songs in your Music library on
+   this Mac are listed", like the line on the Audiobooks, Podcasts and Photos
+   tabs. Hover over it: songs that are only in iCloud are listed but aren't
+   copied until you download them in Music, and copy-protected songs can't
+   be copied. Long explanations throughout Q2 Sync work the same way: a short
+   line on screen, and the detail when you hover over it.
+
 **Don't want music on your Q2?** Untick **Sync music onto** your Q2 (for
 example, to sync only audiobooks). Everything below it dims, and Q2 Sync no
 longer reads your Apple Music library when it syncs, so it works even if Music
@@ -798,8 +805,7 @@ If you used that, the folder is still there: in Finder, open the card, press
 After every sync, your Q2 needs to scan the card before new music shows up.
 The Sync Complete window lists the steps that apply to that sync: the
 playlist step only when playlists are ready to import, and the Cover Flow
-steps only when covers changed. Your Q2's **General** tab lists them all under
-**After Each Sync** while the card is connected.
+steps only when covers changed.
 
 1. Eject the card in Q2 Sync, then unplug the Q2 (with a card reader, put the
    card back in the Q2).
@@ -869,8 +875,7 @@ with the preview waiting in Q2 Sync, and notify you (see below). When an
 automatic sync finishes,
 a notification has **Eject** and **Verify Card** buttons. The steps for your Q2
 are in the Sync Complete window, so open Q2 Sync to read them (**Verify Card**
-closes that window; the steps are also under **After Each Sync** while the card
-is connected).
+closes that window; the steps are also in [section 6](#6-update-the-library-on-your-q2)).
 
 ### When Q2 Sync needs you
 

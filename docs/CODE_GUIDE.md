@@ -477,7 +477,12 @@ preview's album rows (by folder and album tag).
 > writing a new kind of list. Books, Episodes and Photos show their items
 > in `MediaTableView`, one generic `NSTableView` whose columns
 > (`MediaColumn`: title, widths, sort, cell) each browser supplies, so a new
-> media type adds columns rather than another table. A list that needs
+> media type adds columns rather than another table. `MediaTableView` puts
+> the columns back in the given order after AppKit restores the saved ones
+> (a column added later would otherwise come back last), and shrinks them
+> to fit whenever they're wider than the pane: on its first width, when the
+> pane narrows (the info panel opening) and when a hidden column shows
+> again. It never widens them. A list that needs
 > grouping passes `GroupTableView.headings` (heading rows, keyed by the
 > row each comes before: the Photos album list's "Media Types" and "My
 > Albums"); headings are never folded away. Items without files (photos)
@@ -670,7 +675,11 @@ is the MD5 of the show's `ZARTWORKTEMPLATEURL` (the address ending
 (`PodcastArtworkCache`: the largest sharp copy per show, no links, nothing
 outside the folder; seen at 600x600 for every show), as
 `PodcastShow.artworkURL`; nothing is downloaded. Only `ZPLAYSTATE` tracks
-played state reliably (0 played, 1 in progress, 2 unplayed). A file with no row is left out; video and protected
+played state reliably (0 played, 1 in progress, 2 unplayed). The database
+has no episode length (no `ZDURATION` on macOS 27.2), so `PodcastDurations`
+reads each downloaded file's length with AVFoundation's quick estimate
+(`AVURLAsset.load(.duration)`, 8 files at a time) for the Length column
+(#110); an unreadable file is 0 and shows no length. A file with no row is left out; video and protected
 (`ZDRMKEYURI`) episodes are listed but can't sync. `SyncCoordinator.prepare`
 reads it fresh at each sync and calls `PodcastPlanner.plan`; on a read error
 it sets `PodcastPlan.note` and plans no podcast changes. What's chosen

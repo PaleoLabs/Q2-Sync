@@ -51,7 +51,8 @@ struct VerifyCardSheet: View {
 
     @ViewBuilder
     private var ready: some View {
-        Text("Q2 Sync reads every song it put on the card and compares it, byte for byte, with the song on your Mac. microSD cards can damage files without any warning; this finds them so they can be copied again.")
+        Text("Compares every song Q2 Sync copied with the one on your Mac, byte for byte, to find files the card has damaged.")
+            .help("microSD cards can damage files without any warning; this finds them so they can be copied again.")
             .fixedSize(horizontal: false, vertical: true)
         Label("Nothing is changed while checking. Reading the whole card can take a while over USB; a card reader is faster. You can stop at any time.",
               systemImage: "info.circle")
@@ -245,7 +246,8 @@ struct PodDataSection: View {
         } header: {
             Text("Q2 Pod Data").id(GeneralTabSection.podData)
         } footer: {
-            Text("Q2 Pod keeps your song ratings, listens waiting to be scrobbled, scrobbling and radio settings, EQ presets, custom App Store sources and Rockbox settings on the card. Back them up to a folder on your Mac (Downloads › Q2 Sync Backups unless you change it; the same folder for every Q2) in case the card is lost or reformatted. The Q2's own settings are stored inside the Q2, where a Mac can't reach them.")
+            Text("Backs up what Q2 Pod keeps on the card (ratings, scrobbles, radio and EQ settings, App Store sources, Rockbox settings) to a folder on your Mac, in case the card is lost or reformatted.")
+                .help("The folder is Downloads › Q2 Sync Backups unless you change it, the same folder for every Q2. The Q2's own settings are stored inside the Q2, where a Mac can't reach them.")
         }
         .onAppear { model.refresh() }
     }

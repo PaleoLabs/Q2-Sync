@@ -13,14 +13,15 @@
 //    • Documents/MTLibrary.sqlite: a Core Data store (WAL) describing every
 //      episode the app knows, downloaded or not. From `ZMTEPISODE`: ZUUID,
 //      ZTITLE, ZPUBDATE (seconds since 2001-01-01), ZPLAYSTATE (0 played,
-//      1 in progress, 2 unplayed), ZDRMKEYURI (protected episodes),
-//      ZDURATION (seconds, for the Length column, #110), and
+//      1 in progress, 2 unplayed), ZDRMKEYURI (protected episodes), and
 //      ZPODCAST → `ZMTPODCAST.Z_PK` (ZUUID, ZTITLE, ZAUTHOR, ZARTWORKTEMPLATEURL).
 //    • Library/Cache/Assets/Artwork/[Show-]<md5>-<W>x<H>-bb[-blurred].heic:
 //      the app's image cache. `<md5>` is the MD5 of the show's
 //      ZARTWORKTEMPLATEURL (`.../{w}x{h}bb.{f}`; not ZIMAGEURL), so a show's
 //      artwork is found without downloading it (#81). Seen on macOS 27.2:
 //      every downloaded show had a 600x600 copy.
+//  The database has no episode length (no ZDURATION on macOS 27.2), so
+//  the Length column (#110) reads it from each downloaded file.
 //  Seen on macOS 27.2 with 8 shows and 6 downloads. `ZPLAYCOUNT` and
 //  `ZHASBEENPLAYED` didn't change when episodes were played, so they're
 //  not used.
@@ -40,6 +41,7 @@
 //
 
 import CryptoKit
+import AVFoundation
 import Foundation
 import SQLite3
 
@@ -118,7 +120,9 @@ struct ApplePodcastsSource: PodcastSource {
                                             episodeIDs: Set(files.map(\.id)))
         let artwork = PodcastArtworkCache.index(
             in: folder.appending(path: PodcastArtworkCache.path, directoryHint: .isDirectory), folder: folder)
-        return PodcastLibrary.shows(files: files, rows: rows, artwork: artwork)
+        let rowIDs = Set(rows.map(\.episodeID))
+        let durations = await PodcastDurations.read(files.filter { rowIDs.contains($0.id) })
+        return PodcastLibrary.shows(files: files, rows: rows, artwork: artwork, durations: durations)
     }
 
     func health() -> LibraryHealth {
@@ -167,6 +171,45 @@ enum PodcastDownloads {
             guard !id.isEmpty else { return nil }
             return PodcastDownload(id: id, url: url, size: UInt64(values?.fileSize ?? 0), kind: kind)
         }
+    }
+}
+
+// MARK: - Episode lengths
+
+/// Reads each episode's length from its downloaded file (#110): the
+/// Podcasts database doesn't keep one.
+enum PodcastDurations {
+
+    /// How many files are read at once.
+    static let concurrency = 8
+
+    /// The length in seconds of each file, by episode ID. A file that
+    /// can't be read, or has no length, is left out.
+    ///
+    /// - Side effects: Opens each file for reading only. Uses AVFoundation's
+    ///   quick estimate (no full scan of the file).
+    static func read(_ files: [PodcastDownload]) async -> [String: Double] {
+        await withTaskGroup(of: (String, Double?).self) { group in
+            var result: [String: Double] = [:]
+            var pending = files[...]
+            func addNext() {
+                guard let file = pending.popFirst() else { return }
+                group.addTask { (file.id, await seconds(of: file.url)) }
+            }
+            for _ in 0..<concurrency { addNext() }
+            for await (id, seconds) in group {
+                if let seconds { result[id] = seconds }
+                addNext()
+            }
+            return result
+        }
+    }
+
+    /// One file's length in seconds; `nil` if unreadable or unknown.
+    static func seconds(of url: URL) async -> Double? {
+        guard let duration = try? await AVURLAsset(url: url).load(.duration) else { return nil }
+        let seconds = duration.seconds
+        return seconds.isFinite && seconds > 0 ? seconds : nil
     }
 }
 
@@ -232,8 +275,6 @@ struct PodcastEpisodeRow: Hashable, Sendable {
     var published: Double?
     var playState: Int?
     var drmKeyURI: String?
-    /// `ZDURATION`: the episode's length in seconds, if known.
-    var duration: Double?
     var showID: String?
     var showTitle: String?
     var showAuthor: String?
@@ -248,7 +289,7 @@ enum PodcastDatabase {
     /// Episode columns read, if the database has them. `ZUUID` and
     /// `ZPODCAST` are required; any other that's missing reads as `NULL`,
     /// so a later Podcasts version that drops one still works.
-    private static let episodeColumns = ["ZTITLE", "ZPUBDATE", "ZPLAYSTATE", "ZDRMKEYURI", "ZDURATION"]
+    private static let episodeColumns = ["ZTITLE", "ZPUBDATE", "ZPLAYSTATE", "ZDRMKEYURI"]
     private static let showColumns = ["ZUUID", "ZTITLE", "ZAUTHOR", "ZARTWORKTEMPLATEURL"]
 
     /// The rows for these episode UUIDs (others are never read).
@@ -307,9 +348,8 @@ enum PodcastDatabase {
             rows.append(PodcastEpisodeRow(
                 episodeID: id, title: text(statement, 1), published: double(statement, 2),
                 playState: double(statement, 3).map { Int($0) }, drmKeyURI: text(statement, 4),
-                duration: double(statement, 5),
-                showID: text(statement, 6), showTitle: text(statement, 7), showAuthor: text(statement, 8),
-                showArtworkTemplate: text(statement, 9)))
+                showID: text(statement, 5), showTitle: text(statement, 6), showAuthor: text(statement, 7),
+                showArtworkTemplate: text(statement, 8)))
         }
         return rows
     }
@@ -353,8 +393,10 @@ enum PodcastLibrary {
     /// - Parameter artwork: The image cache's files by key (see
     ///   `PodcastArtworkCache.index`); a show whose template URL has one gets
     ///   its `artworkURL`.
+    /// - Parameter durations: Each episode's length in seconds, by ID (see
+    ///   `PodcastDurations`); a missing one is 0.
     static func shows(files: [PodcastDownload], rows: [PodcastEpisodeRow],
-                      artwork: [String: URL] = [:]) -> [PodcastShow] {
+                      artwork: [String: URL] = [:], durations: [String: Double] = [:]) -> [PodcastShow] {
         var rowByID: [String: PodcastEpisodeRow] = [:]
         for row in rows { rowByID[row.episodeID] = row }
 
@@ -373,7 +415,7 @@ enum PodcastLibrary {
                 fileURL: file.url, fileSize: file.size, kind: file.kind,
                 playState: PodcastPlayState(databaseValue: row.playState),
                 isProtected: cleaned(row.drmKeyURI) != nil,
-                durationSeconds: max(0, row.duration ?? 0)))
+                durationSeconds: max(0, durations[file.id] ?? 0)))
         }
         return episodesByShow.map { id, episodes in
             PodcastShow(id: id, title: showInfo[id]?.title ?? "Podcast", author: showInfo[id]?.author,

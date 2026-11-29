@@ -98,6 +98,13 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         tableView.sortDescriptors = [NSSortDescriptor(key: initialSort.column, ascending: initialSort.ascending)]
         tableView.autosaveName = autosaveName
         tableView.autosaveTableColumns = true
+        // Saved columns come back in their saved order, and a column added
+        // since then (Length, #110) comes back last. Columns can't be
+        // dragged, so put them back in the order given.
+        for (index, spec) in columns.enumerated() {
+            let current = tableView.column(withIdentifier: NSUserInterfaceItemIdentifier(spec.id))
+            if current >= 0, current != index { tableView.moveColumn(current, toColumn: index) }
+        }
 
         tableView.dataSource = context.coordinator
         tableView.delegate = context.coordinator
@@ -114,7 +121,7 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
-        context.coordinator.fitColumnsOnceShown(in: scrollView)
+        context.coordinator.fitColumnsWhenNarrowed(in: scrollView)
         return scrollView
     }
 
@@ -125,10 +132,17 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         coordinator.onSelect = onSelect
         coordinator.onShowInfo = onShowInfo
         coordinator.onDoubleClick = onDoubleClick
+        var shownChanged = false
         for column in coordinator.tableView?.tableColumns ?? [] {
             let hidden = hiddenColumns.contains(column.identifier.rawValue)
-            if column.isHidden != hidden { column.isHidden = hidden }
+            if column.isHidden != hidden {
+                column.isHidden = hidden
+                shownChanged = true
+            }
         }
+        // A column shown again (Show under All Episodes) can push the
+        // last ones out of the pane.
+        if shownChanged { coordinator.fitColumns() }
         coordinator.update(items: items, placements: items.map(placement))
     }
 
@@ -158,27 +172,26 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
 
         init(columns: [MediaColumn<Item>]) { self.columns = columns }
 
-        /// Watches for the pane's first real width, see `fitColumns`.
-        private var frameObserver: NSObjectProtocol?
-
-        /// The first time the table has a width, shrinks its columns to fit
-        /// if they're wider (the defaults or saved widths in a narrow
-        /// pane), so the last column (On Q2) shows without scrolling
-        /// sideways (#102). After that, the user's widths stand.
-        func fitColumnsOnceShown(in scrollView: NSScrollView) {
+        /// Fits the columns whenever the pane changes size: when it first
+        /// gets a width, and when it narrows (the info panel opening).
+        /// Selector-based, so the observer goes away with the coordinator.
+        func fitColumnsWhenNarrowed(in scrollView: NSScrollView) {
             let clip = scrollView.contentView
             clip.postsFrameChangedNotifications = true
-            frameObserver = NotificationCenter.default.addObserver(
-                forName: NSView.frameDidChangeNotification, object: clip, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.fitColumns() }
-            }
+            NotificationCenter.default.addObserver(self, selector: #selector(paneResized),
+                                                   name: NSView.frameDidChangeNotification, object: clip)
         }
 
-        private func fitColumns() {
+        @objc private func paneResized(_ notification: Notification) { fitColumns() }
+
+        /// Shrinks the shown columns to fit if they're wider than the pane
+        /// (the defaults or saved widths in a narrow pane, the info panel
+        /// opening, a column shown again), so the last column shows without
+        /// scrolling sideways (#102, #110). Never widens them: otherwise the
+        /// user's widths stand.
+        func fitColumns() {
             guard let tableView, let width = tableView.enclosingScrollView?.contentView.bounds.width,
-                  width > 0, let frameObserver else { return }
-            NotificationCenter.default.removeObserver(frameObserver)
-            self.frameObserver = nil
+                  width > 0 else { return }
             let shown = tableView.tableColumns.filter { !$0.isHidden }
             let total = shown.reduce(0) { $0 + $1.width + tableView.intercellSpacing.width }
             if total > width { tableView.sizeToFit() }

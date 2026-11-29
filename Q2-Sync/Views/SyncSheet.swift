@@ -889,7 +889,8 @@ struct SyncPreviewView: View {
                             cardOnlyGroup(group, all: all, shown: shown)
                         }
                     }
-                    note("Music on the card that isn't part of what you sync. Nothing here changes unless you choose. “Move to Mac” puts the song in Downloads › Q2 Recovered for you to add to Music yourself (it never touches your Music library), then deletes it from the card once the copy is checked.")
+                    note("Songs on the card that aren't part of what you sync. Nothing changes unless you choose. Move to Mac copies a song to Downloads › Q2 Recovered, then removes it from the card.")
+                        .help("Move to Mac never touches your Music library: add the song to Music yourself. It's deleted from the card only once the copy is checked.")
                 } else {
                     collapsibleRows(items, expanded: expanded) { _ in EmptyView() }
                 }
