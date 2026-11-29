@@ -130,6 +130,8 @@ struct DeviceMusicView: View {
                 sectionPicker
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
+                // The line above the column header, like the other tabs'.
+                Divider()
                 checklist(snapshot: snapshot)
             } else {
                 ContentUnavailableView("Your Entire Library",
