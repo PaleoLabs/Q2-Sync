@@ -267,16 +267,40 @@ struct AudiobookTests {
         await #expect(throws: AudiobookError.booksListUnreadable(underlying: "no list of books")) { try await books.load() }
     }
 
-    @Test("A part over 35 hours is flagged as possibly too long for Q2 Pod")
+    private func limitsBook(parts: [(hours: Double, bytes: UInt64)]) -> Audiobook {
+        Audiobook(id: "x", title: "x", author: nil,
+                  durationSeconds: parts.reduce(0) { $0 + $1.hours * 3600 },
+                  parts: parts.enumerated().map { index, part in
+                      AudiobookPart(fileURL: URL(filePath: "/x\(index).m4b"), trackNumber: index + 1, discNumber: 0,
+                                    durationSeconds: part.hours * 3600, fileSize: part.bytes)
+                  },
+                  availability: .available)
+    }
+
+    @Test("A part over about 24 hours is flagged as possibly too long for Q2 Pod")
     func longPart() {
-        func make(hours: Double) -> Audiobook {
-            Audiobook(id: "x", title: "x", author: nil, durationSeconds: hours * 3600,
-                      parts: [AudiobookPart(fileURL: URL(filePath: "/x.m4b"), trackNumber: 0, discNumber: 0,
-                                            durationSeconds: hours * 3600, fileSize: 1)],
-                      availability: .available)
-        }
-        #expect(!make(hours: 16.2).hasLongPart)
-        #expect(make(hours: 40).hasLongPart)
+        #expect(!limitsBook(parts: [(16.2, 1)]).hasLongPart)
+        #expect(!limitsBook(parts: [(24, 1)]).hasLongPart)
+        #expect(limitsBook(parts: [(24.01, 1)]).hasLongPart)
+        #expect(limitsBook(parts: [(30, 1)]).hasLongPart)
+    }
+
+    @Test("A part of 2 GB or more is flagged as too big for Q2 Pod")
+    func tooBigPart() {
+        let twoGB: UInt64 = 2 * 1024 * 1024 * 1024
+        #expect(!limitsBook(parts: [(10, twoGB - 1)]).hasTooBigPart)
+        #expect(limitsBook(parts: [(10, twoGB)]).hasTooBigPart)
+        #expect(!limitsBook(parts: [(10, twoGB)]).hasLongPart)
+    }
+
+    @Test("Each part is checked on its own, not the whole book")
+    func limitsArePerPart() {
+        let oneGB: UInt64 = 1024 * 1024 * 1024
+        let split = limitsBook(parts: [(20, oneGB + oneGB / 2), (20, oneGB + oneGB / 2)])
+        #expect(!split.hasLongPart)
+        #expect(!split.hasTooBigPart)
+        let oneLong = limitsBook(parts: [(2, 1), (25, 1)])
+        #expect(oneLong.hasLongPart)
     }
 }
 

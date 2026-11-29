@@ -88,8 +88,13 @@ struct BookInspectorView: View {
                   systemImage: book.availability.symbolName)
                 .foregroundStyle(book.availability.tint)
                 .fixedSize(horizontal: false, vertical: true)
-            if book.availability == .available, book.hasLongPart {
-                Label("A file is over 35 hours. Q2 Pod may say it's too long to play; if it does, split the book into parts.",
+            if book.availability == .available, book.hasTooBigPart {
+                Label("A file is 2 GB or more. Q2 Pod can't play it; split the book into parts.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if book.availability == .available, book.hasLongPart {
+                Label("A file is over about 24 hours. Q2 Pod may say it's too long to play; if it does, split the book into parts.",
                       systemImage: "exclamationmark.triangle")
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)

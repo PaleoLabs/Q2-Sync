@@ -288,8 +288,9 @@ have chapters, and stay out of your music and shuffle.
 - **Only downloaded books are listed.** A book that's only in iCloud doesn't
   appear: download it in Apple Books first.
 - **Very long books:** Q2 Pod can't play a single file of 2 GB or more, and
-  one longer than about 24 hours may not play. Books with a file over 35
-  hours are marked **May be too long**.
+  one longer than about 24 hours may not play. Books with a file of 2 GB or
+  more are marked **Too big to play**, and books with a file over about 24
+  hours **May be too long**. They still sync; split such a book into parts.
 - A book you untick, or delete from Apple Books, is removed from the card at
   the next sync if you tick **Remove Them** in the preview. Q2 Sync only
   removes books it copied; anything else in `Audiobooks` is left alone.

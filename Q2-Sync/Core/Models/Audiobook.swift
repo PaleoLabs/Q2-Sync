@@ -98,15 +98,25 @@ struct Audiobook: Codable, Hashable, Identifiable, Sendable {
         }
     }
 
+    /// `true` if a part is too big for Q2 Pod to play at all. Lists and
+    /// Book Info show this before `hasLongPart`.
+    var hasTooBigPart: Bool {
+        parts.contains { $0.fileSize >= Self.tooBigPartBytes }
+    }
+
     /// `true` if a part is long enough that Q2 Pod may refuse to play it.
     var hasLongPart: Bool {
         parts.contains { $0.durationSeconds > Self.longPartWarningSeconds }
     }
 
-    /// Q2 Pod refuses a single file too big for the Q2's memory, which its
-    /// README puts at "around 40 hours". It's a memory limit, not a time
-    /// limit, so this is only a warning: a 16-hour book has played fine.
-    static let longPartWarningSeconds: Double = 35 * 3600
+    /// Q2 Pod never plays an `.m4b` of 2 GB (2³¹ bytes) or more, as its
+    /// source and user guide say. The book still syncs; it's only flagged.
+    static let tooBigPartBytes: UInt64 = 1 << 31
+
+    /// Q2 Pod's user guide says a file longer than about 24 hours (at 44.1
+    /// or 48 kHz) may not play. It depends on the file, so this is only a
+    /// warning: a 16-hour book has played fine.
+    static let longPartWarningSeconds: Double = 24 * 3600
 }
 
 /// Audiobooks grouped by author, for the sidebar's Books browser and the
