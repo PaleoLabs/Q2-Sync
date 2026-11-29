@@ -8,7 +8,8 @@
 //      on the card that the Q2 hasn't installed yet.
 //    • Q2 Pod: an optional check of GitHub for new releases, your installed
 //      version (typed in, as the card doesn't record it), the latest
-//      release's notes, a link, Update…, and Dismiss.
+//      release's notes (in a disclosure, closed at first), a link,
+//      Update…, and Dismiss.
 //    • Shanling stock: the latest version on Shanling's page, checked only
 //      when you ask, with a link and Install….
 //  Firmware is only downloaded when you click Install or Update.
@@ -33,6 +34,9 @@ struct FirmwareUpdateSection: View {
 
     /// The version text being edited; saved when you press Return or leave the field.
     @State private var versionText = ""
+
+    /// Whether the release notes are open. Starts closed each time.
+    @State private var showsReleaseNotes = false
 
     var body: some View {
         Section {
@@ -182,7 +186,8 @@ struct FirmwareUpdateSection: View {
         }
     }
 
-    /// The release's notes (rendered from Markdown), link and Dismiss.
+    /// The release's version and date, its notes in a disclosure that
+    /// starts closed (they're long), then the link, Dismiss and Update.
     @ViewBuilder
     private func releaseDetails(_ release: FirmwareRelease) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -192,13 +197,15 @@ struct FirmwareUpdateSection: View {
                     Text(date.formatted(date: .abbreviated, time: .omitted)).foregroundStyle(.secondary)
                 }
             }
-            ScrollView {
+            // No scroll view of its own: open, the notes scroll with the page.
+            DisclosureGroup("Release Notes", isExpanded: $showsReleaseNotes) {
                 Text(Self.markdown(release.notes))
                     .font(.callout)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
+                    .padding(.top, 4)
             }
-            .frame(maxHeight: 160)
             HStack {
                 Link("View Release on GitHub", destination: release.pageURL)
                 Spacer()

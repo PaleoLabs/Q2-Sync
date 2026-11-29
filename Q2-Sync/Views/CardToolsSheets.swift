@@ -206,6 +206,12 @@ struct PodDataSection: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                         .help(model.backupFolder.folder?.path ?? "")
+                    Button("Show in Finder") {
+                        guard let folder = model.backupFolder.folder else { return }
+                        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                        NSWorkspace.shared.open(folder)
+                    }
+                    .disabled(model.backupFolder.folder == nil)
                     Button("Change…") { model.chooseBackupFolder() }
                         .disabled(model.isBusy)
                     if model.backupFolder.isCustom {
@@ -225,19 +231,16 @@ struct PodDataSection: View {
             if let status = model.status {
                 Text(status).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            HStack {
+            // What it does on the left, its button on the right, like the
+            // rest of the General tab.
+            ButtonRow("Copy this data to the backup folder.") {
                 Button("Back Up Now") { model.backUp() }
                     .disabled(model.filesOnCard.isEmpty || model.isBusy || isBlocked || connected.accessURL == nil
                               || model.backupFolder.folder == nil)
+            }
+            ButtonRow("Put items from a backup back on the card.") {
                 Button("Restore…") { model.chooseBackup() }
                     .disabled(model.isBusy || isBlocked || connected.accessURL == nil)
-                Spacer()
-                Button("Show Backups") {
-                    guard let folder = model.backupFolder.folder else { return }
-                    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    NSWorkspace.shared.open(folder)
-                }
-                .disabled(model.backupFolder.folder == nil)
             }
         } header: {
             Text("Q2 Pod Data").id(GeneralTabSection.podData)

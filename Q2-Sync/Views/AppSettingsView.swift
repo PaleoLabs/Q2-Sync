@@ -65,10 +65,15 @@ struct AppSettingsView: View {
             }
 
             // Bring back questions and tips you turned off.
-            Section("Messages") {
+            // Captions under the section, like the switches above.
+            Section {
                 Button("Show Menu Bar Tip Again") { showCloseNotice = true }
                     .disabled(showCloseNotice)
                 Button("Ask Again About “Not My Q2” Drives") { devices.clearIgnoredDrives() }
+            } header: {
+                Text("Messages")
+            } footer: {
+                Text("Brings back the tip shown when you close the window, and the question asked when a drive you marked “Not My Q2” connects.")
             }
         }
         .formStyle(.grouped)

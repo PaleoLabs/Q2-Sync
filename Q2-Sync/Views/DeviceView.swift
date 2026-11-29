@@ -43,7 +43,9 @@ struct DeviceView: View {
         @Bindable var navigation = autoSync.navigation
         let (resolved, estimate) = resolvedSelection()
         VStack(spacing: 0) {
-            DeviceHeaderView(connected: connected, devices: devices, showGeneral: { navigation.deviceTab = .general })
+            DeviceHeaderView(connected: connected, devices: devices,
+                             isShowingGeneral: navigation.deviceTab == .general,
+                             showGeneral: { navigation.deviceTab = .general })
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
 
@@ -169,6 +171,9 @@ struct DeviceHeaderView: View {
 
     let connected: ConnectedDevice
     let devices: DeviceMonitor
+    /// `true` while the General tab shows. Its Firmware Updates section
+    /// already says an update is available, so the header doesn't repeat it.
+    var isShowingGeneral = false
     /// Switches to the General tab (for the firmware update link).
     var showGeneral: () -> Void = {}
 
@@ -193,7 +198,7 @@ struct DeviceHeaderView: View {
                     .font(.callout)
                     .help("See the card's format and how to fix it in Disk Utility")
                 }
-                if let latest = autoSync.firmware.latest,
+                if !isShowingGeneral, let latest = autoSync.firmware.latest,
                    autoSync.firmware.status(for: connected.device)?.shouldNotify == true {
                     Button("Q2 Pod \(latest.tag) is available", systemImage: "arrow.down.circle") { showGeneral() }
                         .buttonStyle(.link)
@@ -361,15 +366,21 @@ struct DeviceGeneralView: View {
                     .textSelection(.enabled)
                 LabeledContent("Remembered Since",
                                value: connected.device.addedDate.formatted(date: .abbreviated, time: .omitted))
-                Button("Verify Card…") { autoSync.verifier.present() }
-                    .disabled(connected.accessURL == nil || autoSync.isCardInUse(except: .verifier))
-                    .help("Compare every song on the card with your Mac's copy and fix damaged ones")
-                Button("Show Sync Logs") { SupportActions.showSyncLogs() }
-                Button("Forget This Q2…", role: .destructive) { confirmingForget = true }
+                // What it does on the left, its button on the right, like
+                // the Firmware Updates and Playlists rows.
+                ButtonRow("Check the songs on the card against your Mac's copies.") {
+                    Button("Verify Card…") { autoSync.verifier.present() }
+                        .disabled(connected.accessURL == nil || autoSync.isCardInUse(except: .verifier))
+                        .help("Compare every song on the card with your Mac's copy and fix damaged ones")
+                }
+                ButtonRow("A log of every sync, kept on this Mac.") {
+                    Button("Show Logs in Finder") { SupportActions.showSyncLogs() }
+                }
+                ButtonRow("Removes Q2 Sync's access to this card and its settings. Nothing on the card changes.") {
+                    Button("Forget This Q2…", role: .destructive) { confirmingForget = true }
+                }
             } header: {
                 Text("Card")
-            } footer: {
-                Text("Forgetting removes Q2 Sync's access to this card and its settings. Nothing on the card is changed.")
             }
         }
         .formStyle(.grouped)
@@ -377,6 +388,29 @@ struct DeviceGeneralView: View {
             Button("Forget", role: .destructive) { devices.forgetConnectedDevice() }
         } message: {
             Text("Q2 Sync will ask again the next time this card connects. Nothing on the card is changed.")
+        }
+    }
+}
+
+/// A General tab row: what it does in grey on the left, its button(s) on
+/// the right, as in System Settings.
+struct ButtonRow<Buttons: View>: View {
+
+    let text: String
+    @ViewBuilder let buttons: Buttons
+
+    init(_ text: String, @ViewBuilder buttons: () -> Buttons) {
+        self.text = text
+        self.buttons = buttons()
+    }
+
+    var body: some View {
+        HStack {
+            Text(text)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            buttons
         }
     }
 }

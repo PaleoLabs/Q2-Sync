@@ -684,7 +684,7 @@ and the next sync leaves that kind of content on the card as it is:
    click **Done**.
 
 Every sync is recorded in a log. Click the **Show Log in Finder** link on the
-result to open a Finder window with the log selected, or go to your Q2's **General** tab → **Show Sync Logs**.
+result to open a Finder window with the log selected, or go to your Q2's **General** tab → **Card** → **Show Logs in Finder**.
 
 **Where things go on the card:** music goes in `Music/Artist/Album/`,
 playlists in `_explaylist_data/`, and Q2 Sync's own records in a hidden
@@ -955,7 +955,9 @@ instructions.
 **Q2 Pod:** on your Q2's **General** tab, under **Firmware Updates**, turn on
 **Check GitHub for new Q2 Pod releases**. Q2 Sync checks at most once a day
 when your Q2 connects (or when you click **Check Now**) and tells you about new
-releases, with their notes and a link.
+releases, with a link. The release notes are under **Release Notes**,
+closed until you click it, so they don't fill the tab. While you're on the
+General tab, the page header doesn't repeat that an update is available.
 
 - Q2 Sync can't see which version your Q2 runs, so type it in under
   **Installed version** (on the Q2: **System settings → About**, shown as
@@ -1015,7 +1017,8 @@ Music folder or the card). **Use Default** goes back to Downloads. If the
 folder you chose is on a drive that isn't connected, Back Up Now waits until
 it is (or until you choose another). To put them on a card (for example a new one), click
 **Restore…**, choose a backup and tick what to restore, then restart the Q2.
-Both are also in the **Device** menu.
+Both are also in the **Device** menu. **Show in Finder**, next to **Backup
+folder**, opens the folder with your backups.
 
 - Restoring **Listens not yet scrobbled** is off by default: those listens
   may already have been sent, and would be sent twice.
@@ -1150,8 +1153,8 @@ does, and Q2 Sync then sees it as a new card.
 Yes. The record of what's on the card lives on the card itself.
 
 **Where are the logs?**
-Choose **Help › Show Sync Logs**, or click **Show Sync Logs** on your Q2's
-**General** tab.
+Choose **Help › Show Sync Logs**, or click **Show Logs in Finder** under
+**Card** on your Q2's **General** tab.
 
 **I clicked "Not My Q2" by mistake.**
 **Q2 Sync › Settings → Ask Again About "Not My Q2" Drives**.
