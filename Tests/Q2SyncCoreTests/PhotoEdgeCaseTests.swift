@@ -321,8 +321,8 @@ struct PhotoManifestDateTests {
     @Test("A photo edited part-way through a second isn't copied again after the manifest is saved")
     func fractionalSeconds() throws {
         // "Photos: every photo is copied again on every sync" (#100): the
-        // manifest saves dates as ISO 8601 without fractions, so the saved
-        // edit date is earlier than Photos' own and the photo looks edited.
+        // manifest saves dates as ISO 8601 without fractions, so the planner
+        // compares edit dates to the whole second.
         let card = try TestCard(); defer { card.cleanUp() }
         let edited = Date(timeIntervalSince1970: 1_795_000_000.437)
         try write(card, "Photos/a.jpg", bytes: 4)
@@ -331,8 +331,6 @@ struct PhotoManifestDateTests {
                                                         cardSize: 4, syncedAt: edited)]), on: card)
         let lib = PhotoLibraryContents(assets: [asset("a", created: edited, modified: edited)])
         let p = plan(lib, recent(.lastWeek), card: card, manifest: saved, now: edited)
-        withKnownIssue("Photos: every photo is copied again on every sync (#100)") {
-            #expect(p.copies.isEmpty && p.unchangedPhotos == 1)
-        }
+        #expect(p.copies.isEmpty && p.unchangedPhotos == 1)
     }
 }

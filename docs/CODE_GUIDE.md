@@ -588,7 +588,8 @@ name>.jpg`. A photo in two albums is two files. The manifest's `photos`
 records are keyed by `"assetID|albumID"` (one per photo per folder); only
 recorded files are ever replaced or removed, and a new photo takes a free
 name rather than overwrite anything. A recorded photo is redone when it was
-edited, its file is missing or a different size, or "Include full-resolution
+edited (edit dates compared to the whole second, since the manifest's ISO 8601
+dates drop Photos' fractions), its file is missing or a different size, or "Include full-resolution
 photos" changed. Q2 Pod's limits (500 photos per grid, 200 albums) give
 `PhotoPlan.overLimit` / `tooManyAlbums` warnings; everything is still copied.
 Copy sizes are estimates (`estimatedCardSize`). `SyncExecutor` step 5d

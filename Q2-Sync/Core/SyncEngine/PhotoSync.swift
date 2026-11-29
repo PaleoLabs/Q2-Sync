@@ -247,7 +247,9 @@ enum PhotoPlanner {
             }
             if let record = records[placement.key] {
                 let onCard = card.files[CardLayout.caseKey(record.path)]
-                let edited = (placement.asset.modified ?? .distantPast) > (record.modified ?? .distantPast)
+                // Whole seconds: the manifest saves dates without fractions,
+                // while Photos' own edit dates have them.
+                let edited = wholeSeconds(placement.asset.modified) > wholeSeconds(record.modified)
                 if let onCard, onCard.size == record.cardSize, !edited,
                    record.fullResolution == selection.fullResolution {
                     plan.unchangedPhotos += 1
@@ -367,6 +369,11 @@ enum PhotoPlanner {
         }
         placements += ordered(loose).filter { keeps($0, in: nil) }.map { Placement(asset: $0, album: nil) }
         return placements
+    }
+
+    /// A date cut to whole seconds, the precision the manifest keeps.
+    private static func wholeSeconds(_ date: Date?) -> TimeInterval {
+        (date ?? .distantPast).timeIntervalSinceReferenceDate.rounded(.down)
     }
 
     /// Why a recorded photo is no longer wanted.
