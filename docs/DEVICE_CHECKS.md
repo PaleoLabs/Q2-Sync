@@ -1,9 +1,9 @@
 # Checks to Do on a Real Q2
 
-**Status (v0.1.0):** the checks below have been run on a real Q2 with **Q2
-Pod** firmware, and most pass. **Not yet tested on a device:** backing up and
-restoring Q2 Pod's data (section 6) and everything on **Shanling stock**
-firmware.
+**Status:** sections 1–7 were run on a real Q2 with **Q2 Pod** firmware for
+v0.1.0, and most pass. **Not yet tested on a device:** backing up and
+restoring Q2 Pod's data (section 6), the audiobook, podcast, photo and cover
+checks (sections 8–11), and everything on **Shanling stock** firmware.
 
 Some of Q2 Sync's firmware details come from documentation (Shanling's Quick
 Start Guide and Q2 Pod's docs and user guide, release 1.8.5) rather than from a
@@ -84,8 +84,9 @@ and `ioreg`:
       firmware on connect. Q2 Pod's docs say its kernel is byte-identical to
       stock (both firmware files carry the same kernel checksum), so they're
       expected to match.
-- [ ] Q2 Sync's device header says **Connected by USB** for the Q2 on a
-      cable and **In a card reader** for the card in a reader.
+- [x] Q2 Sync's device header says **Connected by USB** for the Q2 on a
+      cable (confirmed on Q2 Pod, 2026-11-21).
+- [ ] It says **In a card reader** for the card in a reader.
 
 ## 6. Q2 Pod data on the card
 
@@ -109,3 +110,42 @@ and `ioreg`:
       the update finished.
 - [ ] Stock → Q2 Pod and Q2 Pod → stock both work with the file Q2 Sync
       copied.
+
+## 8. Audiobooks (Q2 Pod)
+
+1. Tick a few books on the Audiobooks tab, including one with chapters, sync,
+   eject, then update the library on the Q2.
+2. Check:
+   - [ ] Each book shows under Library › Audiobooks, with its chapters.
+   - [ ] Q2 Pod keeps your place in a book after you stop and come back.
+   - [ ] A long `.m4b` (over 10 hours, under 2 GB) plays and seeks.
+
+## 9. Podcasts (Q2 Pod)
+
+1. Tick a show and some episodes on the Podcasts tab, sync, eject, update the
+   library.
+2. Check:
+   - [ ] Each show shows under Library › Podcasts, with its episodes, and
+         none of them appear among the music albums and artists (Q2 Pod
+         1.3.0 or later).
+   - [ ] An episode stopped after its first 30 seconds resumes where it
+         stopped.
+
+## 10. Photos (Q2 Pod)
+
+1. Sync **All photos and albums**, including an album with more than 500
+   photos, eject, then open Photos on the Q2.
+2. Check:
+   - [ ] Each album shows as its own folder, and All Photos shows everything.
+   - [ ] Every copied photo opens and is the right way up (they're sized for
+         the Q2's screen, so none is over 6 MB or 4096 pixels).
+   - [ ] An album stops at 500 photos, as the sync preview warns.
+   - [ ] With more than 200 albums, which ones Q2 Pod shows.
+   - [ ] With less than 16 MB free on the card, what Photos does.
+
+## 11. Covers
+
+- [ ] Q2 Pod shows each audiobook's and show's `cover.jpg` in its folder list
+      and on Now Playing.
+- [ ] A cover that hasn't changed isn't written again on the next sync (its
+      file date stays the same).

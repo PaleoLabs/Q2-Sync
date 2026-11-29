@@ -34,8 +34,9 @@
         "com.apple.quarantine" tag to every file the app writes into the
         folder you picked (the card). On exFAT/FAT cards that tag can only
         be stored in a hidden "._<song>" companion file, which some players
-        list as a broken song. Q2 Sync only ever writes music, playlists and
-        its own small records, never programs.
+        list as a broken song. Q2 Sync only ever writes music, audiobooks,
+        podcast episodes, photos, covers, playlists and its own small
+        records, never programs.
 
     • files.downloads.read-write
         "Copy to Mac" for music that's only on the card writes into

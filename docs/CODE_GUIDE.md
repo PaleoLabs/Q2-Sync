@@ -252,6 +252,9 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `SongListCSV` | CSV text of the songs on the Q2 or chosen for it (`make(snapshot:marks:)`) | Pure text. File › Export Song List… (`SongListCommands` in `AppCommands`) builds the marks for `devices.referenceContents` and saves it with an `NSSavePanel`. |
 | `PhotoSelection`, `PhotoAsset`, `PhotoAlbum` (#68) | The Photos tab's settings for one Q2 (source, All or Selected albums, Only favorites, the recent period; no full-resolution option since #129, and an old `fullResolution` key is ignored), and our read-only view of the Photos library | `PhotoSyncSource.folder` is stored but not built yet. `PhotoAlbumKind.isIncludedByAll`: only user albums come with "All"; Favorites, Recently Added, media types and Hidden must be ticked. A `PhotoSource` reads the library (`FixturePhotoSource` in tests). |
 | `PhotoMarks` | The Albums browser's marks: per photo `TrackPlacement` (on Q2 / next sync / not chosen) and per-album "on Q2" counts; `anySyncsPhotos` decides whether the sidebar shows Photos | Marked per photo, not per copy: a photo in two albums is on the Q2 if either copy is (`CardContentsRecord.photoAssetIDs`). "Next sync" is `PhotoPlanner.wantedKeys` for the Q2's applied settings, so it matches what the sync copies. |
+| `PodcastEpisode`, `PodcastShow`, `PodcastSearch` (`Podcast.swift`, #20) | The podcast episodes the Podcasts app has downloaded, grouped by show; `PodcastSearch` filters them | Read-only values; `ApplePodcastsSource` builds them. |
+| `AudiobookMarks` | Where each audiobook stands against a Q2 for the sidebar's Books browser (on Q2, next sync, not chosen, can't sync); also when the Audiobooks section shows (#70) | The audiobook counterpart of `LibraryMarks`. |
+| `pluralized(_:_:)` (`Pluralize.swift`) | "1 song" / "12 songs" in one place, so messages never say "1 songs" | Regular nouns that add an "s" only. |
 | `SyncSelection` | What you ticked for a device | Stores *intent* (artist/album/genre/playlist IDs) so new albums by a ticked artist sync automatically. |
 
 ### Help (`Core/Help`)
@@ -268,6 +271,11 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   (no videos, podcasts, audiobooks), skips built-in playlists, checks file
   existence only. Side effects: none; may trigger macOS's "access Apple Music"
   prompt. This is the **only** file that imports `iTunesLibrary`.
+- **`AppleBooksSource`** (`AppleBooksSource.swift`) · the audiobooks in Apple
+  Books, read from `Books.plist` in its folder, through a read-only bookmark
+  the user granted. A part outside that folder is never read. Also holds
+  `AudiobookProtection` (checks each file for DRM), `EmbeddedArtwork` and
+  `FixtureAudiobookSource` for tests.
 - **`FixtureLibrarySource`** · fake library for tests and previews (in code or
   JSON).
 - **`LibraryHealthCheck.evaluate(_:) -> LibraryHealth`** · the "Mac looks
@@ -306,7 +314,8 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 - **`VolumeEligibility.problem(with:) -> VolumeIneligibility?`** · which disks
   may ever be a Q2: never the startup disk or an internal fixed disk; must be
   removable/ejectable, have a UUID, and be exFAT/FAT.
-- **`CardFormatAdvice.check(layout:)`** · warns (never blocks) when a card
+- **`CardFormatAdvice.check(layout:)`** (`CardFormat.swift`, with
+  `PartitionScheme` and `CardPartitions`) · warns (never blocks) when a card
   isn't one volume filling a Master Boot Record card, with Disk Utility
   steps: first a scheme that isn't MBR (`check(scheme:)`; erasing fixes the
   rest too), then any other partition of any format or size (a reused
@@ -385,7 +394,7 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `FolderCovers.plan(books:audiobooks:shows:podcasts:manifest:cardFiles:)` | the book and show folders after the sync (`bookFolders`, `showFolders`: kept, adopted and copied, minus removals) → `[CoverWrite]` for book and show folders (#81, #82). `CoverWrite.source` says where the picture comes from: `.track` (Apple Music), `.embedded` (`Audiobook.artworkFileURL`, read by `EmbeddedArtwork` at sync time) or `.imageFile` (`PodcastShow.artworkURL`). Planned in `SyncCoordinator.buildPlan` under the same **Add covers** switch, with `FolderCovers.cardFiles(audiobooks:podcasts:)` (the folders' own `CardFolderListing`s, which the book and episode planners use too) as `cardFiles`: the whole-card scan skips reserved root folders, so it never saw an existing `cover.jpg` (#101); the executor's cover step keeps a cover while its folder holds a managed song, book or episode | none |
 | `CoverImage.makeJPEG(from:maxPixels:)` | artwork bytes → baseline RGB JPEG ≤ 1000 px (what the Q2 decodes cheaply) | none |
 | `PhotoImage.makeJPEG(from:)` | a photo (bytes or `CGImage`) → upright baseline RGB JPEG fitting 750 × 580; no metadata kept | none |
-| `TimeRemainingEstimator.update(bytesCopied:totalBytes:at:)` / `describe` | progress samples → seconds left, "About 12 minutes remaining". Counts bytes for music; `forCovers()` counts covers for the album-cover step (`SyncProgress.isAddingCovers`, `coversDone`/`coversTotal`), which has its own bar | none |
+| `TimeRemainingEstimator.update(bytesCopied:totalBytes:at:)` / `describe` (`TimeRemaining.swift`) | progress samples → seconds left, "About 12 minutes remaining". Counts bytes for music; `forCovers()` counts covers for the album-cover step (`SyncProgress.isAddingCovers`, `coversDone`/`coversTotal`), which has its own bar | none |
 | `CardVerifier.verify(manifest:tracks:fileSystem:onProgress:)` / `repairPlan` | managed songs → byte-for-byte comparison with the Mac → `VerifyResult`; failed songs → a copies-only `SyncPlan` | none (reads only) |
 | `CardScanner.scan(folder:on:)` / `files(in:from:)` | card folder → files keyed by case-insensitive path (reserved items skipped); `files(in:from:)` takes one top-level folder from a whole-card scan | none |
 | `SyncPlanner.plan(...)` | selection + manifest + card listing → `SyncPlan` | none |
@@ -532,6 +541,25 @@ one clickable line per source the Q2 syncs, named as in the capacity bar
 `AudiobookLibraryModel`/`PodcastLibraryModel`/`PhotoLibraryModel` `isReading` and `health`;
 `RootView` picks the footer from the sidebar selection), `MenuBarContent`,
 `AppSettingsView`.
+
+Shared parts of the Q2's page and its sheets:
+
+- `SyncSectionHeader` (`SyncSectionHeader.swift`): the top of every content
+  tab, like Finder's iPod page: the "Sync … onto [Q2]" checkbox, the
+  right-aligned "Sync:" choices (`SyncChoiceOption`) and an optional
+  `SyncSectionNote`.
+- `FilterTextField`: the small filter field above a tab's list; it registers
+  with `AppNavigation` so Edit › Find (⌘F) reaches it.
+- `DeviceSyncBar`: the bar under every tab: the capacity bar and Revert,
+  Apply, Sync and Stop.
+- `CardToolsSheets.swift`: `VerifyCardSheet` (check the card's songs and
+  re-copy damaged ones) and `PodDataSection` + `RestorePodDataSheet` (back up
+  and restore Q2 Pod's data); state in `CardVerifyModel` and `PodDataModel`.
+- `FirmwareInstallSheet` and `FirmwareFinishedSheet`: the Install Firmware
+  sheet, opened from the General tab and the Device menu
+  (`FirmwareInstaller.isPresentingSheet`).
+- `keepsSheetCentered()` (`SheetCentering.swift`): re-centres a sheet in its
+  window when SwiftUI changes its size after it opens.
 
 ---
 

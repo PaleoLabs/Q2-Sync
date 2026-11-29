@@ -31,7 +31,8 @@ Examples of problems we want to hear about privately:
 
 - Q2 Sync writing, moving or deleting anything outside the confirmed card (the
   path guard is meant to make this impossible).
-- Any change to your Apple Music library or `~/Music`.
+- Any change to your Apple Music library or `~/Music`, Apple Books, the
+  Podcasts app or your Photos library (Q2 Sync only reads them).
 - A downloaded firmware file being accepted without passing its checks.
 - Data about you or your library being sent anywhere (the only network use is
   checking for new versions of Q2 Sync, and checking for and downloading
