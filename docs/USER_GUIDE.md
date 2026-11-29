@@ -1083,6 +1083,12 @@ Mention it when you report a problem. The same panel links to Q2 Sync on
 GitHub and to its license. For a newer version, see
 [New versions of Q2 Sync](#new-versions-of-q2-sync).
 
+**How do I report a problem?** Choose **Help › Report a Problem…**. It opens
+a bug report form on GitHub that asks for your macOS, Q2 Sync and firmware
+versions, what you synced and what happened. If it happened during a sync,
+add the log (**Help › Show Sync Logs**), after removing anything personal.
+Security problems go privately instead: see `SECURITY.md` on GitHub.
+
 **Why can't this audiobook be synced?**
 It's protected (DRM), or its files can't be read. (A book that isn't
 downloaded doesn't appear at all: download it in Apple Books.) Hover over

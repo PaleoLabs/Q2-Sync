@@ -5,14 +5,16 @@ are all welcome.
 
 ## Reporting a bug
 
-Open an issue with:
+[Open a bug report](https://github.com/PaleoLabs/Q2-Sync/issues/new?template=bug_report.yml)
+(also **Help › Report a Problem…** in the app). The form asks for:
 
-- your macOS version and Q2 Sync version (or commit),
+- your macOS version and Q2 Sync version (**Q2 Sync › About Q2 Sync**),
 - the Q2's firmware (Q2 Pod version or Shanling stock version),
-- what you did, what you expected, and what happened.
+- what you synced, what you expected, and what happened,
+- the sync log, if there is one (**Help › Show Sync Logs**).
 
 Please don't attach your music library, playlists or card contents. A few
-example file names are enough.
+example file names are enough, and remove anything personal from the log.
 
 Security problems go privately, not in a public issue: see
 [SECURITY.md](SECURITY.md).
@@ -21,8 +23,9 @@ Security problems go privately, not in a public issue: see
 
 Planned features and known issues live in
 [GitHub Issues](https://github.com/PaleoLabs/Q2-Sync/issues). Comment on
-one you'd like to see, or open a new one with your idea. Each change that
-fixes an issue closes it from its commit.
+one you'd like to see, or
+[suggest a feature](https://github.com/PaleoLabs/Q2-Sync/issues/new?template=feature_request.yml).
+Each change that fixes an issue closes it from its commit.
 
 ## Testing on a real Q2
 

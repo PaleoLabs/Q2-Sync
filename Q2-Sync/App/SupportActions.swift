@@ -27,8 +27,8 @@ enum SupportActions {
     /// Help › Release Notes.
     static let releaseNotes = URL(string: "https://github.com/PaleoLabs/Q2-Sync/releases")!
 
-    /// Help › Report a Problem…: an empty new issue.
-    static let newIssue = URL(string: "https://github.com/PaleoLabs/Q2-Sync/issues/new")!
+    /// Help › Report a Problem…: a new issue from the bug report form (`.github/ISSUE_TEMPLATE/bug_report.yml`).
+    static let newIssue = URL(string: "https://github.com/PaleoLabs/Q2-Sync/issues/new?template=bug_report.yml")!
 
     /// Opens the latest release's page, to download a new version.
     static func showLatestRelease() {

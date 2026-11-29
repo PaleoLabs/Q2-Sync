@@ -1,0 +1,62 @@
+name: Bug report
+description: Something in Q2 Sync didn't work as expected.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem! Please don't attach your music library, playlists or card contents: a few example file names are enough.
+        Security problems go privately instead: see [SECURITY.md](https://github.com/PaleoLabs/Q2-Sync/blob/main/SECURITY.md).
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "macOS 26.1"
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Q2 Sync version
+      description: Choose Q2 Sync › About Q2 Sync. It shows the version and build.
+      placeholder: "Version 0.5.0 (150 · 1a2b3c4)"
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Q2 firmware
+      description: Q2 Pod and its version, or Shanling stock and its version.
+      placeholder: "Q2 Pod 1.8.9"
+    validations:
+      required: true
+  - type: checkboxes
+    id: content
+    attributes:
+      label: What were you syncing?
+      options:
+        - label: Music
+        - label: Audiobooks
+        - label: Podcasts
+        - label: Photos
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, step by step, and what happened.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Sync log
+      description: |
+        If it happened during a sync, choose Help › Show Sync Logs and paste the log of that sync here.
+        **Remove anything personal first**, such as song, book or photo names you'd rather not share.
+      render: text

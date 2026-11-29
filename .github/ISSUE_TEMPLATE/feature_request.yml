@@ -1,0 +1,29 @@
+name: Feature request
+description: An idea for Q2 Sync.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Please check [the open issues](https://github.com/PaleoLabs/Q2-Sync/issues) first; if it's already there, comment on it instead.
+        If you'd like to build it yourself, let's agree on it here before you write code (see [CONTRIBUTING.md](https://github.com/PaleoLabs/Q2-Sync/blob/main/CONTRIBUTING.md)).
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: What Q2 Sync should do, and where in the app.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why?
+      description: What it would help you do, or what's hard today.
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Q2 firmware
+      description: Q2 Pod or Shanling stock, if it matters for the idea.
+      placeholder: "Q2 Pod 1.8.9"
