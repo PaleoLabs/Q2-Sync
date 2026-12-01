@@ -133,7 +133,12 @@ struct SyncReport: Sendable, Equatable {
     var logURL: URL?
 
     /// `true` only if everything planned was done without any error.
-    var succeeded: Bool { errors.isEmpty && abortReason == nil && !wasCancelled }
+    var succeeded: Bool { errors.isEmpty && ranToEnd }
+
+    /// `true` if the sync went through the whole plan: not stopped by a
+    /// serious problem and not cancelled. Per-file errors don't count, so a
+    /// first sync with one bad file still counts as the card's first sync.
+    var ranToEnd: Bool { abortReason == nil && !wasCancelled }
 }
 
 /// The user's choices from the preview sheet.

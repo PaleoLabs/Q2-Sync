@@ -203,7 +203,10 @@ sequenceDiagram
    `CardOnlyFinder.markLibraryMatches` marks ones already in your library.
 9. **First sync.** If nothing has been synced to the card yet, the preview
    says so and `AutoSyncPolicy` won't apply it automatically; a sync you
-   start yourself can be applied straight from the preview.
+   start yourself can be applied straight from the preview. A sync that ran
+   to the end (`SyncReport.ranToEnd`: not stopped, not cancelled) marks the
+   first sync done, even with per-file errors; only full success
+   (`succeeded`) clears a requested playlist re-import.
 10. **Preview.** `SyncPreviewView` shows `SyncPlan.summary(applyRemovals:)`
     (one sentence) and free space, a box for choices (removals, one pop-up per
     `CardOnlyGroup`, and, with "only changed playlists" on and

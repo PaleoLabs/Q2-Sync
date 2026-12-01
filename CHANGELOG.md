@@ -6,6 +6,7 @@ Release notes for each Q2 Sync build. Downloads are on [Releases](https://github
 
 ### Fixed
 - **Grant Access… no longer resets your Q2's settings.** Granting access again to a card Q2 Sync already knows (on your Q2's **General** tab) now only renews the permission. Before, it also cleared the card's music, audiobook, podcast and photo choices, auto-sync, covers, playlist import and firmware settings, and made the next automatic sync stop for review as if the card were new. ([#146](https://github.com/PaleoLabs/Q2-Sync/issues/146))
+- **A first sync with a problem file still counts.** If a card's first sync ran to the end but one file had a problem ("Sync Finished with Problems"), the next sync no longer says "This is your first sync with this card", and automatic syncs no longer stop for review as if the card were new. A sync you stop, or one stopped by a serious problem, still doesn't count. ([#148](https://github.com/PaleoLabs/Q2-Sync/issues/148))
 
 ## 0.5.0 (2026-11-29)
 

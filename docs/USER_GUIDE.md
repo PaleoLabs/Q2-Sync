@@ -887,7 +887,9 @@ Q2 Sync can notice when your Q2 connects. On your Q2's **General** tab, under
 Automatic syncs follow every safety rule. They **never remove songs and never
 eject**. If anything needs your decision (the first sync with a card, songs
 you unticked, songs gone from your library, or not enough space), they stop
-with the preview waiting in Q2 Sync, and notify you (see below). When an
+with the preview waiting in Q2 Sync, and notify you (see below). A card's
+first sync is done once a sync runs to the end, even if a file had a
+problem; one you stop doesn't count. When an
 automatic sync finishes,
 a notification has **Eject** and **Verify Card** buttons. The steps for your Q2
 are in the Sync Complete window, so open Q2 Sync to read them (**Verify Card**

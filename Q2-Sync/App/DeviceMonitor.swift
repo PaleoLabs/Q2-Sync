@@ -730,7 +730,7 @@ final class DeviceMonitor {
         updateConnectedDevice { $0.autoSync = mode }
     }
 
-    /// Records that a real sync finished successfully.
+    /// Records that a real sync ran to the end (per-file errors allowed).
     func markSyncCompleted() {
         updateConnectedDevice { $0.hasCompletedFirstSync = true }
     }

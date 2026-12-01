@@ -370,6 +370,7 @@ struct SyncExecutorTests {
         task.cancel()
         let report = await task.value
         #expect(report.wasCancelled)
+        #expect(!report.ranToEnd) // A cancelled sync doesn't count as the first sync.
         let temp = card.root.appending(path: ".q2sync/tmp")
         #expect((try? FileManager.default.contentsOfDirectory(atPath: temp.path))?.isEmpty ?? true)
         // Whatever was copied before cancelling is recorded, nothing more.
@@ -392,6 +393,8 @@ struct SyncExecutorTests {
         #expect(report.added == 1)
         #expect(report.errors.count == 1)
         #expect(!report.succeeded)
+        // It still ran to the end, so it counts as the card's first sync.
+        #expect(report.ranToEnd)
     }
 
     @Test("A damaged manifest stops planning instead of guessing")

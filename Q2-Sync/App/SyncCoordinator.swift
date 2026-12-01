@@ -534,16 +534,17 @@ final class SyncCoordinator {
         }
     }
 
-    /// Records the result. On full success, saves the device state. The
-    /// card is NOT ejected automatically: the result sheet offers Eject, so
-    /// you can keep it connected to sync again.
+    /// Records the result. A sync that ran to the end (even with per-file
+    /// errors) marks the card's first sync done; only full success clears a
+    /// requested playlist re-import. The card is NOT ejected automatically:
+    /// the result sheet offers Eject, so you can keep it connected to sync again.
     private func finish(with result: SyncReport, devices: DeviceMonitor) async {
         report = result
         task = nil
-        if result.succeeded {
-            devices.markSyncCompleted()
-            // A requested full re-import has now been put up.
-            if preview?.plan.playlistPlan.reimportAll == true { devices.setReimportAllPlaylists(false) }
+        if result.ranToEnd { devices.markSyncCompleted() }
+        // A requested full re-import has now been put up.
+        if result.succeeded, preview?.plan.playlistPlan.reimportAll == true {
+            devices.setReimportAllPlaylists(false)
         }
         // The card changed: update the capacity bar's numbers.
         devices.reloadCardInfo()
