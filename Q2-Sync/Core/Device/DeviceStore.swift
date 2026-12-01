@@ -218,6 +218,38 @@ final class DeviceStore {
         try save()
     }
 
+    /// Saves access the user just granted to a card, and saves.
+    ///
+    /// A card set up for the first time gets a new record. A card that's
+    /// already known (**Grant Access…** on its page) keeps its record:
+    /// only the bookmark, name and firmware change, so its selection,
+    /// settings, added date and first-sync state stay.
+    ///
+    /// - Parameters:
+    ///   - uuid: The card's volume UUID.
+    ///   - name: The card's volume name.
+    ///   - firmware: The firmware the user said (or kept) for it.
+    ///   - bookmarkData: The new security-scoped bookmark.
+    /// - Returns: The saved record.
+    /// - Throws: File-system errors from saving.
+    @discardableResult
+    func rememberAccess(uuid: String, name: String, firmware: FirmwareKind,
+                        bookmarkData: Data) throws -> KnownDevice {
+        var record: KnownDevice
+        if let existing = device(withUUID: uuid) {
+            record = existing
+            record.bookmarkData = bookmarkData
+            record.firmware = firmware
+            _ = record.followVolumeName(name)
+        } else {
+            record = KnownDevice(volumeUUID: uuid, name: name, firmware: firmware,
+                                 bookmarkData: bookmarkData, addedDate: .now,
+                                 hasCompletedFirstSync: false)
+        }
+        try upsert(record)
+        return record
+    }
+
     /// Forgets a device (its bookmark and settings) and saves.
     /// Nothing on the card is touched.
     func forget(uuid: String) throws {

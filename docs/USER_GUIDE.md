@@ -234,6 +234,8 @@ At the bottom of your Q2's page, on every tab:
   sync rather than copied again, so less may be added (the sync preview
   checks exactly). If Q2 Sync can't read the card, the bar shows only used
   and free space, with a note to grant access again on the General tab.
+  **Grant Access…** only renews the permission: your selections and the
+  card's other settings stay as they are.
 
 Like Finder's iPod page, nothing you tick is saved straight away. As soon as
 you change anything, the **Sync** button becomes **Revert** and **Apply**:

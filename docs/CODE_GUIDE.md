@@ -336,6 +336,9 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   security-scoped bookmark, selection, auto-sync mode, firmware version,
   first-sync state) and ignored drives to `devices.json` in the app container.
   New fields are optional so older files still load.
+  `rememberAccess(uuid:name:firmware:bookmarkData:)` saves a newly granted
+  bookmark: a new card gets a fresh record, a known one (**Grant Access…**)
+  keeps its record and changes only the bookmark, name and firmware.
   `KnownDevice.followVolumeName(_:)` takes the mounted volume's name, so a
   renamed card shows its new name.
 - **`CardContentsRecord` / `CardContentsStore`** · a Mac-side note of which

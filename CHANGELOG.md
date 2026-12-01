@@ -2,6 +2,11 @@
 
 Release notes for each Q2 Sync build. Downloads are on [Releases](https://github.com/PaleoLabs/Q2-Sync/releases).
 
+## Unreleased
+
+### Fixed
+- **Grant Access… no longer resets your Q2's settings.** Granting access again to a card Q2 Sync already knows (on your Q2's **General** tab) now only renews the permission. Before, it also cleared the card's music, audiobook, podcast and photo choices, auto-sync, covers, playlist import and firmware settings, and made the next automatic sync stop for review as if the card were new. ([#146](https://github.com/PaleoLabs/Q2-Sync/issues/146))
+
 ## 0.5.0 (2026-11-29)
 
 ### Added
