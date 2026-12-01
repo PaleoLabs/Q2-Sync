@@ -800,6 +800,19 @@ struct SyncExecutor: Sendable {
     private func record(_ error: Error, path: CardPath, in report: inout SyncReport, log: SyncLog) {
         let message = "\(path): \(error.localizedDescription)"
         report.errors.append(message)
-        log.write("ERROR  \(message)")
+        log.write("ERROR  \(message) [\(Self.errorChain(error))]")
+    }
+
+    /// The error's domain and code, then each `NSUnderlyingError`'s, e.g.
+    /// "NSCocoaErrorDomain 4 ← NSPOSIXErrorDomain 2". Goes in the sync log,
+    /// since `localizedDescription` alone can hide the real reason.
+    static func errorChain(_ error: Error) -> String {
+        var parts: [String] = []
+        var current: NSError? = error as NSError
+        while let nsError = current, parts.count < 5 {
+            parts.append("\(nsError.domain) \(nsError.code)")
+            current = nsError.userInfo[NSUnderlyingErrorKey] as? NSError
+        }
+        return parts.joined(separator: " ← ")
     }
 }

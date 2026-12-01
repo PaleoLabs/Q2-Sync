@@ -220,7 +220,7 @@ struct CardFileSystem: Sendable {
         var isDirectory: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return }
         guard !isDirectory.boolValue else { throw CardFileError.notEmptyFolder(path) }
-        try FileManager.default.removeItem(at: url)
+        try Self.unlink(url)
     }
 
     /// Removes empty folders left behind by moves/deletes, walking up from
@@ -232,7 +232,7 @@ struct CardFileSystem: Sendable {
         var folder = (path as NSString).deletingLastPathComponent
         while folder.contains("/") {
             guard let url = try? pathGuard.check(folder, for: .delete),
-                  Darwin.rmdir(url.path) == 0 else { return }
+                  Self.inEitherNameForm(url.path, Darwin.rmdir) == 0 else { return }
             folder = (folder as NSString).deletingLastPathComponent
         }
     }
@@ -379,8 +379,8 @@ struct CardFileSystem: Sendable {
         guard lstat(companionPath, &info) == 0 else { return .none }
         do {
             let companion = try pathGuard.checkAppleDoubleCompanion(of: path)
-            guard Darwin.unlink(companion.path) == 0 else {
-                return .failed("\(path): \(String(cString: strerror(errno)))")
+            guard Self.inEitherNameForm(companion.path, Darwin.unlink) == 0 else {
+                return .failed("\(path): \(Self.posixReason(errno))")
             }
             return .removed
         } catch {
@@ -431,10 +431,10 @@ struct CardFileSystem: Sendable {
         for path in candidates where PathGuard.startsWithAppleDoubleMagic(urlForReading(path).path) {
             do {
                 let url = try pathGuard.checkStrayAppleDouble(path)
-                if Darwin.unlink(url.path) == 0 {
+                if Self.inEitherNameForm(url.path, Darwin.unlink) == 0 {
                     sweep.removed += 1
                 } else {
-                    sweep.failures.append("\(path): \(String(cString: strerror(errno)))")
+                    sweep.failures.append("\(path): \(Self.posixReason(errno))")
                 }
             } catch {
                 sweep.failures.append("\(path): \(error.localizedDescription)")
@@ -498,10 +498,59 @@ struct CardFileSystem: Sendable {
     }
 
     /// POSIX `rename`, which replaces the destination in one step. Both URLs
-    /// must already be approved by the guard.
+    /// must already be approved by the guard. The source is tried in both
+    /// Unicode forms (see `inEitherNameForm`).
     private static func rename(_ source: URL, to destination: URL) throws {
-        guard Darwin.rename(source.path, destination.path) == 0 else {
+        let result = destination.path.withCString { target in
+            inEitherNameForm(source.path) { Darwin.rename($0, target) }
+        }
+        guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    }
+
+    // MARK: - Accented names (Unicode forms)
+
+    /// Deletes one approved card file with `unlink`, trying both Unicode
+    /// forms of its name (see `inEitherNameForm`).
+    ///
+    /// - Throws: `POSIXError` with the reason (e.g. `ENOENT`, `EIO`).
+    static func unlink(_ url: URL) throws {
+        guard inEitherNameForm(url.path, Darwin.unlink) == 0 else {
             throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
         }
+    }
+
+    /// Runs a POSIX call that removes or renames a name, first with the path
+    /// composed (NFC), then, if that finds nothing (`ENOENT`), decomposed (NFD).
+    ///
+    /// WHY: macOS's exFAT driver FINDS a name in either form (`stat` works),
+    /// but REMOVES it only in the form it was stored in, usually composed.
+    /// `FileManager` and `readdir` hand us decomposed names, so `unlink`,
+    /// `rmdir` and `rename` failed with "No such file or directory" for any
+    /// accented name (issue #147). Plain ASCII names are the same in both
+    /// forms and are tried once.
+    ///
+    /// - Parameters:
+    ///   - path: An approved absolute card path.
+    ///   - call: e.g. `Darwin.unlink`; returns 0 on success, sets `errno`.
+    /// - Returns: The call's result; `errno` is from the last attempt.
+    static func inEitherNameForm(_ path: String, _ call: (UnsafePointer<CChar>) -> Int32) -> Int32 {
+        let composed = path.precomposedStringWithCanonicalMapping
+        let decomposed = path.decomposedStringWithCanonicalMapping
+        // Compare bytes: Swift's `==` treats the two forms as equal.
+        var forms = [composed]
+        if !decomposed.utf8.elementsEqual(composed.utf8) { forms.append(decomposed) }
+        var result: Int32 = -1
+        var error: Int32 = 0
+        for form in forms {
+            (result, error) = form.withCString { (call($0), errno) }
+            if result == 0 || error != ENOENT { break }
+        }
+        errno = error
+        return result
+    }
+
+    /// `strerror` text plus the number, e.g. "No such file or directory (errno 2)".
+    static func posixReason(_ code: Int32) -> String {
+        "\(String(cString: strerror(code))) (errno \(code))"
     }
 }

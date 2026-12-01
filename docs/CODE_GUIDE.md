@@ -393,7 +393,7 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `PathGuard.checkAppleDoubleCompanion(of:)` | managed file → its `._` companion URL | none |
 | `PathGuard.checkStrayAppleDouble(_:)` | `._` file in Music/ or the playlist folder → approved URL (AppleDouble signature required) | none |
 | `CardFileSystem.removeStrayAppleDoubleFiles()` | end-of-sync sweep of `._` files in Music/ and the playlist folder | deletes those files only |
-| `CardFileSystem` | `copyFromMac`, `move`, `removeFile`, `writeAtomically`, `createDirectory`, `removeEmptyFolders`, `removeAppleDoubleCompanion`, `cleanTempFolder` | **the only card writes**, each guarded |
+| `CardFileSystem` | `copyFromMac`, `move`, `removeFile`, `writeAtomically`, `createDirectory`, `removeEmptyFolders`, `removeAppleDoubleCompanion`, `cleanTempFolder`; deletes and renames try both Unicode forms of a name (`inEitherNameForm`) | **the only card writes**, each guarded |
 | `SyncManifest.load` / `save` | card ↔ record of managed songs, playlist files, playlist fingerprints and covers (newer fields are optional, so older manifests load) | `save` writes `.q2sync/manifest.json` atomically |
 | `PlaylistNaming.disambiguate(_:folders:)` | selected playlists → same-named ones in a folder renamed "Folder - Name" | none |
 | `PlaylistImportRule.needsImport(...)` / `digest` | a playlist's bytes + its last fingerprint → whether it goes up for the Q2's Import (with the setting on, only changed playlists are added to `_explaylist_data`; unchanged ones come out only when `SyncOptions.playlistsWereImported` is set from the sync window's checkbox) | none |
@@ -791,6 +791,15 @@ staging folder, never inside `~/Music` or the media folder, never overwriting.
 - Source files are opened read-only (`FileHandle(forReadingFrom:)`).
 - Copies: temp file in `.q2sync/tmp` → flush → size check → keep dates → atomic
   rename.
+- Accented names: macOS's exFAT driver finds a name in either Unicode form
+  but deletes or renames it only in the form it was stored in. So every
+  `unlink`, `rmdir` and rename source goes through
+  `CardFileSystem.inEitherNameForm`: composed (NFC) first, then decomposed
+  (NFD) on `ENOENT` (#147). `ExFATNameTests` checks this on a real exFAT disk
+  image made with `hdiutil` (skipped if it can't be made); APFS ignores the
+  form, so a temp folder can't show it.
+- The sync log's `ERROR` lines end with `SyncExecutor.errorChain`: the error's
+  domain and code, then each `NSUnderlyingError`'s.
 - "Mac looks empty" guard before planning; a damaged manifest stops planning.
 - A card's first sync is never applied automatically.
 - Nothing is removed unless you tick it. Removals delete (there's no card

@@ -706,6 +706,8 @@ and the next sync leaves that kind of content on the card as it is:
 
 Every sync is recorded in a log. Click the **Show Log in Finder** link on the
 result to open a Finder window with the log selected, or go to your Q2's **General** tab › **Card** › **Show Logs in Finder**.
+Each `ERROR` line ends with the error's codes in brackets, for example
+`[NSPOSIXErrorDomain 2]`, which help when reporting a problem.
 
 **Where things go on the card:**
 - Music: `Music/Artist/Album/`.
