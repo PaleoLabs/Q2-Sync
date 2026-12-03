@@ -44,6 +44,11 @@ final class LibraryModel {
     /// Result of the "Mac looks empty" check for the current snapshot.
     private(set) var health: LibraryHealth?
 
+    /// Songs whose MP3 tags are ID3v2.2, which the Q2 lists under
+    /// "Unknown Artist" (#150). Filled in the background after each read,
+    /// so it starts empty.
+    private(set) var oldTagTrackIDs: Set<PersistentID> = []
+
     /// How long the last load took, for the prototype's diagnostics.
     private(set) var lastLoadDuration: Duration?
 
@@ -169,6 +174,19 @@ final class LibraryModel {
         lastLoadDuration = duration
         state = .loaded
         logSummary(loaded)
+        findOldTags(in: loaded)
+    }
+
+    /// Fills `oldTagTrackIDs` off the main thread. Reads the first 10 bytes
+    /// of each MP3; a newer read replaces the result.
+    private func findOldTags(in loaded: LibrarySnapshot) {
+        let load = loadCount
+        let tracks = loaded.tracks
+        Task { [weak self] in
+            let ids = await Task.detached(priority: .utility) { OldTagCheck.oldTagTrackIDs(in: tracks) }.value
+            guard let self, self.loadCount == load else { return }
+            self.oldTagTrackIDs = ids
+        }
     }
 
     // MARK: - Diagnostics

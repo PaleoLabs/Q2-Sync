@@ -4,6 +4,9 @@ Release notes for each Q2 Sync build. Downloads are on [Releases](https://github
 
 ## Unreleased
 
+### Added
+- **Q2 Sync flags old MP3 tags the Q2 can't read.** MP3s ripped with iTunes 7 or earlier often have ID3v2.2 tags. Music reads them, but the Q2 lists these songs under **Unknown Artist**. After reading your library, Q2 Sync checks each MP3's tag version. The Music browser's sidebar footer counts these songs (**Old MP3 tags**), and **Song Info** flags each one and says how to fix it: in Music, select the songs and choose **File › Convert › Convert ID3 Tags…**, then **v2.3**. The next sync copies them again. Q2 Sync still never changes your song files. ([#150](https://github.com/PaleoLabs/Q2-Sync/issues/150))
+
 ### Fixed
 - **Grant Access… no longer resets your Q2's settings.** Granting access again to a card Q2 Sync already knows (on your Q2's **General** tab) now only renews the permission. Before, it also cleared the card's music, audiobook, podcast and photo choices, auto-sync, covers, playlist import and firmware settings, and made the next automatic sync stop for review as if the card were new. ([#146](https://github.com/PaleoLabs/Q2-Sync/issues/146))
 - **A first sync with a problem file still counts.** If a card's first sync ran to the end but one file had a problem ("Sync Finished with Problems"), the next sync no longer says "This is your first sync with this card", and automatic syncs no longer stop for review as if the card were new. A sync you stop, or one stopped by a serious problem, still doesn't count. ([#148](https://github.com/PaleoLabs/Q2-Sync/issues/148))

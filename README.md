@@ -107,7 +107,8 @@ The **Music Library** browser marks what's on your Q2, what the next sync adds
 and what can't be copied, even with the Q2 unplugged. Search it by artist,
 album, genre, playlist or song (**⌘F**). Double-click a song or press **⌘I** to
 open or close **Song Info**: its artwork, tags, file details and plays, with
-**Show in Finder**.
+**Show in Finder**. Old MP3 tags the Q2 can't read (ID3v2.2, which make songs
+show as Unknown Artist) are flagged, with how to fix them in Music.
 
 ### 👀 See every change before it happens
 The **Ready to Sync** preview lists every song, audiobook, podcast episode and photo that will be

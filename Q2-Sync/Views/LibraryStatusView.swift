@@ -70,6 +70,14 @@ struct LibraryStatusView: View {
                 }
             }
 
+            if !library.oldTagTrackIDs.isEmpty {
+                HStack {
+                    Image(systemName: "tag").foregroundStyle(.orange)
+                    Text("Old MP3 tags: \(library.oldTagTrackIDs.count.formatted())")
+                }
+                .help(OldTagCheck.fixText)
+            }
+
             HealthLabel(health: library.health, healthyText: "Library looks healthy")
 
             if let duration = library.lastLoadDuration {

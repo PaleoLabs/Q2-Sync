@@ -75,7 +75,7 @@ flowchart TB
 | Folder | What's in it |
 | --- | --- |
 | `Q2-Sync/Core/Models` | Plain values: `Track`, `Playlist`, `LibrarySnapshot`, `SyncSelection` |
-| `Q2-Sync/Core/Library` | Reading Apple Music: `LibrarySource`, `ITunesLibrarySource` (also `LibraryArtworkReader`, which reads album artwork for covers, read-only), `FixtureLibrarySource`, `LibraryHealthCheck`; `ContentHealthCheck.swift` (`AudiobookHealthCheck`, `PodcastHealthCheck`, `PhotoHealthCheck`, `ReadTimeWording`) |
+| `Q2-Sync/Core/Library` | Reading Apple Music: `LibrarySource`, `ITunesLibrarySource` (also `LibraryArtworkReader`, which reads album artwork for covers, read-only), `FixtureLibrarySource`, `LibraryHealthCheck`, `OldTagCheck`; `ContentHealthCheck.swift` (`AudiobookHealthCheck`, `PodcastHealthCheck`, `PhotoHealthCheck`, `ReadTimeWording`) |
 | `Q2-Sync/Core/Device` | Device facts: `DeviceProfile`, `ReservedItemRules`, `VolumeInfo`, `CardConnection`, `DeviceStore`, `FirmwareUpdates`, `FirmwareSources`, `FirmwareImage`, `ZipExtractor` |
 | `Q2-Sync/Core/SyncEngine` | Planning, diffing, copying, playlists, path guard, safety |
 | `Q2-Sync/Core/Help` | `UserGuide`: reading the user guide for the help window |
@@ -284,6 +284,11 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   JSON).
 - **`LibraryHealthCheck.evaluate(_:) -> LibraryHealth`** · the "Mac looks
   empty" guard. Threshold: `maximumMissingFraction = 0.10`.
+- **`OldTagCheck.oldTagTrackIDs(in:)`** · syncable `.mp3` songs whose file
+  starts with an ID3v2.2 header (reads 10 bytes each, never writes). The Q2
+  lists them under Unknown Artist (#150). `LibraryModel` runs it detached
+  after each read into `oldTagTrackIDs`; `LibraryStatusView` counts them and
+  `SongInspectorView` flags one, both with `OldTagCheck.fixText`.
 - **`AudiobookHealthCheck.evaluate(_:selection:folder:)`** · Apple Books'
   folder is reachable, and no more than 10% of the chosen books (all books
   with `selection: nil`) have missing files; cloud-only and protected books
