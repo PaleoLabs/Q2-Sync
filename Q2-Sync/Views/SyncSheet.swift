@@ -82,6 +82,10 @@ struct SyncPreviewView: View {
 
     /// Shows the "remove more than 20%?" confirmation.
     @State private var confirmingLargeRemoval = false
+    /// Measured heights of the header and counts, and of the footer, so
+    /// the sheet can grow to keep the list a usable size.
+    @State private var aboveListHeight: CGFloat = 0
+    @State private var footerHeight: CGFloat = 0
 
     /// Shows the "permanently delete card-only files?" confirmation.
     @State private var confirmingDeletes = false
@@ -171,21 +175,25 @@ struct SyncPreviewView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-                .padding(20)
-            if showsDetails {
-                Divider()
-                counts
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 14)
-                if !hasNothingToList {
+            VStack(alignment: .leading, spacing: 0) {
+                header
+                    .padding(20)
+                if showsDetails {
                     Divider()
-                    details
+                    counts
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 14)
                 }
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { aboveListHeight = $0 }
+            if showsDetails && !hasNothingToList {
+                Divider()
+                details
             }
             Divider()
             footer
                 .padding(16)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { footerHeight = $0 }
         }
         .frame(width: 660, height: showsDetails && !hasNothingToList ? detailsHeight : nil)
         // Grows downward otherwise; keep it centred like when it opened.
@@ -630,10 +638,18 @@ struct SyncPreviewView: View {
 
     /// Sheet height with Details open: 725 pt, less on a short screen
     /// (never under 600) so the sheet stays inside the window it hangs from.
+    /// Taller when the warnings and counts above the list would leave it
+    /// less than `minimumListHeight` (issue #154), up to the screen's height.
     private var detailsHeight: CGFloat {
         let screen = NSScreen.main?.visibleFrame.height ?? 900
-        return min(725, max(600, screen - 140))
+        let tallest = max(600, screen - 140)
+        let usual = min(725, tallest)
+        let needed = aboveListHeight + footerHeight + 2 + Self.minimumListHeight
+        return min(tallest, max(usual, needed))
     }
+
+    /// The list always has room for several rows.
+    private static let minimumListHeight: CGFloat = 220
 
     // MARK: Details
 
