@@ -606,8 +606,9 @@ a line to see how long the last read took. Click a line to
 browse it (Artists, Books, Episodes or Albums). On those pages, the bottom of the
 sidebar has more detail about that place instead, such as the Music
 library's song and playlist counts (playlist folders aren't counted, as on
-the Q2 page's Music tab). If any of your MP3s have old tags the Q2 can't
-read, the Music library's box also counts them under **Old MP3 tags**: see
+the Q2 page's Music tab). If any of your MP3s have old tags your Q2 can't
+read, the Music library's box also counts them under **Old MP3 tags**
+(not shown when all your Q2s run Q2 Pod 1.9.9 or later): see
 [the FAQ](#11-frequently-asked-questions).
 
 **"Looks healthy"** means Q2 Sync trusts what it read. If something is
@@ -1176,14 +1177,18 @@ They're either protected by DRM or only in iCloud (not downloaded to your Mac).
 
 **Why does the Q2 list some songs under "Unknown Artist"?**
 Their MP3 files have old tags (ID3v2.2), usually from iTunes 7 or earlier.
-Music reads these tags, but the Q2 doesn't. Q2 Sync copies song files exactly
+Music reads these tags, but Q2 Pod before 1.9.9 doesn't (and stock firmware
+may not). Q2 Pod 1.9.9 and later read them: update your Q2's firmware, then on
+the Q2 choose **Update Library › Scan music now** once. Otherwise, Q2 Sync copies song files exactly
 as they are, so fix the tags in Music: select the songs and choose
 **File › Convert › Convert ID3 Tags…**, then **v2.3**. Converting songs that
 already have newer tags does no harm, so you can select all your MP3s. The
 next sync copies the fixed songs again. Then, on the Q2, choose
 **Update Library › Scan music now**. The bottom of the Music browser's
 sidebar counts these songs (**Old MP3 tags**), and **Song Info** flags each
-one.
+one, unless every Q2 you've set up runs Q2 Pod 1.9.9 or later (its
+**Installed version** in the firmware section). If the version isn't filled
+in, Q2 Sync can't tell, so it keeps flagging them.
 
 **Does Q2 Sync work with an Apple Music subscription?**
 Only for the music files you own. Your subscription doesn't stop Q2 Sync from

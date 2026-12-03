@@ -5,7 +5,9 @@
 //  PURPOSE
 //  Finds MP3s whose tags are ID3v2.2, the version iTunes 7 and earlier
 //  wrote. Music reads them fine, but the Q2 shows these songs under
-//  "Unknown Artist" (#150). Q2 Sync copies song files unchanged, so the fix
+//  "Unknown Artist" (#150). Q2 Pod 1.9.9 and later read them (#155), so
+//  `advice(for:)` decides from your cards' firmware whether to flag them
+//  and what to say. Q2 Sync copies song files unchanged, so the other fix
 //  is in Music: File → Convert → Convert ID3 Tags… → v2.3.
 //
 //  HOW IT FITS
@@ -20,10 +22,55 @@ import Foundation
 /// Spots MP3s tagged with ID3v2.2.
 enum OldTagCheck {
 
-    /// What the user should do, shown in the footer's tooltip and Song Info.
-    static let fixText = "The Q2 can't read these old MP3 tags (ID3v2.2) and lists the songs under Unknown Artist. "
-        + "To fix them, select the songs in Music and choose File → Convert → Convert ID3 Tags…, then v2.3. "
-        + "The next sync copies them again."
+    /// The first Q2 Pod release that reads ID3v2.2 tags.
+    static let firstQ2PodReadingOldTags = FirmwareVersion("1.9.9")!
+
+    /// Whether to flag old tags, and what to tell the user.
+    enum Advice: Equatable, Sendable {
+        /// Every Q2 reads them: don't flag.
+        case none
+        /// Every Q2 runs Q2 Pod, some older than 1.9.9 (or the version
+        /// isn't known): updating the firmware fixes it.
+        case updateQ2Pod
+        /// Stock firmware, or no Q2 set up: convert the tags in Music.
+        case convertTags
+
+        /// Shown in the footer's tooltip and Song Info; `nil` for `.none`.
+        var text: String? {
+            switch self {
+            case .none:
+                return nil
+            case .updateQ2Pod:
+                return "Q2 Pod before 1.9.9 can't read these old MP3 tags (ID3v2.2) and lists the songs under Unknown Artist. "
+                    + "Q2 Pod 1.9.9 and later read them: update your Q2, then run Update Library on it once. "
+                    + "Or select the songs in Music and choose File → Convert → Convert ID3 Tags…, then v2.3; "
+                    + "the next sync copies them again."
+            case .convertTags:
+                return "The Q2 may not read these old MP3 tags (ID3v2.2) and list the songs under Unknown Artist. "
+                    + "To fix them, select the songs in Music and choose File → Convert → Convert ID3 Tags…, then v2.3. "
+                    + "The next sync copies them again. (Q2 Pod 1.9.9 and later read them as they are.)"
+            }
+        }
+    }
+
+    /// What to say about old tags, given the Q2s set up on this Mac.
+    ///
+    /// A card counts as reading them only when it's known to run Q2 Pod and
+    /// its Installed version (set when you type it or install firmware) is 1.9.9 or
+    /// later. Any stock card, or a card whose firmware is in doubt, means
+    /// converting the tags, which works on every firmware.
+    ///
+    /// - Parameter devices: The known cards.
+    static func advice(for devices: [KnownDevice]) -> Advice {
+        guard !devices.isEmpty else { return .convertTags }
+        var needsUpdate = false
+        for device in devices {
+            guard device.knownFirmware == .q2Pod else { return .convertTags }
+            let version = device.installedFirmwareVersion.flatMap(FirmwareVersion.init)
+            if version.map({ $0 < firstQ2PodReadingOldTags }) ?? true { needsUpdate = true }
+        }
+        return needsUpdate ? .updateQ2Pod : .none
+    }
 
     /// The ID3v2 major version at the start of a file: 2, 3 or 4, or `nil`
     /// when the file has no ID3v2 tag or can't be read.

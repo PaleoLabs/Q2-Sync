@@ -296,7 +296,13 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   starts with an ID3v2.2 header (reads 10 bytes each, never writes). The Q2
   lists them under Unknown Artist (#150). `LibraryModel` runs it detached
   after each read into `oldTagTrackIDs`; `LibraryStatusView` counts them and
-  `SongInspectorView` flags one, both with `OldTagCheck.fixText`.
+  `SongInspectorView` flags one, both with the text of
+  `DeviceMonitor.oldTagAdvice`.
+- **`OldTagCheck.advice(for:) -> OldTagCheck.Advice`** · from the known
+  cards (#155): `.none` when every card is known to run Q2 Pod ≥ 1.9.9
+  (`installedFirmwareVersion`), which reads v2.2 tags; `.updateQ2Pod` when all
+  run Q2 Pod but some are older or unversioned; `.convertTags` for any stock
+  or in-doubt card, or none. `Advice.text` is the flag's wording (`nil` hides it).
 - **`AudiobookHealthCheck.evaluate(_:selection:folder:)`** · Apple Books'
   folder is reachable, and no more than 10% of the chosen books (all books
   with `selection: nil`) have missing files; cloud-only and protected books

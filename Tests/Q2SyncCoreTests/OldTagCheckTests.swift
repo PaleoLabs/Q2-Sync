@@ -4,7 +4,8 @@
 //
 //  PURPOSE
 //  Unit tests for spotting MP3s with ID3v2.2 tags, which the Q2 lists
-//  under "Unknown Artist" (#150).
+//  under "Unknown Artist" (#150), and for deciding from your Q2s'
+//  firmware whether to flag them (#155).
 //
 //  SAFETY
 //  Temporary folders only. Never touches the Music library.
@@ -58,5 +59,35 @@ struct OldTagCheckTests {
             track("noFile", nil, .cloudOnly),
         ]
         #expect(OldTagCheck.oldTagTrackIDs(in: tracks) == ["old", "oldUpper"])
+    }
+
+    private func card(_ firmware: FirmwareKind, _ version: String?) -> KnownDevice {
+        var device = KnownDevice(volumeUUID: UUID().uuidString, name: "Q2", firmware: firmware, bookmarkData: Data(),
+                                 addedDate: .now, hasCompletedFirstSync: true)
+        device.installedFirmwareVersion = version
+        return device
+    }
+
+    @Test("Q2 Pod 1.9.9 and later read old tags, so they aren't flagged")
+    func newQ2PodNotFlagged() {
+        #expect(OldTagCheck.advice(for: [card(.q2Pod, "1.9.9")]) == .none)
+        #expect(OldTagCheck.advice(for: [card(.q2Pod, "v2.0"), card(.q2Pod, "1.10.0")]) == .none)
+        #expect(OldTagCheck.Advice.none.text == nil)
+    }
+
+    @Test("Older or unknown Q2 Pod versions say to update")
+    func oldQ2PodUpdates() {
+        #expect(OldTagCheck.advice(for: [card(.q2Pod, "1.9.8")]) == .updateQ2Pod)
+        #expect(OldTagCheck.advice(for: [card(.q2Pod, nil)]) == .updateQ2Pod)
+        #expect(OldTagCheck.advice(for: [card(.q2Pod, "1.9.9"), card(.q2Pod, "1.8.5")]) == .updateQ2Pod)
+        #expect(OldTagCheck.Advice.updateQ2Pod.text?.contains("Update Library") == true)
+    }
+
+    @Test("Stock firmware or no Q2 say to convert the tags")
+    func stockConverts() {
+        #expect(OldTagCheck.advice(for: []) == .convertTags)
+        #expect(OldTagCheck.advice(for: [card(.stock, nil)]) == .convertTags)
+        #expect(OldTagCheck.advice(for: [card(.q2Pod, "1.9.9"), card(.stock, "1.9.9")]) == .convertTags)
+        #expect(OldTagCheck.Advice.convertTags.text?.contains("Convert ID3 Tags") == true)
     }
 }

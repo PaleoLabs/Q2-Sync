@@ -19,6 +19,9 @@ struct LibraryStatusView: View {
     /// The model to summarise.
     let library: LibraryModel
 
+    /// Whether to flag old MP3 tags, from your Q2s' firmware (#155).
+    let oldTagAdvice: OldTagCheck.Advice
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             switch library.state {
@@ -70,12 +73,12 @@ struct LibraryStatusView: View {
                 }
             }
 
-            if !library.oldTagTrackIDs.isEmpty {
+            if !library.oldTagTrackIDs.isEmpty, let fixText = oldTagAdvice.text {
                 HStack {
                     Image(systemName: "tag").foregroundStyle(.orange)
                     Text("Old MP3 tags: \(library.oldTagTrackIDs.count.formatted())")
                 }
-                .help(OldTagCheck.fixText)
+                .help(fixText)
             }
 
             HealthLabel(health: library.health, healthyText: "Library looks healthy")

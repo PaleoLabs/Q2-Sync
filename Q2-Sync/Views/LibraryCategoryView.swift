@@ -177,7 +177,7 @@ struct LibraryCategoryView: View {
             let song = selectedSongs.count == 1 ? selectedSongs.first : nil
             SongInspectorView(track: song, selectedCount: selectedSongs.count,
                               placement: song.flatMap { marks?.placement(of: $0.id) },
-                              library: library)
+                              library: library, oldTagAdvice: devices.oldTagAdvice)
                 .inspectorColumnWidth(min: 220, ideal: 260, max: 300)
         }
         .toolbar {

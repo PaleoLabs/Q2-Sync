@@ -31,6 +31,9 @@ struct SongInspectorView: View {
 
     let library: LibraryModel
 
+    /// Whether to flag old MP3 tags, from your Q2s' firmware (#155).
+    let oldTagAdvice: OldTagCheck.Advice
+
     /// The artwork, loaded when the song changes.
     @State private var artwork: NSImage?
 
@@ -123,9 +126,9 @@ struct SongInspectorView: View {
                 Text(track.unavailableReason).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if library.oldTagTrackIDs.contains(track.id) {
+            if library.oldTagTrackIDs.contains(track.id), let fixText = oldTagAdvice.text {
                 Label("Old MP3 tags (ID3v2.2)", systemImage: "tag").foregroundStyle(.orange)
-                Text(OldTagCheck.fixText).foregroundStyle(.secondary)
+                Text(fixText).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let placement {

@@ -260,7 +260,7 @@ struct RootView: View {
                 } else if autoSync.navigation.selection == .photos {
                     PhotoStatusView(model: autoSync.photos)
                 } else {
-                    LibraryStatusView(library: library)
+                    LibraryStatusView(library: library, oldTagAdvice: devices.oldTagAdvice)
                 }
             }
             .padding(10)
