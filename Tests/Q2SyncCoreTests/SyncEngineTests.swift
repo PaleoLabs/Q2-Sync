@@ -416,6 +416,112 @@ struct SyncExecutorTests {
         let found = Set(CardScanner.scan(folder: "", on: card.fileSystem).values.map(\.path))
         #expect(found == ["Music/a.mp3", "Old/b.mp3"])
     }
+
+    // MARK: Names freed by this sync (issue #152)
+
+    /// A song whose plain name is held by an older 50-byte file on the
+    /// card: an orphaned song (gone from the library) or an extra copy.
+    /// Plans the sync and runs it with `action` for the old file.
+    func syncOverOldFile(orphaned: Bool, action: CardOnlyAction, copier: Bool = true)
+        async throws -> (card: TestCard, plain: CardPath, plan: SyncPlan, report: SyncReport, manifest: SyncManifest) {
+        let card = try TestCard()
+        let mac = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: mac) }
+        let logs = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: logs) }
+        let song = try track("NEW", "Wildflowers", try makeSource(mac, "new.m4a", bytes: 100))
+        let layout = CardLayout(profile: .q2Pod)
+        let plain = layout.preferredPath(for: song)
+        try putOnCard(card, plain, bytes: 50)
+
+        var manifest = SyncManifest()
+        if orphaned { manifest.entries["OLD"] = makeEntry(plain, size: 50) }
+        var plan = SyncPlanner.plan(selection: resolved([song]), allSelectedIDs: ["NEW"], manifest: manifest,
+                                    cardFiles: CardScanner.scan(folder: "Music", on: card.fileSystem),
+                                    libraryIDs: ["NEW"], layout: layout)
+        plan.cardOnly = [CardOnlyItem(path: plain, size: 50,
+                                      origin: orphaned ? .removedFromLibrary(trackID: "OLD") : .unmanaged)]
+        let options = SyncOptions(largeRemovalConfirmed: true, cardOnlyActions: [plain: action])
+
+        var executor = SyncExecutor(fileSystem: card.fileSystem, deviceName: "Test", logsDirectory: logs)
+        if copier {
+            executor.recoveryCopier = RecoveryCopier(stagingFolder: try makeTempFolder(),
+                                                     protectedFolders: [try makeTempFolder()])
+        }
+        let report = await executor.run(plan: plan, manifest: manifest, options: options) { _ in }
+        return (card, plain, plan, report, try SyncManifest.load(from: card.fileSystem))
+    }
+
+    @Test("A song takes the plain name of an orphaned song the user deletes in the same sync")
+    func orphanDeletedFreesName() async throws {
+        let (card, plain, plan, report, manifest) = try await syncOverOldFile(orphaned: true, action: .delete)
+        defer { card.cleanUp() }
+        let variant = CardLayout.variant(of: plain, number: 2)
+        #expect(plan.copies.first?.destination == variant, "Planned before the choice: \" (2)\"")
+        #expect(plan.reclaimedNames(freed: plan.pathsFreed(by: SyncOptions(largeRemovalConfirmed: true,
+                                                                          cardOnlyActions: [plain: .delete])))
+                == ["NEW": plain], "The preview shows the plain name")
+        #expect(report.succeeded && report.cardOnlyRemoved == 1 && report.added == 1)
+        // The old file was deleted first, then the new song copied to its name.
+        #expect(card.fileSystem.fileSize(at: plain) == 100)
+        #expect(!card.fileSystem.fileExists(at: variant))
+        #expect(manifest.entries["NEW"]?.path == plain)
+        #expect(manifest.entries["OLD"] == nil)
+    }
+
+    @Test("A song keeps its \" (2)\" name when the user keeps the old file")
+    func orphanKeptKeepsVariant() async throws {
+        let (card, plain, plan, report, manifest) = try await syncOverOldFile(orphaned: true, action: .leave)
+        defer { card.cleanUp() }
+        let variant = CardLayout.variant(of: plain, number: 2)
+        #expect(plan.reclaimedNames(freed: plan.pathsFreed(by: SyncOptions(largeRemovalConfirmed: true))).isEmpty)
+        #expect(report.succeeded)
+        #expect(card.fileSystem.fileSize(at: plain) == 50, "The kept file is never overwritten")
+        #expect(card.fileSystem.fileSize(at: variant) == 100)
+        #expect(manifest.entries["NEW"]?.path == variant)
+    }
+
+    @Test("A song takes the plain name of an extra card copy the user deletes")
+    func extraCopyDeletedFreesName() async throws {
+        let (card, plain, _, report, manifest) = try await syncOverOldFile(orphaned: false, action: .delete)
+        defer { card.cleanUp() }
+        #expect(report.succeeded)
+        #expect(card.fileSystem.fileSize(at: plain) == 100)
+        #expect(!card.fileSystem.fileExists(at: CardLayout.variant(of: plain, number: 2)))
+        #expect(manifest.entries["NEW"]?.path == plain)
+    }
+
+    @Test("A song keeps its \" (2)\" name when Move to Mac can't copy the old file, so it stays")
+    func failedMoveKeepsVariant() async throws {
+        let (card, plain, _, report, manifest) = try await syncOverOldFile(orphaned: true, action: .moveToMac,
+                                                                         copier: false)
+        defer { card.cleanUp() }
+        let variant = CardLayout.variant(of: plain, number: 2)
+        #expect(report.cardOnlyMovedToMac == 0)
+        #expect(card.fileSystem.fileSize(at: plain) == 50, "The file left on the card is never overwritten")
+        #expect(card.fileSystem.fileSize(at: variant) == 100)
+        #expect(manifest.entries["NEW"]?.path == variant)
+    }
+
+    @Test("The preview keeps \" (2)\" while deletes are held back by the 20% limit")
+    func heldBackRemovalsFreeNothing() {
+        var plan = SyncPlan()
+        plan.managedSongsOnCard = 1
+        plan.cardOnly = [CardOnlyItem(path: "Music/A/B/1.m4a", size: 1, origin: .removedFromLibrary(trackID: "OLD"))]
+        let actions: [CardPath: CardOnlyAction] = ["Music/A/B/1.m4a": .delete]
+        #expect(plan.pathsFreed(by: SyncOptions(cardOnlyActions: actions)).isEmpty)
+        #expect(plan.pathsFreed(by: SyncOptions(largeRemovalConfirmed: true, cardOnlyActions: actions))
+                == ["music/a/b/1.m4a"])
+    }
+
+    @Test("When two songs want the same freed name, only the first gets it")
+    func freedNameGoesToOneSong() {
+        let a = makeCopyableTrack(id: "A", title: "One"), b = makeCopyableTrack(id: "B", title: "One")
+        var plan = SyncPlan()
+        plan.copies = [CopyOperation(kind: .add, track: a, destination: "Music/x (2).m4a", obsoletePath: nil,
+                                     reason: nil, preferred: "Music/x.m4a"),
+                       CopyOperation(kind: .add, track: b, destination: "Music/x (3).m4a", obsoletePath: nil,
+                                     reason: nil, preferred: "Music/x.m4a")]
+        #expect(plan.reclaimedNames(freed: [CardLayout.caseKey("Music/x.m4a")]) == ["A": "Music/x.m4a"])
+    }
 }
 
 @Suite("Sync summary")

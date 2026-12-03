@@ -191,6 +191,14 @@ sequenceDiagram
 7. **Plan.** `SyncPlanner.plan` diffs selection and card: add, update, move
    (rename), adopt (an identical file already there), remove (deselected songs
    Q2 Sync manages), orphaned (songs gone from the library), playlists.
+   A song whose name is held by a card file gets a " (2)" name and keeps the
+   plain one in `CopyOperation.preferred` / `MoveOperation.preferred`. The
+   plan is made before the user chooses what to delete, so
+   `SyncPlan.reclaimedNames(freed:)` hands the plain name back when this
+   sync deletes that file (#152): the preview passes `pathsFreed(by:)` (the
+   user's choices, nothing while removals are held back by the 20% limit),
+   the executor the paths it actually deleted, and it checks
+   `CardFileSystem.fileExists(at:)` again before each copy or rename.
    `PlaylistWriter.dropUnchangedWrites` skips playlists already up to date.
 8. **Card-only music.** `CardOnlyFinder.find` lists audio files Q2 Sync doesn't
    manage plus orphaned songs. Files the plan adopts (library songs already on
@@ -410,6 +418,7 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 | `CardVerifier.verify(manifest:tracks:fileSystem:onProgress:)` / `repairPlan` | managed songs → byte-for-byte comparison with the Mac → `VerifyResult`; failed songs → a copies-only `SyncPlan` | none (reads only) |
 | `CardScanner.scan(folder:on:)` / `files(in:from:)` | card folder → files keyed by case-insensitive path (reserved items skipped); `files(in:from:)` takes one top-level folder from a whole-card scan | none |
 | `SyncPlanner.plan(...)` | selection + manifest + card listing → `SyncPlan` | none |
+| `SyncPlan.pathsFreed(by:)` / `reclaimedNames(freed:)` / `removalsAllowed(options:)` | choices or deleted paths → plain names for songs planned with " (2)" (#152) | none |
 | `PlaylistWriter.plan` / `render` / `dropUnchangedWrites` | playlists → file paths and M3U bytes | none |
 | `CardOnlyFinder.find` / `markLibraryMatches`, `AudioTagReader.fillTags` | card listing → `[CardOnlyItem]` | reads tags only |
 | `SyncSafety.assess(...)` | plan + choices → `SafetyAssessment` (blockers, first sync, >20% removal) | none |

@@ -798,6 +798,15 @@ right-click it to copy the path. The choices are:
 A line under the heading counts what you've chosen (deletes in red), and
 the **Sync** button says how many files it will delete.
 
+**A new song with an old song's name.** When you replace songs in Music
+(for example **File › Convert › Create AAC Version** of Apple Lossless songs,
+then delete the originals), the new song's name on the card is the old
+file's name. While you keep the old file, the new song is copied next to it
+with " (2)" added, so nothing you keep is overwritten. Choose **Delete from
+Card** or **Move to Mac** for the old file and the new song gets the plain
+name: the old file is deleted first, then the new one copied. The **Add**
+list in Details shows the name each song will get with your current choices.
+
 **Music you copied to the card yourself** (in Finder, say) is recognized on
 the first sync. A file in the card's `Music` folder that's the same song as
 one you sync (same title, artist and length) and exactly the same file (same

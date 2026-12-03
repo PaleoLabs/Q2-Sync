@@ -209,9 +209,7 @@ struct SyncExecutor: Sendable {
         // Defence in depth: removals above the threshold need confirmation,
         // whatever the UI did. This covers planned removals AND card-only
         // files set to move to the Mac or delete.
-        let fraction = plan.removalFraction(cardOnlyActions: options.cardOnlyActions,
-                                            includeRemovals: options.applyRemovals)
-        let removalsAllowed = fraction <= SyncSafety.largeRemovalThreshold || options.largeRemovalConfirmed
+        let removalsAllowed = plan.removalsAllowed(options: options)
         let removals = (options.applyRemovals && removalsAllowed) ? plan.removals : []
         // Audiobook files: replaced parts of wanted books always go; books
         // no longer wanted only with the same choice and limit as songs.
@@ -272,6 +270,9 @@ struct SyncExecutor: Sendable {
         // Files set to "Move to Mac" whose copy worked (or was already
         // there); only these are deleted from the card.
         var movedToMac = Set<CardPath>()
+        // Paths (`caseKey`) this sync deleted, so songs given a " (2)" name
+        // because of them get their plain name back (issue #152).
+        var freedKeys = Set<String>()
         // Songs synced earlier that left the library and that the user chose
         // to leave stay recorded in the manifest, so they're offered again.
 
@@ -329,6 +330,7 @@ struct SyncExecutor: Sendable {
                         log.write("DELETE (card-only)  \(item.path)")
                     }
                     if case .removedFromLibrary(let trackID) = item.origin { manifest.entries[trackID] = nil }
+                    freedKeys.insert(CardLayout.caseKey(item.path))
                     fileSystem.removeEmptyFolders(above: item.path)
                 } catch let error where Self.isPerSongError(error) {
                     record(error, path: item.path, in: &report, log: log)
@@ -347,6 +349,7 @@ struct SyncExecutor: Sendable {
                     report.removed += 1
                     log.write("REMOVE  \(removal.entry.path)")
                     manifest.entries[removal.trackID] = nil
+                    freedKeys.insert(CardLayout.caseKey(removal.entry.path))
                     fileSystem.removeEmptyFolders(above: removal.entry.path)
                 } catch let error where Self.isPerSongError(error) {
                     record(error, path: removal.entry.path, in: &report, log: log)
@@ -359,6 +362,20 @@ struct SyncExecutor: Sendable {
                 publish(force: true)
             }
             for id in plan.forgottenEntries { manifest.entries[id] = nil }
+
+            // Plain names freed above. Checked on the card again right
+            // before use: a copy replaces whatever is at its destination,
+            // so a file still there (a delete that found nothing under that
+            // spelling) keeps the song's " (2)" name.
+            let reclaimed = plan.reclaimedNames(freed: freedKeys)
+            func finalPath(_ id: PersistentID, planned: CardPath) -> CardPath {
+                guard let plain = reclaimed[id] else { return planned }
+                guard !fileSystem.fileExists(at: plain) else {
+                    log.write("NAME KEPT  \(planned): a file is still at \(plain)")
+                    return planned
+                }
+                return plain
+            }
 
             // 3. Adoptions.
             for adoption in plan.adoptions {
@@ -374,12 +391,13 @@ struct SyncExecutor: Sendable {
                 try Task.checkCancellation()
                 progress.currentItem = "Renaming “\(move.track.title)”"
                 publish()
+                let to = finalPath(move.track.id, planned: move.to)
                 do {
-                    try fileSystem.move(move.from, to: move.to)
-                    manifest.entries[move.track.id]?.path = move.to
+                    try fileSystem.move(move.from, to: to)
+                    manifest.entries[move.track.id]?.path = to
                     fileSystem.removeEmptyFolders(above: move.from)
                     report.moved += 1
-                    log.write("MOVE  \(move.from)  →  \(move.to)")
+                    log.write("MOVE  \(move.from)  →  \(to)")
                 } catch let error where Self.isPerSongError(error) {
                     record(error, path: move.from, in: &report, log: log)
                 }
@@ -392,22 +410,23 @@ struct SyncExecutor: Sendable {
                 progress.currentItem = "Copying “\(copy.track.title)”"
                 publish(force: true)
                 guard let source = copy.track.fileURL else { continue }
+                let destination = finalPath(copy.track.id, planned: copy.destination)
                 do {
-                    let size = try fileSystem.copyFromMac(source: source, to: copy.destination) { bytes in
+                    let size = try fileSystem.copyFromMac(source: source, to: destination) { bytes in
                         progress.bytesCopied += UInt64(bytes)
                         report.bytesCopied += UInt64(bytes)
                         publish()
                     }
-                    manifest.entries[copy.track.id] = Self.entry(for: copy.track, path: copy.destination, cardSize: size)
+                    manifest.entries[copy.track.id] = Self.entry(for: copy.track, path: destination, cardSize: size)
                     if let obsolete = copy.obsoletePath,
-                       CardLayout.caseKey(obsolete) != CardLayout.caseKey(copy.destination) {
+                       CardLayout.caseKey(obsolete) != CardLayout.caseKey(destination) {
                         try? fileSystem.removeFile(obsolete)
                         fileSystem.removeEmptyFolders(above: obsolete)
                     }
                     if copy.kind == .add { report.added += 1 } else { report.updated += 1 }
-                    log.write("\(copy.kind == .add ? "ADD" : "UPDATE")  \(copy.destination)  (\(SyncLog.size(size)))")
+                    log.write("\(copy.kind == .add ? "ADD" : "UPDATE")  \(destination)  (\(SyncLog.size(size)))")
                 } catch let error where Self.isPerSongError(error) {
-                    record(error, path: copy.destination, in: &report, log: log)
+                    record(error, path: destination, in: &report, log: log)
                 }
                 try finishOperation()
             }

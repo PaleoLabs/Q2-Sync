@@ -721,19 +721,24 @@ struct SyncPreviewView: View {
     /// (songs, not copied, playlists, covers). All start open.
     private var details: some View {
         let lists = filteredLists()
+        // Plain names freed by what the user chose to delete (issue #152):
+        // switching a file between Keep and Delete switches the " (2)" here.
+        let reclaimed = plan.reclaimedNames(freed: plan.pathsFreed(by: sync.options))
         return List {
             // Sections that need a choice first, then the order of the counts.
             removalSection(lists.removals)
             cardOnlySection(lists.cardOnly)
             collapsibleSection("add", "Add", lists.adds) { copy in
-                row(copy.track.title, detail: copy.destination, symbol: "plus.circle", color: .green)
+                row(copy.track.title, detail: reclaimed[copy.track.id] ?? copy.destination,
+                    symbol: "plus.circle", color: .green)
             }
             collapsibleSection("update", "Update", lists.updates) { copy in
-                row(copy.track.title, detail: "\(copy.destination) — \(copy.reason ?? "")",
+                row(copy.track.title, detail: "\(reclaimed[copy.track.id] ?? copy.destination) — \(copy.reason ?? "")",
                     symbol: "arrow.triangle.2.circlepath", color: .blue)
             }
             collapsibleSection("rename", "Rename", lists.moves) { move in
-                row(move.track.title, detail: "\(move.from) → \(move.to)", symbol: "pencil.circle", color: .purple)
+                row(move.track.title, detail: "\(move.from) → \(reclaimed[move.track.id] ?? move.to)",
+                    symbol: "pencil.circle", color: .purple)
             }
             collapsibleSection("skipped", "Can't Sync", lists.skipped) { track in
                 row("\(track.displayArtist) — \(track.title)", detail: track.unavailableReason,

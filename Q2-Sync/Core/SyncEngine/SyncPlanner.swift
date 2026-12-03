@@ -35,6 +35,15 @@
 //  A path already used by an unmanaged file (or by another managed song)
 //  is never chosen; the song gets a " (2)" name instead.
 //
+//  NAMES FREED BY THIS SYNC (issue #152)
+//  The plan is made before the user picks what to delete, so a song whose
+//  name belongs to a file this sync deletes (an Apple Lossless original
+//  replaced by its AAC version, an extra copy) first gets " (2)". The
+//  operation remembers its plain name (`preferred`); `reclaimedNames(freed:)`
+//  hands it back once that file is gone. The executor passes only paths
+//  it actually deleted and checks the card again before each copy, so a
+//  file the user kept is never overwritten.
+//
 
 import Foundation
 
@@ -50,6 +59,9 @@ struct CopyOperation: Sendable, Hashable, Identifiable {
     let obsoletePath: CardPath?
     /// Why an update is needed, for the preview and log.
     let reason: String?
+    /// The plain name, when `destination` is a " (n)" stand-in because a
+    /// card file held it at planning time (see `SyncPlan.reclaimedNames`).
+    var preferred: CardPath? = nil
     var id: String { track.id }
 }
 
@@ -58,6 +70,8 @@ struct MoveOperation: Sendable, Hashable, Identifiable {
     let track: Track
     let from: CardPath
     let to: CardPath
+    /// The plain name, when `to` is a " (n)" stand-in (see `CopyOperation.preferred`).
+    var preferred: CardPath? = nil
     var id: String { track.id }
 }
 
@@ -239,21 +253,24 @@ enum SyncPlanner {
 
             let destination = firstFreePath(for: preferred, taken: taken)
             taken.insert(CardLayout.caseKey(destination))
+            // Remembered so the name can be handed back if this sync deletes its file.
+            let standIn: CardPath? = destination == preferred ? nil : preferred
 
             if let entry = existing {
                 let onCard = cardFiles[CardLayout.caseKey(entry.path)]
                 let intact = onCard?.size == entry.cardSize
                 if intact && !sourceChanged(track: track, entry: entry) {
-                    plan.moves.append(MoveOperation(track: track, from: entry.path, to: destination))
+                    plan.moves.append(MoveOperation(track: track, from: entry.path, to: destination,
+                                                    preferred: standIn))
                 } else {
                     plan.copies.append(CopyOperation(kind: .update, track: track, destination: destination,
                                                      obsoletePath: onCard == nil ? nil : entry.path,
-                                                     reason: "Tags changed"))
+                                                     reason: "Tags changed", preferred: standIn))
                     plan.bytesFreedByUpdates += onCard?.size ?? 0
                 }
             } else {
                 plan.copies.append(CopyOperation(kind: .add, track: track, destination: destination,
-                                                 obsoletePath: nil, reason: nil))
+                                                 obsoletePath: nil, reason: nil, preferred: standIn))
             }
         }
 
@@ -317,6 +334,51 @@ enum SyncPlanner {
             if !taken.contains(CardLayout.caseKey(candidate)) { return candidate }
             number += 1
         }
+    }
+}
+
+// MARK: - Names freed by this sync
+
+extension SyncPlan {
+
+    /// `true` if removals may run: within the 20% limit, or confirmed.
+    func removalsAllowed(options: SyncOptions) -> Bool {
+        removalFraction(cardOnlyActions: options.cardOnlyActions, includeRemovals: options.applyRemovals)
+            <= SyncSafety.largeRemovalThreshold || options.largeRemovalConfirmed
+    }
+
+    /// The card paths (`caseKey`) the user's choices would delete: removals
+    /// of songs no longer synced, and card-only files set to delete or move
+    /// to the Mac. Nothing while removals are held back by the 20% limit.
+    /// For the preview; the executor passes what it actually deleted.
+    func pathsFreed(by options: SyncOptions) -> Set<String> {
+        guard removalsAllowed(options: options) else { return [] }
+        var keys = Set<String>()
+        if options.applyRemovals {
+            for removal in removals { keys.insert(CardLayout.caseKey(removal.entry.path)) }
+        }
+        for item in cardOnly where options.cardOnlyActions[item.path]?.removesFromCard == true {
+            keys.insert(CardLayout.caseKey(item.path))
+        }
+        return keys
+    }
+
+    /// Songs that got a " (n)" name only because a file this sync deletes
+    /// held their plain name: their plain name, by track ID. When two songs
+    /// want the same name, the first (renames, then copies) gets it.
+    ///
+    /// - Parameter freed: `caseKey`s of the paths deleted (or to be deleted).
+    func reclaimedNames(freed: Set<String>) -> [PersistentID: CardPath] {
+        guard !freed.isEmpty else { return [:] }
+        var names: [PersistentID: CardPath] = [:]
+        var claimed = Set<String>()
+        let wanted = moves.map { ($0.track.id, $0.preferred) } + copies.map { ($0.track.id, $0.preferred) }
+        for case let (id, preferred?) in wanted {
+            let key = CardLayout.caseKey(preferred)
+            guard freed.contains(key), claimed.insert(key).inserted else { continue }
+            names[id] = preferred
+        }
+        return names
     }
 }
 

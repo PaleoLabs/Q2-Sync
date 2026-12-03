@@ -81,6 +81,13 @@ struct CardFileSystem: Sendable {
         return UInt64(size)
     }
 
+    /// `true` if anything is at a card path. `stat` finds a name in either
+    /// Unicode form, and exFAT ignores case, so this sees the file however
+    /// its name is spelled.
+    func fileExists(at path: CardPath) -> Bool {
+        FileManager.default.fileExists(atPath: urlForReading(path).path)
+    }
+
     // MARK: - Folders
 
     /// Creates a folder and any missing parents, each one approved.
