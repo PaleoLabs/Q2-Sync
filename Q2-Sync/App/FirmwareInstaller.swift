@@ -24,7 +24,9 @@
 //  Before Q2 Pod goes on the card with no stock copy saved, the sheet
 //  explains why to get Shanling's file first and lets you choose it (it's
 //  checked and saved, not put on the card). You can skip it, with a
-//  warning that you may not be able to go back.
+//  warning that you may not be able to go back, and turn the question off
+//  for that Q2 ("Don't ask again"). Setup asks too, when a Q2 is added as
+//  running Q2 Pod (`NewDeviceSheet`); `saveStock(file:)` serves both.
 //  The Q2 does the update itself (System Update → TF card update). Q2 Sync
 //  never changes the firmware on the device.
 //
@@ -83,10 +85,10 @@ final class FirmwareInstaller {
     /// The stock firmware saved on the Mac, if any.
     private(set) var savedStock: SavedStockFirmwareRecord?
 
-    /// A problem saving stock firmware in the stock-first step.
-    private(set) var stockFirstError: String?
+    /// A problem saving a stock file the user chose.
+    private(set) var stockSaveError: String?
 
-    /// `true` while checking and saving a stock file in the stock-first step.
+    /// `true` while checking and saving a stock file the user chose.
     private(set) var isSavingStock = false
 
     /// `true` while downloading or copying (the sheet can't be closed,
@@ -197,11 +199,11 @@ final class FirmwareInstaller {
     }
 
     /// Starts, or first shows the stock-first step for Q2 Pod when no
-    /// stock copy is saved.
+    /// stock copy is saved (unless it's turned off for this Q2).
     private func begin(_ source: Source) {
-        if target == .q2Pod, savedStock == nil {
+        if target == .q2Pod, savedStock == nil, devices.connected?.device.asksForStockFirmware ?? true {
             afterStockFirst = source
-            stockFirstError = nil
+            stockSaveError = nil
             step = .stockFirst
             return
         }
@@ -210,26 +212,36 @@ final class FirmwareInstaller {
 
     // MARK: - Stock first
 
-    /// Checks a stock file the user chose in the stock-first step and saves
-    /// it on the Mac. Nothing goes on the card.
+    /// Checks a stock file the user chose (in the stock-first step or at
+    /// setup) and saves it on the Mac. Nothing goes on the card, so it
+    /// doesn't need the Q2 connected.
     func saveStock(file: URL) {
-        guard case .stockFirst = step, !isSavingStock else { return }
+        guard !isSavingStock else { return }
         isSavingStock = true
-        stockFirstError = nil
+        stockSaveError = nil
         let store = savedStockStore
         Task {
             defer { isSavingStock = false }
             do {
                 savedStock = try await Self.checkAndSaveStock(file, in: store)
             } catch {
-                stockFirstError = error.localizedDescription
+                stockSaveError = error.localizedDescription
             }
         }
     }
 
+    /// Clears an earlier save problem (e.g. when setup opens).
+    func clearStockSaveError() {
+        stockSaveError = nil
+    }
+
     /// Goes on with the Q2 Pod install, with stock saved or skipped.
-    func continueAfterStockFirst() {
+    ///
+    /// - Parameter dontAskAgain: Skipped with "Don't ask again for this
+    ///   Q2": the step won't come back for this Q2.
+    func continueAfterStockFirst(dontAskAgain: Bool = false) {
         guard case .stockFirst = step, let source = afterStockFirst else { return }
+        if dontAskAgain { devices.setAsksForStockFirmware(false) }
         afterStockFirst = nil
         start(source, expecting: .q2Pod)
     }

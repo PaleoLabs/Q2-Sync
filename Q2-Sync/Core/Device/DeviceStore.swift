@@ -59,6 +59,15 @@ struct KnownDevice: Codable, Hashable, Identifiable, Sendable {
     /// The last firmware release the user dismissed, e.g. "1.8.5".
     var dismissedFirmwareRelease: String?
 
+    /// `true` once the user chose "Don't ask again for this Q2" in the
+    /// install sheet's stock-first step. Optional so older files load;
+    /// `nil` means ask. Use `asksForStockFirmware`.
+    var stockFirmwareQuestionOff: Bool?
+
+    /// Whether installing Q2 Pod first asks for Shanling's firmware when no
+    /// copy is saved on the Mac (the default).
+    var asksForStockFirmware: Bool { !(stockFirmwareQuestionOff ?? false) }
+
     /// Firmware Q2 Sync put on this card that the Q2 hasn't been confirmed
     /// to have installed yet. Next time the card connects, the app asks
     /// whether the update finished (the card can't tell us).

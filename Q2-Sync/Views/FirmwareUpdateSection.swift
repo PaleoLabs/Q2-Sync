@@ -13,7 +13,8 @@
 //    • Shanling stock: a link to Shanling's page (Q2 Sync doesn't check it)
 //      and where to see the installed version.
 //    • Either way: the stock firmware saved on the Mac for going back, with
-//      Show in Finder and Delete.
+//      Show in Finder and Delete. With none saved, a warning, and "Ask
+//      Again" if the stock-first question was turned off for this Q2.
 //  Firmware is only downloaded when you click Install or Update.
 //
 //  HOW IT FITS
@@ -174,6 +175,18 @@ struct FirmwareUpdateSection: View {
                   systemImage: "exclamationmark.triangle")
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            // Turned off with "Don't ask again" in the stock-first step.
+            if !connected.device.asksForStockFirmware {
+                HStack {
+                    Text("Installing Q2 Pod won't ask for Shanling's firmware first on this Q2.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer()
+                    Button("Ask Again") { devices.setAsksForStockFirmware(true) }
+                        .help("Ask for Shanling's firmware before installing Q2 Pod")
+                }
+            }
         }
     }
 

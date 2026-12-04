@@ -9,7 +9,8 @@
 //    2. Progress: downloading, checking, copying to the card.
 //    3. What to do on the Q2: eject, TF card update, wait for the restart.
 //  Before Q2 Pod with no stock copy saved, a "stock first" step offers to
-//  get Shanling's file so there's a way back (it can be skipped).
+//  get Shanling's file so there's a way back (it can be skipped, and
+//  turned off for this Q2 with "Don't ask again").
 //  "Choose File…" (or dropping the zip / update.tar onto the sheet) always
 //  works, with a link to the download page.
 //
@@ -27,6 +28,9 @@ struct FirmwareInstallSheet: View {
 
     let installer: FirmwareInstaller
     let devices: DeviceMonitor
+
+    /// The stock-first step's "Don't ask again for this Q2" (applies on Skip).
+    @State private var dontAskAgain = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -204,7 +208,7 @@ struct FirmwareInstallSheet: View {
                     ProgressView().controlSize(.small)
                     Text("Checking and saving…").foregroundStyle(.secondary)
                 }
-            } else if let error = installer.stockFirstError {
+            } else if let error = installer.stockSaveError {
                 Label(error, systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
                     .fixedSize(horizontal: false, vertical: true)
@@ -215,8 +219,10 @@ struct FirmwareInstallSheet: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            Toggle("Don't ask again for this Q2", isOn: $dontAskAgain)
+                .help("Skip this step for this Q2 from now on. You can turn it back on in the Q2 page's General tab.")
             HStack {
-                Button("Skip") { installer.continueAfterStockFirst() }
+                Button("Skip") { installer.continueAfterStockFirst(dontAskAgain: dontAskAgain) }
                     .help("Install Q2 Pod without saving Shanling's firmware first")
                     .disabled(installer.isSavingStock)
                 Spacer()
@@ -331,13 +337,19 @@ struct FirmwareInstallSheet: View {
 
     /// Lets the user pick Shanling's zip or update.tar to save on the Mac.
     private func chooseStockFile() {
+        guard let url = Self.pickStockFile() else { return }
+        installer.saveStock(file: url)
+    }
+
+    /// The Open panel for Shanling's zip or update.tar (also used at setup).
+    static func pickStockFile() -> URL? {
         let panel = NSOpenPanel()
         panel.message = "Choose Shanling's stock firmware: the zip you downloaded, or update.tar."
         panel.prompt = "Save This Firmware"
         panel.allowedContentTypes = [.zip, UTType(filenameExtension: "tar") ?? .data]
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        installer.saveStock(file: url)
+        guard panel.runModal() == .OK else { return nil }
+        return panel.url
     }
 }
 

@@ -244,6 +244,30 @@ struct DeviceStoreTests {
         #expect(reloaded.installedFirmwareVersion == "1.9.5")
     }
 
+    @Test("The stock-firmware question is on by default, and turning it off is saved (#157)")
+    func stockFirmwareQuestion() throws {
+        let folder = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        var device = KnownDevice(volumeUUID: "UUID-1", name: "Q2", firmware: .q2Pod,
+                                 bookmarkData: Data(), addedDate: .now, hasCompletedFirstSync: false)
+        #expect(device.asksForStockFirmware)
+        try DeviceStore(directory: folder).upsert(device)
+        #expect(try #require(DeviceStore(directory: folder).device(withUUID: "UUID-1")).asksForStockFirmware)
+
+        device.stockFirmwareQuestionOff = true
+        try DeviceStore(directory: folder).upsert(device)
+        #expect(try #require(DeviceStore(directory: folder).device(withUUID: "UUID-1")).asksForStockFirmware == false)
+    }
+
+    @Test("A device saved before the stock-firmware question existed still loads, asking (#157)")
+    func olderDeviceAsksForStockFirmware() throws {
+        let old = #"{"volumeUUID":"UUID-1","name":"Q2","firmware":"q2Pod","bookmarkData":"AQID","addedDate":0,"hasCompletedFirstSync":true}"#
+        let device = try JSONDecoder().decode(KnownDevice.self, from: Data(old.utf8))
+        #expect(device.stockFirmwareQuestionOff == nil)
+        #expect(device.asksForStockFirmware)
+    }
+
     @Test("Granting access to a new card creates a fresh record")
     func firstGrantCreatesRecord() throws {
         let folder = try makeTempFolder()

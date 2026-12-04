@@ -14,6 +14,13 @@
 //  A different card or USB stick must never be mistaken for the Q2. Only a
 //  drive the user explicitly confirms (remembered by its UUID) is synced.
 //
+//  STOCK FIRMWARE
+//  Picking Q2 Pod with no stock firmware saved on the Mac shows a box
+//  offering to save Shanling's file now (Open Shanling's Download Page /
+//  Choose Stock File…), so there's a way back. It's checked and kept on
+//  the Mac (`FirmwareInstaller.saveStock(file:)`); nothing goes on the
+//  card. It's optional: Continue without it is "later".
+//
 //  CARD FORMAT
 //  A card that isn't one volume on Master Boot Record (e.g. a reused
 //  Raspberry Pi card: a small boot partition plus a Linux one) is warned
@@ -28,6 +35,11 @@ struct NewDeviceSheet: View {
 
     let volume: VolumeInfo
     let devices: DeviceMonitor
+    let installer: FirmwareInstaller
+
+    /// Whether stock firmware was already saved when the sheet opened. The
+    /// stock box shows only if it wasn't, and stays to confirm a save.
+    @State private var hadSavedStock: Bool?
 
     /// The firmware the user selects. Nothing is preselected: a wrong
     /// guess would name the wrong menus on the Q2 and check the wrong
@@ -74,6 +86,10 @@ struct NewDeviceSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            if firmware == .q2Pod, hadSavedStock == false {
+                stockBox
+            }
+
             Label("Next, macOS will show this card in an Open window. Click Grant Access to let Q2 Sync change files on this card only.",
                   systemImage: "info.circle")
                 .font(.callout)
@@ -91,10 +107,10 @@ struct NewDeviceSheet: View {
                         .keyboardShortcut(.cancelAction)
                     Button("Continue…") { confirm() }
                         .keyboardShortcut(.defaultAction)
-                        .disabled(firmware == nil)
+                        .disabled(firmware == nil || installer.isSavingStock)
                 } else {
                     Button("Continue Anyway…") { confirm() }
-                        .disabled(firmware == nil)
+                        .disabled(firmware == nil || installer.isSavingStock)
                     Button("Later") { devices.postpone(volume) }
                         .keyboardShortcut(.defaultAction)
                 }
@@ -102,6 +118,53 @@ struct NewDeviceSheet: View {
         }
         .padding(24)
         .frame(width: 460)
+        .onAppear {
+            hadSavedStock = installer.savedStock != nil
+            installer.clearStockSaveError()
+        }
+    }
+
+    /// Offers to save Shanling's firmware for a Q2 that runs Q2 Pod.
+    @ViewBuilder
+    private var stockBox: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if let saved = installer.savedStock {
+                Label("\(saved.image.displayName) is saved on your Mac. You can go back to stock any time from Install Firmware….",
+                      systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("Save Shanling's Firmware Too?").font(.headline)
+                Text("To go back to Shanling's firmware later, you need its file. Q2 Sync can't copy it off the Q2, and Shanling's page may change or remove it. Download it and choose it here: Q2 Sync checks it and keeps a copy on your Mac. Nothing goes on the card.")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                if installer.isSavingStock {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Checking and saving…").foregroundStyle(.secondary)
+                    }
+                    .font(.callout)
+                } else if let error = installer.stockSaveError {
+                    Label(error, systemImage: "exclamationmark.triangle.fill")
+                        .font(.callout)
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                HStack {
+                    Link("Open Shanling's Download Page", destination: FirmwareSources.stockDownloadPage)
+                    Spacer()
+                    Button("Choose Stock File…") {
+                        if let url = FirmwareInstallSheet.pickStockFile() { installer.saveStock(file: url) }
+                    }
+                    .disabled(installer.isSavingStock)
+                }
+                Text("Or do it later: installing Q2 Pod asks again.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(12)
+        .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
     }
 
     /// Sets the drive up with the chosen firmware.
@@ -163,10 +226,11 @@ struct NewDeviceSheet: View {
 }
 
 #Preview {
+    let devices = DeviceMonitor()
     NewDeviceSheet(
         volume: VolumeInfo(url: URL(filePath: "/Volumes/Q2CARD"), uuid: "X", name: "Q2CARD",
                            isRemovable: true, isEjectable: true, isInternal: false,
                            isRootFileSystem: false, formatDescription: "ExFAT",
                            totalCapacity: 256_000_000_000, availableCapacity: 255_000_000_000),
-        devices: DeviceMonitor())
+        devices: devices, installer: FirmwareInstaller(devices: devices))
 }

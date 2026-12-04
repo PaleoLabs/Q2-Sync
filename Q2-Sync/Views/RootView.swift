@@ -136,7 +136,7 @@ struct RootView: View {
         // `item:` parameter.
         .sheet(item: Binding(get: { volumeToSetUp },
                              set: { devices.pendingVolume = $0 })) { volume in
-            NewDeviceSheet(volume: volume, devices: devices)
+            NewDeviceSheet(volume: volume, devices: devices, installer: autoSync.installer)
                 .deviceErrorAlert(devices) { volumeToSetUp != nil }
         }
         .deviceErrorAlert(devices) { !isSheetShowingDeviceError }

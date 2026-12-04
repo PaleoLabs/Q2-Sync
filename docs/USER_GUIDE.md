@@ -104,6 +104,12 @@ in a card reader.
      Neither is selected to start with, and **Continue…** waits until you
      choose. If you're not sure: Q2 Pod looks like an iPod; stock is
      Shanling's own look.
+   - If you choose **Q2 Pod** and no stock firmware is saved on your Mac, the
+     window offers to save Shanling's firmware now, so you can go back to it
+     later: click **Open Shanling's Download Page**, download the zip, then
+     **Choose Stock File…**. Q2 Sync checks it and keeps a copy on your Mac;
+     nothing goes on the card. It's optional: just click **Continue…** to do
+     it later. See [Keeping a way back to stock](#keeping-a-way-back-to-stock).
    - This window pops up by itself only for a Q2 connected by USB cable. A
      card in a card reader (or any other drive) is listed in the sidebar under
      **Devices** instead: click **Set Up…** next to it. Once set up, your card
@@ -1001,10 +1007,14 @@ Before Q2 Pod goes on the card with no stock copy saved, the window asks you
 to save one first: open Shanling's download page, download the zip, and click
 **Choose Stock File…**. Q2 Sync checks it and saves it; nothing goes on the
 card yet. Then click **Continue to Q2 Pod**. You can click **Skip**, but you
-may not be able to go back to Shanling's firmware later.
+may not be able to go back to Shanling's firmware later. Tick **Don't ask
+again for this Q2** before **Skip** to stop the question for that Q2: Q2 Pod
+installs and updates then go straight ahead. (Setting up a Q2 as running Q2
+Pod offers the same thing, see [First launch](#2-first-launch).)
 
 Your Q2's **General** tab, under **Firmware Updates**, shows the saved copy,
-with **Show in Finder** and **Delete…**.
+with **Show in Finder** and **Delete…**. With none saved, it says so; if you
+turned the question off, click **Ask Again** there to turn it back on.
 
 If the Q2 won't start up after an update, see Q2 Pod's
 [restoring stock firmware](https://github.com/DiamondBond/q2-pod#restoring-stock-firmware)
