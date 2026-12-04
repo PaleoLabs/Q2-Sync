@@ -5,8 +5,10 @@
 //  PURPOSE
 //  Puts Q2 Pod or Shanling stock firmware on the Q2's card, ready for the
 //  Q2 to install, when you ask:
-//    1. find the latest version (`FirmwareSources`),
-//    2. download it to a temp folder on the Mac (or use a file you chose),
+//    1. Q2 Pod: find the latest release on GitHub (`FirmwareSources`).
+//       Stock: use the copy saved on the Mac (`SavedStockFirmware`), or a
+//       file you downloaded from Shanling's page and chose,
+//    2. download Q2 Pod to a temp folder on the Mac,
 //    3. take `update.tar` out of Shanling's zip,
 //    4. check it: really Shanling Q2 firmware, the kind you picked, and
 //       GitHub's checksum for Q2 Pod (`FirmwareImage`),
@@ -15,6 +17,14 @@
 //       (`CardFileSystem.placeFirmwareUpdate`),
 //    7. remember it's waiting, so next time the card connects Q2 Sync asks
 //       whether the update finished.
+//  Every stock file that passes step 4 is also saved on the Mac, so going
+//  back to stock doesn't depend on Shanling's page.
+//
+//  STOCK FIRST
+//  Before Q2 Pod goes on the card with no stock copy saved, the sheet
+//  explains why to get Shanling's file first and lets you choose it (it's
+//  checked and saved, not put on the card). You can skip it, with a
+//  warning that you may not be able to go back.
 //  The Q2 does the update itself (System Update → TF card update). Q2 Sync
 //  never changes the firmware on the device.
 //
@@ -36,6 +46,8 @@ final class FirmwareInstaller {
     enum Step: Equatable {
         /// Pick which firmware.
         case choosing
+        /// Before Q2 Pod: get stock firmware first, or skip.
+        case stockFirst
         /// Working; the text says on what, with a fraction when known.
         case working(String, fraction: Double?)
         /// The file is on the card; show the steps for the Q2.
@@ -65,8 +77,17 @@ final class FirmwareInstaller {
     /// Where the install has got to.
     private(set) var step: Step = .choosing
 
-    /// The download found for each firmware.
-    private(set) var offers: [FirmwareKind: OfferState] = [:]
+    /// The latest Q2 Pod release found on GitHub.
+    private(set) var q2PodOffer: OfferState = .loading
+
+    /// The stock firmware saved on the Mac, if any.
+    private(set) var savedStock: SavedStockFirmwareRecord?
+
+    /// A problem saving stock firmware in the stock-first step.
+    private(set) var stockFirstError: String?
+
+    /// `true` while checking and saving a stock file in the stock-first step.
+    private(set) var isSavingStock = false
 
     /// `true` while downloading or copying (the sheet can't be closed,
     /// and syncing waits).
@@ -83,14 +104,20 @@ final class FirmwareInstaller {
 
     private let devices: DeviceMonitor
     private var work: Task<Void, Never>?
+    private let savedStockStore: SavedStockFirmware
+
+    /// The Q2 Pod install waiting on the stock-first step.
+    private var afterStockFirst: Source?
 
     /// Space the Q2's updater needs beyond the file itself: it unpacks the
     /// tar beside itself, so twice the file, plus 64 MB (as Q2 Pod's own
     /// Network update requires).
     static let extraSpace: Int64 = 64 * 1024 * 1024
 
-    init(devices: DeviceMonitor) {
+    init(devices: DeviceMonitor, savedStockStore: SavedStockFirmware = SavedStockFirmware()) {
         self.devices = devices
+        self.savedStockStore = savedStockStore
+        savedStock = savedStockStore.record()
     }
 
     // MARK: - Opening
@@ -104,6 +131,8 @@ final class FirmwareInstaller {
         guard !isBusy else { isPresentingSheet = true; return }
         target = kind ?? devices.connected?.device.firmware ?? .q2Pod
         step = .choosing
+        afterStockFirst = nil
+        savedStock = savedStockStore.record()
         isPresentingSheet = true
         Task { await loadOffers() }
     }
@@ -113,35 +142,27 @@ final class FirmwareInstaller {
         guard !isBusy else { return }
         isPresentingSheet = false
         step = .choosing
+        afterStockFirst = nil
     }
 
     /// Goes back to choosing after a failure.
     func startOver() {
         guard !isBusy else { return }
         step = .choosing
+        afterStockFirst = nil
         Task { await loadOffers() }
     }
 
-    /// Looks up the latest Q2 Pod release and Shanling's current download.
+    /// Looks up the latest Q2 Pod release. (Stock firmware isn't looked
+    /// up: see `FirmwareSources`.)
     func loadOffers() async {
-        offers = [.q2Pod: .loading, .stock: .loading]
-        async let pod = Self.findQ2Pod()
-        async let stock = Self.findStock()
-        offers[.q2Pod] = await pod
-        offers[.stock] = await stock
+        q2PodOffer = .loading
+        q2PodOffer = await Self.findQ2Pod()
     }
 
     private nonisolated static func findQ2Pod() async -> OfferState {
         do {
             return .ready(try FirmwareSources.q2PodOffer(from: try await FirmwareUpdateChecker.fetchLatest()))
-        } catch {
-            return .unavailable(error.localizedDescription)
-        }
-    }
-
-    private nonisolated static func findStock() async -> OfferState {
-        do {
-            return .ready(try await FirmwareSources.fetchStockOffer())
         } catch {
             return .unavailable(error.localizedDescription)
         }
@@ -153,18 +174,100 @@ final class FirmwareInstaller {
     private enum Source {
         case offer(FirmwareOffer)
         case file(URL)
+        case savedStock
     }
 
-    /// Downloads the picked firmware and puts it on the card.
+    /// Q2 Pod: downloads the latest release. Stock: uses the saved copy.
+    /// Either way, puts it on the card.
     func installSelected() {
-        guard case .ready(let offer)? = offers[target] else { return }
-        start(.offer(offer), expecting: target)
+        switch target {
+        case .q2Pod:
+            guard case .ready(let offer) = q2PodOffer else { return }
+            begin(.offer(offer))
+        case .stock:
+            guard savedStock != nil else { return }
+            begin(.savedStock)
+        }
     }
 
     /// Puts a firmware file the user chose (a zip or an `update.tar`) on
     /// the card. It must be the firmware picked in the sheet.
     func install(file: URL) {
-        start(.file(file), expecting: target)
+        begin(.file(file))
+    }
+
+    /// Starts, or first shows the stock-first step for Q2 Pod when no
+    /// stock copy is saved.
+    private func begin(_ source: Source) {
+        if target == .q2Pod, savedStock == nil {
+            afterStockFirst = source
+            stockFirstError = nil
+            step = .stockFirst
+            return
+        }
+        start(source, expecting: target)
+    }
+
+    // MARK: - Stock first
+
+    /// Checks a stock file the user chose in the stock-first step and saves
+    /// it on the Mac. Nothing goes on the card.
+    func saveStock(file: URL) {
+        guard case .stockFirst = step, !isSavingStock else { return }
+        isSavingStock = true
+        stockFirstError = nil
+        let store = savedStockStore
+        Task {
+            defer { isSavingStock = false }
+            do {
+                savedStock = try await Self.checkAndSaveStock(file, in: store)
+            } catch {
+                stockFirstError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Goes on with the Q2 Pod install, with stock saved or skipped.
+    func continueAfterStockFirst() {
+        guard case .stockFirst = step, let source = afterStockFirst else { return }
+        afterStockFirst = nil
+        start(source, expecting: .q2Pod)
+    }
+
+    /// Takes `update.tar` out of a zip if needed, checks it's stock, and
+    /// saves it.
+    @concurrent
+    private nonisolated static func checkAndSaveStock(_ chosen: URL, in store: SavedStockFirmware) async throws -> SavedStockFirmwareRecord {
+        let workFolder = FileManager.default.temporaryDirectory
+            .appending(path: "Q2Sync-Firmware-\(UUID().uuidString)", directoryHint: .isDirectory)
+        try FileManager.default.createDirectory(at: workFolder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: workFolder) }
+        var file = chosen
+        if try isZip(file) {
+            let tar = workFolder.appending(path: FirmwareImage.fileName)
+            try ZipExtractor.extract(fileNamed: FirmwareImage.fileName, from: file, to: tar)
+            file = tar
+        }
+        let image = try FirmwareImage.inspect(file)
+        guard image.kind == .stock else { throw FirmwareImageError.unexpectedKind(expected: .stock, found: image.kind) }
+        return try store.save(file, image: image, sha256: try FirmwareImage.sha256(of: file))
+    }
+
+    // MARK: - Saved stock firmware
+
+    /// Deletes the stock firmware saved on the Mac.
+    func deleteSavedStock() {
+        do {
+            try savedStockStore.delete()
+        } catch {
+            devices.errorMessage = "Couldn't delete the saved stock firmware: \(error.localizedDescription)"
+        }
+        savedStock = savedStockStore.record()
+    }
+
+    /// The saved stock firmware file, for Reveal in Finder.
+    var savedStockFileURL: URL? {
+        savedStock == nil ? nil : savedStockStore.fileURL
     }
 
     /// Stops a download or copy in progress.
@@ -204,9 +307,13 @@ final class FirmwareInstaller {
         var file: URL
         var expectedSHA256: String?
         switch source {
+        case .savedStock:
+            step = .working("Checking the saved firmware…", fraction: nil)
+            file = try await Self.verifiedSavedStock(savedStockStore)
+            expectedSHA256 = savedStock?.sha256
         case .offer(let offer):
             expectedSHA256 = offer.expectedSHA256
-            file = workFolder.appending(path: offer.packaging == .zip ? "download.zip" : FirmwareImage.fileName)
+            file = workFolder.appending(path: FirmwareImage.fileName)
             step = .working("Downloading \(offer.displayName)…", fraction: 0)
             let progress = progressReporter(title: "Downloading \(offer.displayName)…", total: offer.expectedSize)
             try await FileDownloader.download(offer.downloadURL, to: file) { written, expected in
@@ -230,6 +337,14 @@ final class FirmwareInstaller {
         guard image.kind == kind else { throw FirmwareImageError.unexpectedKind(expected: kind, found: image.kind) }
         let checksum = try await Self.checksum(of: file)
         if let expectedSHA256, checksum != expectedSHA256 { throw FirmwareImageError.checksumMismatch }
+
+        // Keep stock firmware on the Mac for the way back. Not being able
+        // to save it doesn't stop the install.
+        if image.kind == .stock {
+            if let record = try? await Self.saveStock(file, image: image, sha256: checksum, in: savedStockStore) {
+                savedStock = record
+            }
+        }
 
         // 5–6. Room on the card, then copy and check the copy.
         let pathGuard = try PathGuard(cardRoot: cardRoot, expectedVolumeUUID: connected.device.volumeUUID,
@@ -273,6 +388,17 @@ final class FirmwareInstaller {
     @concurrent
     private nonisolated static func extract(zip: URL, to tar: URL) async throws {
         try ZipExtractor.extract(fileNamed: FirmwareImage.fileName, from: zip, to: tar)
+    }
+
+    @concurrent
+    private nonisolated static func verifiedSavedStock(_ store: SavedStockFirmware) async throws -> URL {
+        try store.verifiedFile().url
+    }
+
+    @concurrent
+    private nonisolated static func saveStock(_ file: URL, image: FirmwareImageInfo, sha256: String,
+                                              in store: SavedStockFirmware) async throws -> SavedStockFirmwareRecord {
+        try store.save(file, image: image, sha256: sha256)
     }
 
     @concurrent

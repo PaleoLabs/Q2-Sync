@@ -254,9 +254,9 @@ struct DeviceCommands: Commands {
                 controller.installer.present()
             }
             .disabled(connected?.accessURL == nil || controller.isCardInUse(except: .installer))
-            // Dimmed until it's known which firmware the Q2 runs.
-            let firmwareKind = connected?.device.knownFirmware
-            let canCheck = firmwareKind.map { !controller.firmware.isChecking($0) } ?? false
+            // Only for Q2 Pod (stock has no update source to check), and
+            // dimmed until it's known which firmware the Q2 runs.
+            let canCheck = connected?.device.knownFirmware == .q2Pod && !controller.firmware.isChecking
             Button("Check for Firmware Updates") { controller.checkForFirmwareUpdates() }
                 .disabled(!noticeAcknowledged || !canCheck || controller.isShowingSheet)
             Divider()

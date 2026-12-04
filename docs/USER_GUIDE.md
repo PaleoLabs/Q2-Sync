@@ -965,13 +965,18 @@ click **Install Firmware…** (or choose **Device › Install Firmware…**).
 
 1. Pick **Q2 Pod** or **Shanling (stock)**. The firmware your Q2 runs now
    (as set on its General tab) is picked to start with, to update it; pick
-   the other to switch. Q2 Sync shows the latest version of each: Q2 Pod's
-   from GitHub, stock's from Shanling's download page.
-2. Click **Download and Copy to Card**. Q2 Sync downloads it, checks it's
-   genuine Shanling Q2 firmware of the kind you picked (Q2 Pod must also match
-   GitHub's checksum), makes sure the card has room (about twice the file,
-   as the Q2 unpacks it next to itself), and copies it to the card as
-   `update.tar`. Your music isn't touched.
+   the other to switch.
+   - **Q2 Pod:** Q2 Sync shows the latest release on GitHub.
+   - **Shanling (stock):** Q2 Sync shows the stock firmware saved on your Mac,
+     if any. To get it (or a newer version), open Shanling's download page,
+     download the zip, and click **Choose File…** (or drop the zip or
+     `update.tar` onto the window). Q2 Sync doesn't read Shanling's page
+     itself, as it can change at any time.
+2. Click **Download and Copy to Card** (Q2 Pod) or **Copy to Card** (stock).
+   Q2 Sync checks it's genuine Shanling Q2 firmware of the kind you picked
+   (Q2 Pod must also match GitHub's checksum), makes sure the card has room
+   (about twice the file, as the Q2 unpacks it next to itself), and copies
+   it to the card as `update.tar`. Your music isn't touched.
 3. Follow the steps it shows: eject (if the card is in a card reader, put it
    back in the Q2), make sure the Q2 is charged, then on the Q2 choose
    **System settings › System Update › TF card update** and confirm. Leave
@@ -982,9 +987,24 @@ click **Install Firmware…** (or choose **Device › Install Firmware…**).
    again, or **Don't Install It** to remove the file. The card can't tell Q2
    Sync which firmware is installed, which is why it asks.
 
-If the download can't be found (for example, Shanling changed its page),
-download the firmware yourself and click **Choose File…**, or drop the zip or
-`update.tar` onto the window. It's checked the same way.
+If Q2 Pod's download can't be found, download it yourself and click **Choose
+File…**, or drop the file onto the window. It's checked the same way.
+
+### Keeping a way back to stock
+
+Q2 Sync can't copy firmware off the Q2, and Shanling's page may change or
+remove a version. So Q2 Sync keeps a copy of the latest stock firmware it
+has checked (from a file you chose, or one it put on the card) on your Mac,
+and **Shanling (stock)** uses that copy.
+
+Before Q2 Pod goes on the card with no stock copy saved, the window asks you
+to save one first: open Shanling's download page, download the zip, and click
+**Choose Stock File…**. Q2 Sync checks it and saves it; nothing goes on the
+card yet. Then click **Continue to Q2 Pod**. You can click **Skip**, but you
+may not be able to go back to Shanling's firmware later.
+
+Your Q2's **General** tab, under **Firmware Updates**, shows the saved copy,
+with **Show in Finder** and **Delete…**.
 
 If the Q2 won't start up after an update, see Q2 Pod's
 [restoring stock firmware](https://github.com/DiamondBond/q2-pod#restoring-stock-firmware)
@@ -1007,14 +1027,14 @@ General tab, the page header doesn't repeat that an update is available.
 
 - When a new release is out, click **Update to …** to put it on the card.
 
-**Shanling stock:** not checked automatically. Click **Check Now** under
-**Firmware Updates** to see the latest version on Shanling's download page,
-then compare it with yours (on the Q2: **System Setting › About**). **Install
-V…** puts it on the card. Your Q2 can also check by itself: **System Setting ›
-System Update › Network update**.
+**Shanling stock:** Q2 Sync doesn't check for new stock firmware. Under
+**Firmware Updates**, **View Shanling's Download Page** shows the latest
+version; compare it with yours (on the Q2: **System Setting › About**), and
+to install it, download it and use **Install Firmware…**. Your Q2 can also
+check by itself: **System Setting › System Update › Network update**.
 
-**Device › Check for Firmware Updates** checks whichever firmware your Q2 runs,
-even with automatic checking off. While the other firmware is on the card and
+**Device › Check for Firmware Updates** checks GitHub for Q2 Pod, even with
+automatic checking off. It's dimmed on a Q2 that runs stock firmware. While the other firmware is on the card and
 you haven't said whether the Q2 installed it, it's dimmed: answer **Did the
 Firmware Update Finish?**, or click **Mark as Installed** or **Remove from
 Card** on the General tab.

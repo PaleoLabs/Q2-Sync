@@ -4,11 +4,14 @@
 //
 //  PURPOSE
 //  The "Install Firmware" sheet, in three steps:
-//    1. Choose Q2 Pod or Shanling stock (with the latest version of each).
+//    1. Choose Q2 Pod (the latest GitHub release) or Shanling stock (the
+//       copy saved on the Mac, or a file you downloaded from Shanling).
 //    2. Progress: downloading, checking, copying to the card.
 //    3. What to do on the Q2: eject, TF card update, wait for the restart.
-//  If a download can't be found or fails, it offers the download page and
-//  "Choose File…" (or drop the zip / update.tar onto the sheet).
+//  Before Q2 Pod with no stock copy saved, a "stock first" step offers to
+//  get Shanling's file so there's a way back (it can be skipped).
+//  "Choose File…" (or dropping the zip / update.tar onto the sheet) always
+//  works, with a link to the download page.
 //
 //  HOW IT FITS
 //  Presented by `RootView` when `FirmwareInstaller.isPresentingSheet`.
@@ -42,6 +45,7 @@ struct FirmwareInstallSheet: View {
 
             switch installer.step {
             case .choosing: choosing
+            case .stockFirst: stockFirst
             case .working(let title, let fraction): working(title, fraction: fraction)
             case .placed(let image): placed(image)
             case .failed(let message): failed(message)
@@ -51,7 +55,11 @@ struct FirmwareInstallSheet: View {
         .frame(width: 520)
         .dropDestination(for: URL.self) { urls, _ in
             guard let url = urls.first, !installer.isBusy, devices.connected != nil else { return false }
-            installer.install(file: url)
+            if case .stockFirst = installer.step {
+                installer.saveStock(file: url)
+            } else {
+                installer.install(file: url)
+            }
             return true
         }
         .interactiveDismissDisabled(installer.isBusy)
@@ -79,7 +87,9 @@ struct FirmwareInstallSheet: View {
             .padding(4)
         }
 
-        Label("Q2 Sync downloads the firmware, checks it's genuine Q2 firmware, and copies it to the card as update.tar. Your Q2 then installs it when you choose TF card update. Your music isn't touched.",
+        Label(installer.target == .q2Pod
+              ? "Q2 Sync downloads the firmware, checks it's genuine Q2 firmware, and copies it to the card as update.tar. Your Q2 then installs it when you choose TF card update. Your music isn't touched."
+              : "Q2 Sync checks it's genuine Q2 stock firmware and copies it to the card as update.tar. Your Q2 then installs it when you choose TF card update. Your music isn't touched.",
               systemImage: "info.circle")
             .font(.callout)
             .foregroundStyle(.secondary)
@@ -91,33 +101,62 @@ struct FirmwareInstallSheet: View {
             Spacer()
             Button("Cancel") { installer.close() }
                 .keyboardShortcut(.cancelAction)
-            Button("Download and Copy to Card") { installer.installSelected() }
-                .keyboardShortcut(.defaultAction)
-                .disabled(!canInstall)
+            Button(installer.target == .q2Pod ? "Download and Copy to Card" : "Copy to Card") {
+                installer.installSelected()
+            }
+            .keyboardShortcut(.defaultAction)
+            .disabled(!canInstall)
         }
     }
 
     /// The version line for the selected firmware.
     @ViewBuilder
     private var offerSummary: some View {
-        switch installer.offers[installer.target] {
-        case .ready(let offer)?:
+        if installer.target == .stock {
+            stockSummary
+        } else {
+            switch installer.q2PodOffer {
+            case .ready(let offer):
+                HStack {
+                    Text(offer.displayName).font(.headline)
+                    Spacer()
+                    Link("Release Notes", destination: offer.infoPage)
+                }
+            case .unavailable(let message):
+                VStack(alignment: .leading, spacing: 6) {
+                    Label("Couldn't find the download. \(message)", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                    manualHelp
+                }
+            case .loading:
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Looking up the latest version…").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    /// The saved stock copy, or how to get one.
+    @ViewBuilder
+    private var stockSummary: some View {
+        if let saved = installer.savedStock {
             HStack {
-                Text(offer.displayName).font(.headline)
+                Text(saved.image.displayName).font(.headline)
+                Text("saved on your Mac \(saved.savedAt.formatted(date: .abbreviated, time: .omitted))")
+                    .foregroundStyle(.secondary)
                 Spacer()
-                Link(offer.kind == .q2Pod ? "Release Notes" : "Shanling's Page", destination: offer.infoPage)
+                Link("Shanling's Page", destination: FirmwareSources.stockDownloadPage)
             }
-        case .unavailable(let message)?:
+            Text("For a newer version, download it from Shanling's page and click Choose File….")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        } else {
             VStack(alignment: .leading, spacing: 6) {
-                Label("Couldn't find the download. \(message)", systemImage: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                    .fixedSize(horizontal: false, vertical: true)
+                Text("No stock firmware saved on your Mac yet.").font(.headline)
                 manualHelp
-            }
-        case .loading?, nil:
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Looking up the latest version…").foregroundStyle(.secondary)
             }
         }
     }
@@ -127,13 +166,67 @@ struct FirmwareInstallSheet: View {
         case .q2Pod:
             return "DiamondBond's custom firmware: an iPod-style interface, Cover Flow, Rockbox and more. From GitHub; the download must match GitHub's checksum."
         case .stock:
-            return "Shanling's own firmware, from Shanling's download page. Use it to go back to stock."
+            return "Shanling's own firmware. Use it to go back to stock. Q2 Sync keeps a copy of the latest stock firmware you've used on your Mac, so you can always go back."
         }
     }
 
     private var canInstall: Bool {
-        guard case .ready? = installer.offers[installer.target] else { return false }
+        switch installer.target {
+        case .q2Pod: guard case .ready = installer.q2PodOffer else { return false }
+        case .stock: guard installer.savedStock != nil else { return false }
+        }
         return devices.connected?.accessURL != nil
+    }
+
+    // MARK: Stock first
+
+    @ViewBuilder
+    private var stockFirst: some View {
+        if let saved = installer.savedStock {
+            Label("\(saved.image.displayName) is saved on your Mac. You can go back to stock any time from Install Firmware….",
+                  systemImage: "checkmark.circle.fill")
+                .foregroundStyle(.green)
+                .font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel") { installer.close() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Continue to Q2 Pod") { installer.continueAfterStockFirst() }
+                    .keyboardShortcut(.defaultAction)
+            }
+        } else {
+            Text("First, Save Shanling's Firmware").font(.headline)
+            Text("To go back to Shanling's firmware later, you need its file. Q2 Sync can't copy it off the Q2, and Shanling's page may change or remove it. Download it now and choose it here: Q2 Sync checks it and keeps a copy on your Mac. Nothing goes on the card yet.")
+                .fixedSize(horizontal: false, vertical: true)
+            if installer.isSavingStock {
+                HStack(spacing: 8) {
+                    ProgressView().controlSize(.small)
+                    Text("Checking and saving…").foregroundStyle(.secondary)
+                }
+            } else if let error = installer.stockFirstError {
+                Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Link("Open Shanling's Download Page", destination: FirmwareSources.stockDownloadPage)
+            Label("If you skip this, you may not be able to go back to Shanling's firmware.",
+                  systemImage: "exclamationmark.triangle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Skip") { installer.continueAfterStockFirst() }
+                    .help("Install Q2 Pod without saving Shanling's firmware first")
+                    .disabled(installer.isSavingStock)
+                Spacer()
+                Button("Cancel") { installer.close() }
+                    .keyboardShortcut(.cancelAction)
+                Button("Choose Stock File…") { chooseStockFile() }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(installer.isSavingStock)
+            }
+        }
     }
 
     // MARK: Step 2
@@ -214,7 +307,9 @@ struct FirmwareInstallSheet: View {
     private var manualHelp: some View {
         let page = installer.target == .q2Pod ? FirmwareSources.q2PodReleasesPage : FirmwareSources.stockDownloadPage
         return VStack(alignment: .leading, spacing: 4) {
-            Text("You can download it yourself, then click Choose File… or drop the zip or update.tar here. Q2 Sync checks it the same way.")
+            Text(installer.target == .q2Pod
+                 ? "You can download it yourself, then click Choose File… or drop the zip or update.tar here. Q2 Sync checks it the same way."
+                 : "Download the firmware zip from Shanling's page, then click Choose File… or drop the zip or update.tar here. Q2 Sync checks it's genuine Q2 stock firmware.")
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
             Link(installer.target == .q2Pod ? "Open Q2 Pod's Releases on GitHub" : "Open Shanling's Download Page",
@@ -232,6 +327,17 @@ struct FirmwareInstallSheet: View {
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         installer.install(file: url)
+    }
+
+    /// Lets the user pick Shanling's zip or update.tar to save on the Mac.
+    private func chooseStockFile() {
+        let panel = NSOpenPanel()
+        panel.message = "Choose Shanling's stock firmware: the zip you downloaded, or update.tar."
+        panel.prompt = "Save This Firmware"
+        panel.allowedContentTypes = [.zip, UTType(filenameExtension: "tar") ?? .data]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        installer.saveStock(file: url)
     }
 }
 

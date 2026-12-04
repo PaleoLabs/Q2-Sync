@@ -450,15 +450,14 @@ final class AutoSyncController {
         return true
     }
 
-    /// Device › Check for Firmware Updates: checks Q2 Pod or Shanling's
-    /// stock firmware, whichever the Q2 runs. The result appears on the Q2's
-    /// General tab.
+    /// Device › Check for Firmware Updates: checks GitHub for Q2 Pod, on a
+    /// Q2 that runs it. The result appears on the Q2's General tab.
     func checkForFirmwareUpdates() {
-        guard let kind = devices.connected?.device.knownFirmware else { return }
+        guard devices.connected?.device.knownFirmware == .q2Pod else { return }
         showMainWindow()
         guard showQ2(tab: .general) else { return }
         navigation.sectionToReveal = .firmwareUpdates
-        Task { await firmware.checkOnRequest(for: kind) }
+        Task { await firmware.checkOnRequest() }
     }
 
     /// Device › Back Up Q2 Pod Data. The result appears on the Q2's

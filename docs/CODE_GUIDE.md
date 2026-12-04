@@ -385,9 +385,15 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   album covers written or removed, not book or show covers, which Cover
   Flow doesn't show (#114).
 - **`FirmwareSources`** · builds a `FirmwareOffer` from the GitHub release
-  (Q2 Pod) or Shanling's download page (stock: version + Google Drive link;
-  `fetchStockOffer()` reads the page). `KnownDevice.knownFirmware` is `nil`
-  while the other firmware waits on the card to be installed.
+  (Q2 Pod). Stock has no offer: Q2 Sync never reads Shanling's page (it can
+  change at any time); the user downloads the file and chooses it.
+  `KnownDevice.knownFirmware` is `nil` while the other firmware waits on the
+  card to be installed.
+- **`SavedStockFirmware`** · the stock `update.tar` kept in
+  `Application Support/Q2 Sync/Firmware` for going back to stock, with a
+  record (version, SHA-256, date). `save` replaces an older copy (copied
+  beside it, then swapped in); `verifiedFile()` inspects it and checks the
+  SHA-256 again before use. Only stock is saved.
 - **`FirmwareImage.inspect(_:)`** · checks an `update.tar`: GNU tar whose
   first entry `firmware_v20.info` says "Shanling Q2" and a version ("V1.36"
   = stock, "V1890" = Q2 Pod 1.8.9). Also `sha256(of:)`.
@@ -461,8 +467,8 @@ preview's album rows (by folder and album tag).
 | `SyncCoordinator` | Sync state machine (idle → planning → preview → running → finished/failed); automatic mode consults `AutoSyncPolicy`. |
 | `AutoSyncController` | When the Q2 connects: ask (notification), sync automatically, or nothing; turns outcomes into notifications; firmware checks; tells you about a new Q2 needing setup. Connect, setup and eject notifications are only posted while Q2 Sync isn't in front (`isInFront`, checked 1.5 s after the event so a launching window counts; for a successful eject, checked before ejecting, since another card taking over can bring the window forward), and notification permission is requested only when one is posted. Everything that needs your input (an auto-sync `.needsReview` stop, the pending firmware question, a new Q2 to set up, a finished sync with card-only files) goes through `needsAttention`, one rule for all (#76): in front, nothing extra; in the background, `prepareMainWindow()` (Dock icon back, a closed window reopened behind other windows via `DockIconController.keepBehind`) plus the notification, and a Dock bounce when `NotificationManager.canShowAlerts()` is false (notifications off or style None): until Q2 Sync is active for the blocking cases, once for card-only files (`blocking: false`). It never activates the app: since macOS 14 activation is cooperative, and taking focus isn't Mac behaviour. `showMainWindow()`, which does bring the app forward, is only for something you just did (menus, notification buttons, a manual Sync). |
 | `NotificationManager` | Posts notifications; handles Sync Now / Eject / Verify Card / Open buttons (Sync Complete with card-only files gets Open as well, category `SYNC_FINISHED_REVIEW`). `canShowAlerts()` says whether a notification would actually appear. |
-| `FirmwareModel` | Firmware check state: Q2 Pod (opt-in, at most daily, cached) and Shanling stock (only when asked). |
-| `FirmwareInstaller` | Install sheet state and pipeline: find offers, download (`FileDownloader`), unzip, inspect, verify checksum, check free space, `CardFileSystem.placeFirmwareUpdate`, then remember `pendingFirmwareInstall` and ask on the next connection whether the Q2 installed it. |
+| `FirmwareModel` | Q2 Pod firmware check state (opt-in, at most daily, cached). Stock isn't checked. |
+| `FirmwareInstaller` | Install sheet state and pipeline: find the Q2 Pod offer, download (`FileDownloader`) or use a chosen file or the saved stock copy, unzip, inspect, verify checksum, save stock to `SavedStockFirmware`, check free space, `CardFileSystem.placeFirmwareUpdate`, then remember `pendingFirmwareInstall` and ask on the next connection whether the Q2 installed it. Before Q2 Pod with no stock saved, the `.stockFirst` step saves a chosen stock file (or is skipped). |
 | `CardVerifyModel` | Verify Card sheet state: check in the background, re-copy failures with `SyncExecutor`. |
 | `PodDataModel` | Back Up Now, backups list, restore. |
 | `DriveIdentityReader` | Reads a volume's USB/disk identity for `CardConnection`. |
@@ -779,7 +785,7 @@ Defense in depth: several independent layers, each enough on its own.
 | `personal-information.photos-library` | Reading the Photos library with PhotoKit, after macOS's own prompt (`NSPhotoLibraryUsageDescription`). macOS grants read-write; Q2 Sync never calls `performChanges` (`App/PhotosAccess.swift`). |
 | `files.user-selected.executable` | Stops macOS adding `com.apple.quarantine` to files written to the card (exFAT would store it in `._` companion files that players list as broken songs). |
 | `files.downloads.read-write` | "Move to Mac" into `~/Downloads/Q2 Recovered`; Q2 Pod data backups into `~/Downloads/Q2 Sync Backups` (the default backup folder). |
-| `network.client` | The check for new Q2 Sync releases, the optional GitHub firmware check, and firmware downloads you start (GitHub, Shanling's page, Google Drive). |
+| `network.client` | The check for new Q2 Sync releases, the optional GitHub firmware check, and Q2 Pod firmware downloads you start (GitHub). |
 
 ### Layer 2 — The single PathGuard
 

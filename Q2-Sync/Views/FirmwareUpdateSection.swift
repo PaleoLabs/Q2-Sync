@@ -10,8 +10,10 @@
 //      version (typed in, as the card doesn't record it), the latest
 //      release's notes (in a disclosure, closed at first), a link,
 //      Update…, and Dismiss.
-//    • Shanling stock: the latest version on Shanling's page, checked only
-//      when you ask, with a link and Install….
+//    • Shanling stock: a link to Shanling's page (Q2 Sync doesn't check it)
+//      and where to see the installed version.
+//    • Either way: the stock firmware saved on the Mac for going back, with
+//      Show in Finder and Delete.
 //  Firmware is only downloaded when you click Install or Update.
 //
 //  HOW IT FITS
@@ -19,6 +21,7 @@
 //  per-device values saved through `DeviceMonitor`.
 //
 
+import AppKit
 import SwiftUI
 
 /// Firmware update settings and status for one Q2.
@@ -38,6 +41,9 @@ struct FirmwareUpdateSection: View {
     /// Whether the release notes are open. Starts closed each time.
     @State private var showsReleaseNotes = false
 
+    /// Whether "Delete the saved stock firmware?" is showing.
+    @State private var confirmsDeleteSavedStock = false
+
     var body: some View {
         Section {
             installContent
@@ -46,6 +52,7 @@ struct FirmwareUpdateSection: View {
             } else {
                 stockContent
             }
+            savedStockContent
         } header: {
             Text("Firmware Updates").id(GeneralTabSection.firmwareUpdates)
         } footer: {
@@ -127,38 +134,46 @@ struct FirmwareUpdateSection: View {
 
     @ViewBuilder
     private var stockContent: some View {
-        HStack {
-            if let version = firmware.latestStockVersion {
-                Label("The latest Shanling firmware is V\(version).", systemImage: "sparkles")
-                    .foregroundStyle(.blue)
-            } else {
-                Text("Latest Shanling firmware: not checked yet.").foregroundStyle(.secondary)
-            }
-            Spacer()
-            if firmware.isCheckingStock {
-                ProgressView().controlSize(.small)
-            } else {
-                Button("Check Now") { Task { await firmware.checkStockNow() } }
-                    .disabled(connected.device.knownFirmware == nil)
-            }
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Shanling posts new stock firmware on its download page. Q2 Sync doesn't check it for you: download a newer version there, then use Install Firmware….")
+                .fixedSize(horizontal: false, vertical: true)
+            // Q2 Sync can't see the installed version, so say where it is.
+            Text("To see your version: \(connected.device.profile.versionLocationHint)")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Link("View Shanling's Download Page", destination: FirmwareSources.stockDownloadPage)
         }
-        if let error = firmware.stockErrorMessage {
-            Text(error).font(.callout).foregroundStyle(.orange)
-        }
-        if let version = firmware.latestStockVersion {
-            VStack(alignment: .leading, spacing: 8) {
-                // Q2 Sync can't see the installed version, so say where it is.
-                Text("To see your version: \(connected.device.profile.versionLocationHint)")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+    }
+
+    // MARK: Saved stock firmware
+
+    /// The stock firmware kept on the Mac for going back.
+    @ViewBuilder
+    private var savedStockContent: some View {
+        if let saved = installer.savedStock {
+            HStack {
+                Label("\(saved.image.displayName) is saved on your Mac for going back to stock.",
+                      systemImage: "externaldrive.badge.checkmark")
                     .fixedSize(horizontal: false, vertical: true)
-                HStack {
-                    Link("View Shanling's Download Page", destination: FirmwareSources.stockDownloadPage)
-                    Spacer()
-                    Button("Install V\(version)…") { installer.present(selecting: .stock) }
-                        .disabled(connected.accessURL == nil || installer.isBusy)
+                Spacer()
+                Button("Show in Finder") {
+                    if let url = installer.savedStockFileURL {
+                        NSWorkspace.shared.activateFileViewerSelecting([url])
+                    }
                 }
+                Button("Delete…") { confirmsDeleteSavedStock = true }
             }
+            .confirmationDialog("Delete the saved stock firmware?", isPresented: $confirmsDeleteSavedStock) {
+                Button("Delete", role: .destructive) { installer.deleteSavedStock() }
+            } message: {
+                Text("To go back to Shanling's firmware later, you'll need to download it from Shanling's page again.")
+            }
+        } else {
+            Label("No stock firmware is saved on your Mac. To be able to go back to Shanling's firmware, download it from Shanling's page and choose it in Install Firmware….",
+                  systemImage: "exclamationmark.triangle")
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 

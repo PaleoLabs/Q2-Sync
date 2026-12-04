@@ -156,8 +156,11 @@ never touched.
 ### 🛠️ Firmware, handled
 Install, update or switch between **[Q2 Pod](https://github.com/DiamondBond/q2-pod)**
 custom firmware and Shanling's stock firmware. Q2 Sync downloads the latest
-version, checks that it's genuine Q2 firmware (and matches GitHub's checksum
-for Q2 Pod), copies it to the card and walks you through the update on the Q2.
+Q2 Pod from GitHub (and checks GitHub's checksum); for stock, you download
+Shanling's file and choose it. Either way Q2 Sync checks that it's genuine Q2
+firmware, copies it to the card and walks you through the update on the Q2.
+It keeps a copy of the stock firmware on your Mac, and before you install Q2
+Pod it offers to save one, so you can always go back.
 
 ### 🧰 Card tools
 **Verify Card** compares every song with your Mac's copy, byte for byte, and
@@ -224,8 +227,8 @@ the card, which you fix by syncing again.
   removing more than 20% needs extra confirmation. Music that's only on the
   card can be moved to your Mac before it leaves the card.
 - **Private.** The only network access is to check GitHub for a new version
-  of Q2 Sync (you can turn that off in Settings) and for firmware (GitHub,
-  and Shanling's download page for stock firmware). Nothing about you or your
+  of Q2 Sync (you can turn that off in Settings) and for Q2 Pod firmware
+  (GitHub). Nothing about you or your
   library is ever sent anywhere.
 - **Keep a backup of your Mac.** Q2 Sync can back up Q2 Pod's data on the
   card, but it doesn't back up your Mac: please use Time Machine or another
@@ -309,8 +312,8 @@ New to the app? Read the [User Guide](docs/USER_GUIDE.md), also in the app under
 | Album covers (`cover.jpg`, optional) | ✅ Cover Flow and Library (refresh Cover Flow after changes) | ✅ Now Playing and Album Wall (to verify on device) |
 | Audiobook and podcast covers (`cover.jpg` in each book and show folder) | ✅ (to verify on device) | ❌ needs Q2 Pod |
 | "Update the library on your Q2" steps | Library → Update Library → Scan music now | Local Songs → Update Library → Scan music now |
-| Install / switch firmware | ✅ latest GitHub release (checksum-verified) | ✅ latest from Shanling's download page |
-| Firmware update notices | ✅ from GitHub releases | Checked when you ask |
+| Install / switch firmware | ✅ latest GitHub release (checksum-verified) | ✅ a file you download from Shanling, or the copy saved on your Mac |
+| Firmware update notices | ✅ from GitHub releases | ❌ check Shanling's download page |
 
 Audiobooks, podcasts and photos need **Q2 Pod 1.3.0 or later** (the latest is
 recommended): 1.3.0 is the first release that keeps podcast episodes out of

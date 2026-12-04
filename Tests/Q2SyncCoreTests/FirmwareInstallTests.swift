@@ -5,6 +5,7 @@
 //  PURPOSE
 //  Tests for putting firmware on the card: telling a Q2 from a card reader,
 //  recognising firmware files, reading Shanling's zip, finding downloads,
+//  the saved stock firmware copy,
 //  and the path guard's narrow `update.tar` exception. No network access;
 //  "cards" are temp folders (see `TestCard`).
 //
@@ -254,7 +255,7 @@ struct FirmwareSourceTests {
         """
         let release = try FirmwareRelease.parseGitHub(Data(json.utf8))
         let offer = try FirmwareSources.q2PodOffer(from: release)
-        #expect(offer.kind == .q2Pod && offer.version == "1.8.9" && offer.packaging == .tar)
+        #expect(offer.kind == .q2Pod && offer.version == "1.8.9")
         #expect(offer.downloadURL.lastPathComponent == "update.tar")
         #expect(offer.expectedSize == 54_046_720)
         #expect(offer.expectedSHA256 == "3841f8c42ae6add257624a9d433acf9aed79d5b053fef860f9692050a7687cf5")
@@ -275,26 +276,73 @@ struct FirmwareSourceTests {
         #expect(FirmwareRelease.parseDigest("sha256:1234") == nil)
         #expect(FirmwareRelease.parseDigest("SHA256:" + String(repeating: "A", count: 64)) == String(repeating: "a", count: 64))
     }
+}
 
-    @Test("Shanling's page gives the version and Drive link")
-    func shanlingPage() throws {
-        let html = """
-        <div class="t">Version:</div><div>Shanling Q2 Firmware V1.36</div>
-        <a href="https://drive.google.com/file/d/1HyST2-QkhUa6BdJP_ljBjkICxd-u8act/view?usp=drive_link" target="_self">Download</a>
-        <a href="http://openwin.shanling.com:9000/pdf/sms/Q2v1.0.pdf">Manual</a>
-        """
-        let offer = try FirmwareSources.stockOffer(fromShanlingPage: html)
-        #expect(offer.kind == .stock && offer.version == "1.36" && offer.packaging == .zip)
-        #expect(offer.expectedSHA256 == nil)
-        #expect(offer.downloadURL.absoluteString
-                == "https://drive.usercontent.google.com/download?id=1HyST2-QkhUa6BdJP_ljBjkICxd-u8act&export=download&confirm=t")
+// MARK: - Saved stock firmware
+
+@Suite("Saved stock firmware")
+struct SavedStockFirmwareTests {
+
+    @Test("Saves a stock file, finds it again and checks it")
+    func saves() throws {
+        let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }
+        let file = try makeFirmwareFile(in: folder)
+        let image = try FirmwareImage.inspect(file)
+        let sha = try FirmwareImage.sha256(of: file)
+        let saved = SavedStockFirmware(folder: folder.appending(path: "Saved"))
+        #expect(saved.record() == nil)
+
+        let when = Date(timeIntervalSince1970: 1_800_000_000)
+        let record = try saved.save(file, image: image, sha256: sha, now: when)
+        #expect(record.image.version == "1.36" && record.sha256 == sha && record.savedAt == when)
+        #expect(saved.record() == record)
+        let verified = try saved.verifiedFile()
+        #expect(verified.image == image)
+
+        // Saving the same file again keeps the first record.
+        #expect(try saved.save(file, image: image, sha256: sha) == record)
     }
 
-    @Test("A changed Shanling page is reported")
-    func changedPage() {
-        #expect(throws: FirmwareSourceError.shanlingPageChanged) {
-            try FirmwareSources.stockOffer(fromShanlingPage: "<p>Shanling Q2 Firmware V1.36</p>")
+    @Test("A newer stock file replaces the old one")
+    func replaces() throws {
+        let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }
+        let saved = SavedStockFirmware(folder: folder.appending(path: "Saved"))
+        let old = try makeFirmwareFile(in: folder)
+        try saved.save(old, image: try FirmwareImage.inspect(old), sha256: try FirmwareImage.sha256(of: old))
+
+        let newFolder = folder.appending(path: "new")
+        try FileManager.default.createDirectory(at: newFolder, withIntermediateDirectories: true)
+        let new = try makeFirmwareFile(in: newFolder, head: makeFirmwareHead(version: "V1.40"))
+        try saved.save(new, image: try FirmwareImage.inspect(new), sha256: try FirmwareImage.sha256(of: new))
+        #expect(saved.record()?.image.version == "1.40")
+        #expect(try saved.verifiedFile().image.version == "1.40")
+    }
+
+    @Test("Q2 Pod isn't saved")
+    func refusesQ2Pod() throws {
+        let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }
+        let file = try makeFirmwareFile(in: folder, head: makeFirmwareHead(version: "V1890"))
+        let saved = SavedStockFirmware(folder: folder.appending(path: "Saved"))
+        #expect(throws: SavedStockFirmwareError.notStock) {
+            try saved.save(file, image: try FirmwareImage.inspect(file), sha256: "x")
         }
+        #expect(saved.record() == nil)
+    }
+
+    @Test("A changed copy is refused; a deleted one is gone")
+    func damagedAndDeleted() throws {
+        let folder = try makeTempFolder(); defer { try? FileManager.default.removeItem(at: folder) }
+        let file = try makeFirmwareFile(in: folder)
+        let saved = SavedStockFirmware(folder: folder.appending(path: "Saved"))
+        try saved.save(file, image: try FirmwareImage.inspect(file), sha256: try FirmwareImage.sha256(of: file))
+
+        let handle = try FileHandle(forWritingTo: saved.fileURL)
+        try handle.seek(toOffset: 4096); try handle.write(contentsOf: Data([1])); try handle.close()
+        #expect(throws: SavedStockFirmwareError.damaged) { try saved.verifiedFile() }
+
+        try saved.delete()
+        #expect(saved.record() == nil)
+        #expect(throws: SavedStockFirmwareError.missing) { try saved.verifiedFile() }
     }
 }
 
