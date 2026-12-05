@@ -175,6 +175,9 @@ enum FirmwareUpdateStatus: Equatable, Sendable {
     case newRelease
     /// Nothing to tell you: you dismissed this release (or a newer one).
     case dismissed
+    /// This release (or a newer one) is already on the card, waiting for
+    /// you to install it on the Q2: nothing to offer.
+    case onCard
 
     /// `true` if it's worth a notification / highlight.
     var shouldNotify: Bool { self == .updateAvailable || self == .newRelease }
@@ -211,19 +214,19 @@ enum FirmwareUpdateChecker {
     ///   - latest: The latest release.
     ///   - installed: The version the user typed in, if any.
     ///   - dismissedTag: The release the user last dismissed, if any.
+    ///   - onCard: The version of the Q2 Pod file waiting on the card, if any.
     /// - Returns: The status.
-    static func status(latest: FirmwareRelease, installed: String?, dismissedTag: String?) -> FirmwareUpdateStatus {
+    static func status(latest: FirmwareRelease, installed: String?, dismissedTag: String?,
+                       onCard: String? = nil) -> FirmwareUpdateStatus {
         guard let latestVersion = FirmwareVersion(latest.tag) else { return .dismissed }
+        let installedVersion = installed.flatMap(FirmwareVersion.init)
+        if let installedVersion, installedVersion >= latestVersion { return .upToDate }
+        // Already put on the card: don't offer it again.
+        if let waiting = onCard.flatMap(FirmwareVersion.init), waiting >= latestVersion { return .onCard }
         // Dismissed this release, or a newer one: stay quiet.
         if let dismissedTag, let dismissed = FirmwareVersion(dismissedTag), dismissed >= latestVersion {
-            if let installed = installed.flatMap(FirmwareVersion.init), installed >= latestVersion {
-                return .upToDate
-            }
             return .dismissed
         }
-        if let installed = installed.flatMap(FirmwareVersion.init) {
-            return latestVersion > installed ? .updateAvailable : .upToDate
-        }
-        return .newRelease
+        return installedVersion != nil ? .updateAvailable : .newRelease
     }
 }

@@ -209,6 +209,10 @@ struct FirmwareUpdateSection: View {
         case .dismissed?:
             Label("Latest Q2 Pod: \(latestTag) (dismissed).", systemImage: "checkmark.circle")
                 .foregroundStyle(.secondary)
+        case .onCard?:
+            Label("The latest Q2 Pod (\(latestTag)) is on the card, waiting for you to install it.",
+                  systemImage: "clock.arrow.circlepath")
+                .foregroundStyle(.secondary)
         case nil:
             Text("Not checked yet.").foregroundStyle(.secondary)
         }

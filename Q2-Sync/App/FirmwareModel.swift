@@ -101,8 +101,9 @@ final class FirmwareModel {
     /// The status for a device, or `nil` if nothing has been checked yet.
     func status(for device: KnownDevice) -> FirmwareUpdateStatus? {
         guard device.firmware == .q2Pod, let latest else { return nil }
+        let onCard = device.pendingFirmwareInstall.flatMap { $0.image.kind == .q2Pod ? $0.image.version : nil }
         return FirmwareUpdateChecker.status(latest: latest, installed: device.installedFirmwareVersion,
-                                            dismissedTag: device.dismissedFirmwareRelease)
+                                            dismissedTag: device.dismissedFirmwareRelease, onCard: onCard)
     }
 
     /// `true` the first time a given release is worth a notification, so

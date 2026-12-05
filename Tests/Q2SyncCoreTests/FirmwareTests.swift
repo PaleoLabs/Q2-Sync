@@ -90,4 +90,15 @@ struct FirmwareTests {
         #expect(FirmwareUpdateChecker.status(latest: release("1.8.6"), installed: nil, dismissedTag: "1.8.5") == .newRelease)
         #expect(FirmwareUpdateChecker.status(latest: release("1.8.5"), installed: "1.8.4", dismissedTag: "1.8.5") == .dismissed)
     }
+
+    @Test("A release already on the card isn't offered again")
+    func onCard() {
+        #expect(FirmwareUpdateChecker.status(latest: release("1.9.9"), installed: "1.9.8", dismissedTag: nil, onCard: "1.9.9") == .onCard)
+        #expect(FirmwareUpdateChecker.status(latest: release("1.9.9"), installed: nil, dismissedTag: nil, onCard: "1.9.9") == .onCard)
+        #expect(!FirmwareUpdateStatus.onCard.shouldNotify)
+        // A newer release than the one on the card is still offered.
+        #expect(FirmwareUpdateChecker.status(latest: release("2.0"), installed: "1.9.8", dismissedTag: nil, onCard: "1.9.9") == .updateAvailable)
+        // Installed already: up to date, whatever is on the card.
+        #expect(FirmwareUpdateChecker.status(latest: release("1.9.9"), installed: "1.9.9", dismissedTag: nil, onCard: "1.9.9") == .upToDate)
+    }
 }
