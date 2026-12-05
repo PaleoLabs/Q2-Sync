@@ -108,6 +108,7 @@ final class AutoSyncController {
         devices.onNewDriveNeedsSetUp = { [weak self] volume in self?.newDriveNeedsSetUp(volume) }
         navigation.onLeaveDevicePage = { [weak devices] in devices?.discardUnappliedChanges() }
         sync.onAutomaticEvent = { [weak self] event in self?.handle(event) }
+        devices.onDeviceUnplugged = { [weak sync] uuid in sync?.cardDisconnected(volumeUUID: uuid) }
         notifications.onAction = { [weak self] action in self?.handle(action) }
         installer.onPendingQuestionAnswered = { [weak self] in
             guard let self, let connected = self.devices.connected else { return }
@@ -372,7 +373,10 @@ final class AutoSyncController {
             } else {
                 let reason = report.abortReason ?? (report.wasCancelled ? "It was cancelled."
                                                     : "\(pluralized(report.errors.count, "song")) had problems.")
-                notifications.postFinished(title: "Sync Stopped", body: reason + " The card is still connected.",
+                // Not when the card was unplugged mid-sync (#161).
+                let stillConnected = devices.connected?.device.volumeUUID == sync.deviceUUID
+                notifications.postFinished(title: "Sync Stopped",
+                                           body: reason + (stillConnected ? " The card is still connected." : ""),
                                            offerEject: false)
             }
         case .failed(let message):

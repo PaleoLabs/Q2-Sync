@@ -86,6 +86,11 @@ final class DeviceMonitor {
     /// auto-sync).
     var onDeviceConnected: ((ConnectedDevice) -> Void)?
 
+    /// Called with the card's volume UUID when the connected Q2 goes away
+    /// on its own (unplugged, or ejected outside Q2 Sync), so a sync in
+    /// progress for it can stop (#161).
+    var onDeviceUnplugged: ((String) -> Void)?
+
     /// Called when a new drive starts waiting for the "Is this your Q2?"
     /// sheet, so the user can be told even with the window closed.
     var onNewDriveNeedsSetUp: ((VolumeInfo) -> Void)?
@@ -219,6 +224,7 @@ final class DeviceMonitor {
         // 1. Is the connected Q2 still mounted?
         if let current = connected, !eligible.contains(where: { $0.uuid == current.device.volumeUUID }) {
             disconnect()
+            onDeviceUnplugged?(current.device.volumeUUID)
         }
 
         // 2. Connect to a known device if one is mounted.

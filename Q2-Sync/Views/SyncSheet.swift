@@ -1404,6 +1404,8 @@ struct SyncResultView: View {
             } else {
                 Text(report.wasCancelled && report.errors.isEmpty && report.abortReason == nil
                      ? "Sync stopped. What was copied stays on the card; the next sync carries on from there."
+                     : !isCardConnected
+                     ? "The card isn't connected any more. Connect it and sync again to finish."
                      : "The card is still connected. Fix the problems above and sync again; what was already copied won't be copied again.")
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

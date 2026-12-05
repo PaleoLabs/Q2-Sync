@@ -1116,6 +1116,11 @@ If Q2 Sync's window isn't in front (you ejected from the menu bar item, the
 Dock menu or a notification, say), a notification tells you whether the card was ejected;
 click it to open Q2 Sync.
 
+If the Q2 is unplugged while Q2 Sync is reading the card or showing **Ready to
+Sync**, the sheet says so: nothing on the card changed. Unplugged while
+copying, the sync stops and its result says the card was disconnected; connect
+it and sync again to finish.
+
 If ejecting fails, Q2 Sync says so and the card stays connected. Close any
 Finder windows showing the card and try again.
 
