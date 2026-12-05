@@ -6,7 +6,8 @@
 //  A browser's list on the left (artists, albums, genres, playlists,
 //  authors, shows), with where each stands with the Q2 (on the Q2 /
 //  partly / next sync) and its item count. Items that can't be copied are
-//  marked on the right, in the item table, not here.
+//  marked on the right, in the item table, not here. Every column sorts
+//  by its header (#163); the list opens in name order.
 //
 //  HOW IT FITS
 //  The left pane of `LibraryCategoryView`, `AudiobookBrowserView`,
@@ -74,12 +75,15 @@ struct GroupTableView: NSViewRepresentable {
         let name = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("name"))
         name.title = title
         name.minWidth = 120
+        name.sortDescriptorPrototype = NSSortDescriptor(key: "name", ascending: true)
         tableView.addTableColumn(name)
         let q2 = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("q2"))
         q2.title = "On Q2"
         q2.width = 48
         q2.minWidth = 48
         q2.maxWidth = 48
+        // On Q2 first, as in the tables on the right.
+        q2.sortDescriptorPrototype = NSSortDescriptor(key: "q2", ascending: true)
         tableView.addTableColumn(q2)
         let songs = NSTableColumn(identifier: NSUserInterfaceItemIdentifier("songs"))
         songs.title = countTitle
@@ -90,7 +94,9 @@ struct GroupTableView: NSViewRepresentable {
         songs.minWidth = max(40, titleWidth)
         songs.maxWidth = max(80, titleWidth)
         songs.headerCell.alignment = .right
+        songs.sortDescriptorPrototype = NSSortDescriptor(key: "songs", ascending: true)
         tableView.addTableColumn(songs)
+        tableView.sortDescriptors = [NSSortDescriptor(key: "name", ascending: true)]
 
         tableView.dataSource = context.coordinator
         tableView.delegate = context.coordinator
@@ -142,6 +148,9 @@ struct GroupTableView: NSViewRepresentable {
         }
 
         private var rows: [Entry] = []
+        /// The groups and headings as SwiftUI last gave them, in name order.
+        private var groups: [GroupRow] = []
+        private var headings: [String: String] = [:]
         private var rowIDs: [String] = []
         /// `true` when any row has a kind icon: then every row gets the
         /// slot, so titles line up.
@@ -156,9 +165,9 @@ struct GroupTableView: NSViewRepresentable {
             guard let tableView else { return }
             isUpdating = true
             defer { isUpdating = false }
-            let newRows: [Entry] = groups.flatMap { row -> [Entry] in
-                headings[row.id].map { [.heading($0), .group(row)] } ?? [.group(row)]
-            }
+            self.groups = groups
+            self.headings = headings
+            let newRows = sortedEntries()
             let newIDs = newRows.map(\.id)
             hasIcons = groups.contains { $0.symbol != nil }
             if newIDs != rowIDs {
@@ -184,7 +193,55 @@ struct GroupTableView: NSViewRepresentable {
             }
         }
 
+        /// The rows in the header's sort, each heading kept above its
+        /// section.
+        private func sortedEntries() -> [Entry] {
+            let descriptor = tableView?.sortDescriptors.first
+            let compare: ((GroupRow, GroupRow) -> ComparisonResult)?
+            switch descriptor?.key {
+            case "q2":
+                compare = { GroupMarks.order($0.hasQ2 ? $0.marks : nil, $1.hasQ2 ? $1.marks : nil) }
+            case "songs":
+                compare = { a, b in
+                    let x = a.marks?.total ?? a.group.trackIDs.count, y = b.marks?.total ?? b.group.trackIDs.count
+                    return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame
+                }
+            default:
+                compare = nil
+            }
+            let ascending = descriptor?.ascending ?? true
+            // Each heading starts a section, sorted on its own under it.
+            var sections: [(heading: String?, rows: [GroupRow])] = []
+            for row in groups {
+                if let heading = headings[row.id] {
+                    sections.append((heading, [row]))
+                } else if sections.isEmpty {
+                    sections.append((nil, [row]))
+                } else {
+                    sections[sections.count - 1].rows.append(row)
+                }
+            }
+            return sections.flatMap { section -> [Entry] in
+                let sorted = GroupListSort.sorted(section.rows, ascending: ascending, by: compare).map(Entry.group)
+                return section.heading.map { [.heading($0)] + sorted } ?? sorted
+            }
+        }
+
         func numberOfRows(in tableView: NSTableView) -> Int { rows.count }
+
+        func tableView(_ tableView: NSTableView, sortDescriptorsDidChange oldDescriptors: [NSSortDescriptor]) {
+            let selected = selection.wrappedValue
+            isUpdating = true
+            defer { isUpdating = false }
+            rows = sortedEntries()
+            rowIDs = rows.map(\.id)
+            tableView.reloadData()
+            // The selected row stays selected, wherever it moved to.
+            if let selected, let index = rowIDs.firstIndex(of: selected) {
+                tableView.selectRowIndexes([index], byExtendingSelection: false)
+                tableView.scrollRowToVisible(index)
+            }
+        }
 
         func tableView(_ tableView: NSTableView, heightOfRow row: Int) -> CGFloat {
             guard rows.indices.contains(row) else { return 22 }

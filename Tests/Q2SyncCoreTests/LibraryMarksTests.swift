@@ -194,4 +194,30 @@ struct SongListCSVTests {
         #expect(sorted == [.onQ2, .nextSync, .notChosen, .cantSync, nil])
         #expect(TrackPlacement.order(.onQ2, .onQ2) == .orderedSame)
     }
+
+    @Test func groupMarksSortInTheOnQ2ColumnOrder() {
+        let all = GroupMarks(total: 3, syncable: 2, onQ2: 2, nextSync: 0)
+        let partly = GroupMarks(total: 3, syncable: 3, onQ2: 1, nextSync: 1)
+        let next = GroupMarks(total: 2, syncable: 2, onQ2: 0, nextSync: 2)
+        let notChosen = GroupMarks(total: 2, syncable: 2, onQ2: 0, nextSync: 0)
+        let cantSync = GroupMarks(total: 2, syncable: 0, onQ2: 0, nextSync: 0)
+        let marks: [GroupMarks?] = [nil, cantSync, notChosen, next, partly, all]
+        let sorted = marks.sorted { GroupMarks.order($0, $1) == .orderedAscending }
+        #expect(sorted == [all, partly, next, notChosen, cantSync, nil])
+        #expect(GroupMarks.order(all, all) == .orderedSame)
+    }
+
+    @Test func groupListSortsByAColumnKeepingNameOrderForTies() {
+        // The digit is the count to sort by; the list arrives in name order.
+        let groups = ["b3", "a1", "c3", "d2"]
+        let byNumber: (String, String) -> ComparisonResult = { a, b in
+            let x = Int(a.dropFirst())!, y = Int(b.dropFirst())!
+            return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame
+        }
+        #expect(GroupListSort.sorted(groups, ascending: true, by: nil) == groups)
+        #expect(GroupListSort.sorted(groups, ascending: false, by: nil) == ["d2", "c3", "a1", "b3"])
+        #expect(GroupListSort.sorted(groups, ascending: true, by: byNumber) == ["a1", "d2", "b3", "c3"])
+        // Ties (b3, c3) keep name order descending too.
+        #expect(GroupListSort.sorted(groups, ascending: false, by: byNumber) == ["b3", "c3", "d2", "a1"])
+    }
 }

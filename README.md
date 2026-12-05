@@ -105,7 +105,8 @@ browser, with **Photo Info** (**⌘I**). Needs Q2 Pod 1.3.0 or later.
 ### 🔎 Browse your library against your Q2
 The **Music Library** browser marks what's on your Q2, what the next sync adds
 and what can't be copied, even with the Q2 unplugged. Search it by artist,
-album, genre, playlist or song (**⌘F**). Double-click a song or press **⌘I** to
+album, genre, playlist or song (**⌘F**), and sort any list by its columns,
+so what's on your Q2 or coming next sync is grouped together. Double-click a song or press **⌘I** to
 open or close **Song Info**: its artwork, tags, file details and plays, with
 **Show in Finder**. Old MP3 tags that Q2 Pod before 1.9.9 and stock firmware
 can't read (ID3v2.2, which make songs show as Unknown Artist) are flagged,

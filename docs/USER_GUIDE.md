@@ -545,6 +545,12 @@ unplugged:
   a grey **arrow**: chosen, and copied at the next sync; a **dash**: not
   chosen, as in the songs' **On Q2** column. The Books, Episodes and Photo
   Albums browsers' lists show the same.
+- The list on the left opens in A–Z order. Click a column header to sort
+  it: the name (click again for Z–A), **On Q2** (all on your Q2 first, then
+  partly on it, the next sync, not chosen, and nothing that can be copied),
+  or the count (Songs, Books, Episodes, Photos). The selected row stays
+  selected. In Photo Albums, **Media Types** and **My Albums** each sort on
+  their own, under their headings.
 - In **Playlists**, an icon before each name shows its kind: a list for a
   playlist, a gear for a smart playlist. Hover over it for the kind.
 - Hover over an icon for the numbers, or select the row: each song's

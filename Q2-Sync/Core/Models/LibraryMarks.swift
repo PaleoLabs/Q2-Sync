@@ -62,6 +62,51 @@ struct GroupMarks: Sendable, Equatable {
     var nextSync = 0
 }
 
+extension GroupMarks {
+
+    /// The left-hand lists' On Q2 column order, following the mark each
+    /// row shows: all on the Q2, partly on it, coming at the next sync,
+    /// not chosen (a dash), then nothing that can be copied.
+    var sortRank: Int {
+        if syncable == 0 && onQ2 == 0 { return 4 }
+        if onQ2 >= syncable { return 0 }
+        if onQ2 > 0 { return 1 }
+        if nextSync > 0 { return 2 }
+        return 3
+    }
+
+    /// Compares two groups for sorting by the On Q2 column, in the same
+    /// order as `TrackPlacement.order`; no marks (no Q2 record yet) sorts
+    /// last.
+    static func order(_ a: GroupMarks?, _ b: GroupMarks?) -> ComparisonResult {
+        let x = a?.sortRank ?? 5, y = b?.sortRank ?? 5
+        return x < y ? .orderedAscending : x > y ? .orderedDescending : .orderedSame
+    }
+}
+
+/// Sorts a browser's left-hand list by a column header.
+enum GroupListSort {
+
+    /// Sorts one section of a list (the Photos album list sorts its
+    /// "Media Types" and "My Albums" sections each on its own).
+    ///
+    /// - Parameters:
+    ///   - items: The section in name order, as the browser builds it.
+    ///   - ascending: The header's sort direction.
+    ///   - compare: The column's order, or `nil` for the name column,
+    ///     which keeps the list's own name order (reversed descending).
+    /// - Returns: The sorted section. Ties keep name order either way.
+    static func sorted<Item>(_ items: [Item], ascending: Bool,
+                             by compare: ((Item, Item) -> ComparisonResult)?) -> [Item] {
+        guard let compare else { return ascending ? items : items.reversed() }
+        return items.enumerated().sorted { a, b in
+            let result = compare(a.element, b.element)
+            if result == .orderedSame { return a.offset < b.offset }
+            return (result == .orderedAscending) == ascending
+        }.map(\.element)
+    }
+}
+
 /// Song and group marks for the library browser.
 struct LibraryMarks: Sendable {
 
