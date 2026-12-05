@@ -74,7 +74,13 @@ struct VolumeInfo: Hashable, Sendable, Identifiable {
             .volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey,
             .volumeAvailableCapacityKey,
         ]
-        guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
+        // From the disk every time: `resourceValues` caches on the URL
+        // object, and off the main thread nothing clears that cache, so the
+        // card root kept for a whole sync kept reporting an unplugged card
+        // as connected, and the path guard approved writes to it (#162).
+        var fresh = url
+        fresh.removeAllCachedResourceValues()
+        guard let values = try? fresh.resourceValues(forKeys: keys) else { return nil }
         return VolumeInfo(
             url: url,
             uuid: values.volumeUUIDString,

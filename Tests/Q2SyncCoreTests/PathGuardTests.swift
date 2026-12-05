@@ -315,3 +315,18 @@ struct AppleDoubleTests {
         #expect(SyncLog.timestamp(date) == "2026-11-15 at 13.19.51")
     }
 }
+
+@Suite("Volume facts after unplugging")
+struct VolumeReadTests {
+    /// The path guard reads its card root's volume before every write, from
+    /// one URL kept for the whole sync. A cached reading made an unplugged
+    /// card still look connected, so writes were approved after it was gone
+    /// (#162).
+    @Test("A drive that's gone reads as gone, even through a URL read before")
+    func readIsNotCached() throws {
+        let folder = try makeTempFolder()
+        #expect(VolumeInfo.read(at: folder) != nil)
+        try FileManager.default.removeItem(at: folder)
+        #expect(VolumeInfo.read(at: folder) == nil)
+    }
+}
