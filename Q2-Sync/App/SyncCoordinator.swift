@@ -544,7 +544,9 @@ final class SyncCoordinator {
     /// the result sheet offers Eject, so you can keep it connected to sync again.
     private func finish(with result: SyncReport, devices: DeviceMonitor) async {
         var result = result
-        if wasDisconnected && result.abortReason == nil {
+        // Unplugged: say so, over whatever stopped the copy (the path
+        // guard refusing the drive that's gone, say).
+        if wasDisconnected {
             result.abortReason = "The card was disconnected during the sync."
         }
         report = result
