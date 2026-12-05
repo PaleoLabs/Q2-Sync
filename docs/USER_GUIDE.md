@@ -1037,7 +1037,7 @@ General tab, the page header doesn't repeat that an update is available.
 
 - When a new release is out, click **Update to …** to put it on the card.
   Until the Q2 installs it, the release isn't offered again: the status says
-  it's on the card, waiting for you to install it.
+  it's already on the card, under the line saying how to install it on the Q2.
 
 **Shanling stock:** Q2 Sync doesn't check for new stock firmware. Under
 **Firmware Updates**, **View Shanling's Download Page** shows the latest
