@@ -88,6 +88,7 @@ struct TrackTableView: NSViewRepresentable {
         scrollView.hasVerticalScroller = true
         scrollView.hasHorizontalScroller = true
         scrollView.autohidesScrollers = true
+        context.coordinator.fitColumnsWhenResized(in: scrollView)
         return scrollView
     }
 
@@ -307,6 +308,24 @@ struct TrackTableView: NSViewRepresentable {
         @objc private func toggleColumn(_ item: NSMenuItem) {
             guard let column = item.representedObject as? NSTableColumn else { return }
             column.isHidden.toggle()
+            // A column shown again can push the others past the pane.
+            if let tableView { TableColumnFit.shrinkToPane(tableView) }
+        }
+
+        /// Fits the columns to the pane whenever it changes size: when it
+        /// first gets a width, and when it narrows (the info panel
+        /// opening). Wider than the pane, the inset table loses its
+        /// rounded rows (#164). As `MediaTableView` does; selector-based,
+        /// so the observer goes away with the coordinator.
+        func fitColumnsWhenResized(in scrollView: NSScrollView) {
+            let clip = scrollView.contentView
+            clip.postsFrameChangedNotifications = true
+            NotificationCenter.default.addObserver(self, selector: #selector(paneResized),
+                                                   name: NSView.frameDidChangeNotification, object: clip)
+        }
+
+        @objc private func paneResized(_ notification: Notification) {
+            if let tableView { TableColumnFit.shrinkToPane(tableView) }
         }
 
         @objc private func showInfo() { onShowInfo?() }

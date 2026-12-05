@@ -298,3 +298,20 @@ enum TableCells {
         return cell
     }
 }
+
+/// Keeps a browser table's columns within its pane.
+@MainActor
+enum TableColumnFit {
+
+    /// Shrinks the shown columns to fit if they're wider than the pane, so
+    /// the last column shows without scrolling sideways (#102, #110) and
+    /// an inset table keeps its rounded rows: wider than its pane, it
+    /// draws them square, edge to edge (#164). Never widens them, so the
+    /// user's widths otherwise stand.
+    static func shrinkToPane(_ tableView: NSTableView) {
+        guard let width = tableView.enclosingScrollView?.contentView.bounds.width, width > 0 else { return }
+        let shown = tableView.tableColumns.filter { !$0.isHidden }
+        let total = shown.reduce(0) { $0 + $1.width + tableView.intercellSpacing.width }
+        if total > width { tableView.sizeToFit() }
+    }
+}

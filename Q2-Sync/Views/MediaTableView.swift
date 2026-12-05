@@ -190,11 +190,7 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         /// scrolling sideways (#102, #110). Never widens them: otherwise the
         /// user's widths stand.
         func fitColumns() {
-            guard let tableView, let width = tableView.enclosingScrollView?.contentView.bounds.width,
-                  width > 0 else { return }
-            let shown = tableView.tableColumns.filter { !$0.isHidden }
-            let total = shown.reduce(0) { $0 + $1.width + tableView.intercellSpacing.width }
-            if total > width { tableView.sizeToFit() }
+            if let tableView { TableColumnFit.shrinkToPane(tableView) }
         }
 
         /// Takes new items or marks. A different list reloads and clears
