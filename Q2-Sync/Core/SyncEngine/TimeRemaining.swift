@@ -12,8 +12,16 @@
 //  Copying speed is measured from when the first bytes arrive (so time
 //  spent on removals or renames beforehand doesn't count), and smoothed so
 //  the estimate doesn't jump around with each song: the average speed so
-//  far, nudged towards the speed of the last ~20 seconds. Nothing is shown
-//  until there's enough to go on (10 seconds and 5 MB of copying).
+//  far, nudged a little towards the speed of the last minute. Nothing is
+//  shown until there's enough to go on (10 seconds and 5 MB of copying).
+//
+//  WHY THE NUDGE IS SMALL (#172)
+//  A large file's bytes are reported as they reach macOS's write cache,
+//  which is fast; then the copy waits, with no progress, while the file is
+//  flushed to the card. So the recent speed swings between far too fast
+//  and zero. It's held to between half and double the average and weighs
+//  only a quarter, so the estimate moves at most about 20% either way.
+//  (The copy code itself is left alone: it's the safety-critical path.)
 //
 
 import Foundation
@@ -26,7 +34,11 @@ struct TimeRemainingEstimator: Sendable {
     /// …and at least this many units (bytes, or covers).
     let minimumUnits: UInt64
     /// Length of the "recent speed" window.
-    static let windowSeconds: TimeInterval = 20
+    static let windowSeconds: TimeInterval = 60
+    /// How much the recent speed counts against the average (0–1).
+    static let recentWeight = 0.25
+    /// The recent speed is held within this factor of the average.
+    static let recentLimit = 2.0
 
     /// When and at what byte count copying started.
     private var start: (time: TimeInterval, bytes: UInt64)?
@@ -76,7 +88,8 @@ struct TimeRemainingEstimator: Sendable {
         var speed = overall
         if let first = samples.first, time - first.time >= 5, bytesCopied > first.bytes {
             let recent = Double(bytesCopied - first.bytes) / (time - first.time)
-            speed = 0.6 * overall + 0.4 * recent
+            let held = min(max(recent, overall / Self.recentLimit), overall * Self.recentLimit)
+            speed = (1 - Self.recentWeight) * overall + Self.recentWeight * held
         }
         guard speed > 0 else { return nil }
         return Double(totalBytes.saturatingSubtract(bytesCopied)) / speed

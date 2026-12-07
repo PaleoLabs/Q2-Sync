@@ -694,7 +694,9 @@ and the next sync leaves that kind of content on the card as it is:
    of 8.4 GB · 120 of 431 items" (songs, books, episodes and photos, as in
    the preview; with photos the size reads "of about", since each photo's
    size is known only once it's made), with an estimate such as "About 12 minutes remaining" once it has measured the
-   copying speed (after about 10 seconds). If covers are on, they're
+   copying speed (after about 10 seconds). The estimate follows the
+   average speed so far, so it stays steady when large files (audiobooks,
+   say) are copied. If covers are on, they're
    added after the music: the window then reads **Adding Covers…**,
    with its own progress bar, "Cover 12 of 950", and its own estimate once
    a few covers are done. Until then, the line under the bar notes "then

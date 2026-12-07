@@ -266,6 +266,42 @@ struct TimeRemainingTests {
         #expect(remaining.map { abs($0 - 79) < 1 } == true)
     }
 
+    /// Feeds 10 MB/s for two minutes (starting at 10 MB), then returns
+    /// the estimator and the bytes copied so far.
+    private static func steadyTwoMinutes(total: UInt64) -> (TimeRemainingEstimator, UInt64) {
+        var estimator = TimeRemainingEstimator()
+        var bytes: UInt64 = 10_000_000
+        for second in stride(from: 0, through: 120, by: 10) {
+            bytes = 10_000_000 + UInt64(second) * 10_000_000
+            _ = estimator.update(bytesCopied: bytes, totalBytes: total, at: TimeInterval(second))
+        }
+        return (estimator, bytes)
+    }
+
+    @Test("A burst into the write cache barely lowers the estimate (#172)")
+    func cacheBurst() throws {
+        let total: UInt64 = 10_000_000_000
+        var (estimator, bytes) = Self.steadyTwoMinutes(total: total)
+        bytes += 600_000_000 // a large file "copied" in 5 s
+        let estimate = estimator.update(bytesCopied: bytes, totalBytes: total, at: 125)
+        let remaining = try #require(estimate)
+        let fromAverage = Double(total - bytes) / (Double(bytes - 10_000_000) / 125)
+        #expect(remaining >= 0.8 * fromAverage)
+        #expect(remaining <= fromAverage)
+    }
+
+    @Test("A flush with no progress barely raises the estimate (#172)")
+    func flushStall() throws {
+        let total: UInt64 = 10_000_000_000
+        var (estimator, bytes) = Self.steadyTwoMinutes(total: total)
+        bytes += 1_000_000 // a minute flushing, then the next chunk
+        let estimate = estimator.update(bytesCopied: bytes, totalBytes: total, at: 180)
+        let remaining = try #require(estimate)
+        let fromAverage = Double(total - bytes) / (Double(bytes - 10_000_000) / 180)
+        #expect(remaining >= fromAverage)
+        #expect(remaining <= 1.2 * fromAverage)
+    }
+
     @Test("An out-of-order (smaller) sample is ignored instead of crashing")
     func outOfOrder() {
         var estimator = TimeRemainingEstimator()
