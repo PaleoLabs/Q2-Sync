@@ -539,6 +539,13 @@ struct LibraryNotReadView: View {
     let library: LibraryModel
 
     var body: some View {
+        placeholder
+            // Fill the space and center, like "Music Is Off" beside it: in
+            // the Music tab's leading stack it otherwise sits top left.
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var placeholder: some View {
         switch library.state {
         case .failed(let message):
             ContentUnavailableView {
