@@ -99,6 +99,11 @@ final class DeviceMonitor {
     /// `nil` if it couldn't be read.
     private(set) var cardManifest: SyncManifest?
 
+    /// Audiobooks, podcasts and photos another firmware left on the
+    /// connected card that its current firmware can't use (#149). Worked
+    /// out with each manifest read; empty until then.
+    private(set) var cardLeftovers: [LeftoverContent] = []
+
     /// The Mac-side record of what was on each Q2's card when last read,
     /// by volume UUID. Lets the library browser mark "On Q2" while the Q2
     /// is unplugged. Saved whenever the card's manifest is read.
@@ -408,6 +413,7 @@ final class DeviceMonitor {
         connected?.accessURL?.stopAccessingSecurityScopedResource()
         connected = nil
         cardManifest = nil
+        cardLeftovers = []
         manifestReadGeneration += 1 // Drop a read still in flight.
     }
 
@@ -422,6 +428,7 @@ final class DeviceMonitor {
         guard let current = connected, let root = current.accessURL else {
             manifestReadGeneration += 1
             cardManifest = nil
+            cardLeftovers = []
             return
         }
         manifestReadGeneration += 1
@@ -430,18 +437,23 @@ final class DeviceMonitor {
         let profile = current.device.profile
         let contentsStore = contentsStore
         Task { [weak self] in
-            let read = await Task.detached(priority: .userInitiated) { () -> (SyncManifest, CardContentsRecord)? in
+            let read = await Task.detached(priority: .userInitiated) { () -> (SyncManifest, CardContentsRecord, [LeftoverContent])? in
                 guard let manifest = try? SyncManifest.load(cardRoot: root, profile: profile) else { return nil }
                 // Keep the Mac-side note in step. A manifest that couldn't be
                 // read leaves the old note alone rather than claiming the
                 // card is empty.
                 let record = CardContentsRecord(volumeUUID: uuid, manifest: manifest)
                 contentsStore.save(record)
-                return (manifest, record)
+                // Lists only folders of kinds this firmware can't use.
+                let leftovers = LeftoverContentFinder.find(profile: profile, manifest: manifest) { folder in
+                    LeftoverContentFinder.listFiles(in: folder, cardRoot: root)
+                }
+                return (manifest, record, leftovers)
             }.value
             guard let self, generation == self.manifestReadGeneration,
                   self.connected?.device.volumeUUID == uuid else { return }
             self.cardManifest = read?.0
+            self.cardLeftovers = read?.2 ?? []
             if let record = read?.1 { self.cardContents[record.volumeUUID] = record }
         }
     }
@@ -559,6 +571,8 @@ final class DeviceMonitor {
         do {
             try store.upsert(device)
             connected?.device = device
+            // What's left from the other firmware depends on this one.
+            reloadManifest()
         } catch {
             errorMessage = "Couldn't save the firmware choice: \(error.localizedDescription)"
         }
@@ -714,6 +728,7 @@ final class DeviceMonitor {
     /// The user confirmed the Q2 installed the pending firmware: switch
     /// the device to it and record its version.
     func completePendingFirmwareInstall() {
+        defer { reloadManifest() } // What's left from the old firmware changes.
         updateConnectedDevice { device in
             guard let image = device.pendingFirmwareInstall?.image else { return }
             device.firmware = image.kind

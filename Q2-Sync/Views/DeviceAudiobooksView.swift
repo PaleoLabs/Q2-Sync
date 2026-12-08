@@ -49,11 +49,9 @@ struct DeviceAudiobooksView: View {
     var body: some View {
         Group {
             if connected.device.profile.audiobooksFolderName == nil {
-                ContentUnavailableView {
-                    Label("Audiobook Sync Needs Q2 Pod", systemImage: "book.closed")
-                } description: {
-                    Text("Stock firmware treats audiobooks as songs and doesn't remember your place, so Q2 Sync only syncs audiobooks to a Q2 running Q2 Pod.")
-                }
+                FirmwareNeededView(title: "Audiobook Sync Needs Q2 Pod", systemImage: "book.closed",
+                                   message: "Stock firmware treats audiobooks as songs and doesn't remember your place, so Q2 Sync only syncs audiobooks to a Q2 running Q2 Pod.",
+                                   kind: .audiobooks, connected: connected, devices: devices)
             } else {
                 switch model.access.status {
                 case .notAllowed:

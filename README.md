@@ -162,7 +162,9 @@ Shanling's file and choose it. Either way Q2 Sync checks that it's genuine Q2
 firmware, copies it to the card and walks you through the update on the Q2.
 It keeps a copy of the stock firmware on your Mac, and when you set up a Q2
 running Q2 Pod or install Q2 Pod it offers to save one, so you can always go
-back.
+back. After a switch to stock, it says how much of Q2 Pod's audiobooks,
+podcasts and photos is still on the card, and where, so you can delete them in
+Finder or keep them for switching back.
 
 ### 🧰 Card tools
 **Verify Card** compares every song with your Mac's copy, byte for byte, and

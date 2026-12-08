@@ -371,6 +371,17 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
   reads the card's manifest, so the browsers can mark "On Q2" while
   the Q2 is unplugged. Display only: syncing always uses the card's manifest.
   Deleted when the Q2 is forgotten.
+- **`LeftoverContentFinder`** · audiobooks, podcasts and photos another
+  firmware left on the card that the current one can't use (#149).
+  `find(profile:manifest:listFolder:)` checks each `FirmwareContentKind` the
+  profile has no folder for: if another firmware's profile has one and it's on
+  the card, it adds up the `cardSize` of the manifest's records for that kind
+  whose files are still there (`listFiles(in:cardRoot:)`, relative paths,
+  hidden files skipped). `DeviceMonitor.cardLeftovers` holds the result,
+  worked out in the background manifest read and again after a firmware
+  switch. Shown by `FirmwareNeededView` (the three tabs, with Show in
+  Finder) and one line in Ready to Sync. Never deletes anything: no
+  `PathGuard` change.
 - **`FirmwareUpdateChecker`** · `fetchLatest()` reads GitHub's latest Q2 Pod
   release; `status(latest:installed:dismissedTag:)` decides what to show.
   `FirmwareVersion` parses "1.8.5", "v1.8.5", "V1850". `FirmwareRelease`

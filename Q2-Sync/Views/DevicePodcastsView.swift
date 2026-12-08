@@ -51,11 +51,9 @@ struct DevicePodcastsView: View {
     var body: some View {
         Group {
             if connected.device.profile.podcastsFolderName == nil {
-                ContentUnavailableView {
-                    Label("Podcast Sync Needs Q2 Pod", systemImage: "mic")
-                } description: {
-                    Text("Stock firmware treats podcast episodes as songs and doesn't remember your place, so Q2 Sync only syncs podcasts to a Q2 running Q2 Pod.")
-                }
+                FirmwareNeededView(title: "Podcast Sync Needs Q2 Pod", systemImage: "mic",
+                                   message: "Stock firmware treats podcast episodes as songs and doesn't remember your place, so Q2 Sync only syncs podcasts to a Q2 running Q2 Pod.",
+                                   kind: .podcasts, connected: connected, devices: devices)
             } else {
                 switch model.access.status {
                 case .notAllowed:

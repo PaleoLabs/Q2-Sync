@@ -42,11 +42,9 @@ struct DevicePhotosView: View {
     var body: some View {
         Group {
             if connected.device.profile.photosFolderName == nil {
-                ContentUnavailableView {
-                    Label("Photo Sync Needs Q2 Pod", systemImage: "photo.on.rectangle")
-                } description: {
-                    Text("Shanling's firmware has no photo viewer, so Q2 Sync only syncs photos to a Q2 running Q2 Pod.")
-                }
+                FirmwareNeededView(title: "Photo Sync Needs Q2 Pod", systemImage: "photo.on.rectangle",
+                                   message: "Shanling's firmware has no photo viewer, so Q2 Sync only syncs photos to a Q2 running Q2 Pod.",
+                                   kind: .photos, connected: connected, devices: devices)
             } else {
                 switch access.status {
                 case .notAllowed:

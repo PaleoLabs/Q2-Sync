@@ -303,7 +303,10 @@ have chapters, and stay out of your music and shuffle.
 - A book you untick, or delete from Apple Books, is removed from the card at
   the next sync if you tick **Remove Them** in the preview. Q2 Sync only
   removes books it copied; anything else in `Audiobooks` is left alone.
-- On **stock firmware**, the tab explains that audiobook sync needs Q2 Pod.
+- On **stock firmware**, the tab explains that audiobook sync needs Q2 Pod. If the
+  card still has audiobooks Q2 Sync copied under Q2 Pod, it also says how much and
+  where, with **Show in Finder** (see
+  [After switching to stock](#after-switching-to-stock)).
 - To add audiobooks to Apple Books, open Books and choose **File › Add to
   Library**. The tab reads Apple Books when you open it, so a book you add
   while it's showing appears when you come back to the tab. A sync always
@@ -406,7 +409,10 @@ same way the q2-podcasts app on the Q2 names them.
   download it again and it syncs again.
 - Settings from an earlier version carry over: **Unplayed only** becomes
   **all unplayed**, otherwise **all**.
-- On **stock firmware**, the tab explains that podcast sync needs Q2 Pod.
+- On **stock firmware**, the tab explains that podcast sync needs Q2 Pod. If the
+  card still has podcasts Q2 Sync copied under Q2 Pod, it also says how much and
+  where, with **Show in Finder** (see
+  [After switching to stock](#after-switching-to-stock)).
 - A sync always reads the Podcasts app first, so it never misses an episode.
 
 ### Browse your podcasts
@@ -496,7 +502,10 @@ album; its **All Photos** shows every photo on the card.
   else in `Photos` is left alone.
 - **Copy photos from** only offers your Photos library for now. Choosing a
   folder instead comes later.
-- On **stock firmware**, the tab explains that photo sync needs Q2 Pod.
+- On **stock firmware**, the tab explains that photo sync needs Q2 Pod. If the
+  card still has photos Q2 Sync copied under Q2 Pod, it also says how much and
+  where, with **Show in Finder** (see
+  [After switching to stock](#after-switching-to-stock)).
 - A sync always reads your Photos library first, so it never misses a photo.
   The first read of a big library takes a little while, so Q2 Sync shows
   how far it's got with a bar ("Reading your Photos library… 1,200 of
@@ -1028,6 +1037,24 @@ turned the question off, click **Ask Again** there to turn it back on.
 If the Q2 won't start up after an update, see Q2 Pod's
 [restoring stock firmware](https://github.com/DiamondBond/q2-pod#restoring-stock-firmware)
 instructions.
+
+### After switching to stock
+
+Stock firmware can't use audiobooks, podcasts or photos, so on a Q2 running
+stock, Q2 Sync stops syncing them and leaves what Q2 Pod's syncs put in
+`Audiobooks`, `Podcasts` and `Photos` where it is. Q2 Sync never deletes it.
+Instead, the **Audiobooks**, **Podcasts** and **Photos** tabs say how much is
+left and in which folder, for example "The card still has 11.1 GB of
+audiobooks from Q2 Pod in the Audiobooks folder", with **Show in Finder**.
+**Ready to Sync** says the same in one line.
+
+- To get the space back, delete those folders in Finder, then empty the
+  Trash while the card is still connected.
+- To switch back to Q2 Pod later, keep them. If you deleted them, the next
+  sync on Q2 Pod simply copies them again.
+
+Only files Q2 Sync copied are counted; anything else you put in those folders
+isn't.
 
 ### Update notices
 
