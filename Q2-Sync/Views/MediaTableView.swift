@@ -38,7 +38,7 @@ struct MediaColumn<Item> {
 }
 
 /// A sortable table of books, episodes or photos.
-struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == String {
+struct MediaTableView<Item: Identifiable & Equatable>: NSViewRepresentable where Item.ID == String {
 
     /// The items to show, in any order (the table sorts them).
     let items: [Item]
@@ -194,7 +194,9 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
         }
 
         /// Takes new items or marks. A different list reloads and clears
-        /// the selection (and says so); changed marks only redraw.
+        /// the selection (and says so); the same items with new details
+        /// re-sort and reload, keeping the selection; changed marks only
+        /// redraw.
         func update(items newItems: [Item], placements newPlacements: [TrackPlacement?]) {
             guard let tableView else { return }
             isUpdating = true
@@ -215,11 +217,15 @@ struct MediaTableView<Item: Identifiable>: NSViewRepresentable where Item.ID == 
                     let onSelect = onSelect
                     DispatchQueue.main.async { onSelect([]) }
                 }
-            } else if newPlacements != placements {
+            } else if newItems != items || newPlacements != placements {
+                let itemsChanged = newItems != items
+                items = newItems
                 placements = newPlacements
-                // Sorted by On Q2: the rows move, so reload (keeping the
-                // selection) instead of redrawing in place.
-                if isSortedByPlacement {
+                // Same IDs, new details (a book re-added with its title and
+                // author, #171) or sorted by On Q2: the rows can move, so
+                // sort again and reload (keeping the selection) instead of
+                // redrawing in place.
+                if itemsChanged || isSortedByPlacement {
                     let selected = selectedIDs()
                     sortRows()
                     tableView.reloadData()
