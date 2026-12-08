@@ -90,7 +90,8 @@ struct HelpCommand: Commands {
     }
 }
 
-/// What Refresh re-reads: whatever the sidebar is showing (#133). The
+/// What Refresh re-reads: whatever the sidebar is showing (#133), and on
+/// the Q2's page, whatever its open tab lists (#173). The
 /// toolbar's Refresh button and File › Refresh (⌘R) both use it, so their
 /// names and what they do always agree.
 @MainActor
@@ -104,26 +105,51 @@ struct RefreshTarget {
     let refresh: () async -> Void
 
     /// The Books, Episodes and Albums (Photos) browsers refresh their own
-    /// source; everything else, the Q2's page included, the Music library.
+    /// source, and so do the Q2 page's Audiobooks, Podcasts and Photos
+    /// tabs (#173); everything else, the Q2 page's General and Music tabs
+    /// included, the Music library.
     init(_ controller: AutoSyncController) {
         switch controller.navigation.selection {
         case .audiobooks?:
-            let model = controller.audiobooks
-            self.init(title: "Refresh Audiobooks", help: LibraryWording.refreshAudiobooksHelp,
-                      isUnavailable: model.state == .loading || model.source == nil) { await model.load() }
+            self.init(audiobooks: controller.audiobooks)
         case .podcasts?:
-            let model = controller.podcasts
-            self.init(title: "Refresh Podcasts", help: LibraryWording.refreshPodcastsHelp,
-                      isUnavailable: model.state == .loading || model.source == nil) { await model.load() }
+            self.init(podcasts: controller.podcasts)
         case .photos?:
-            let model = controller.photos
-            self.init(title: "Refresh Photos", help: LibraryWording.refreshPhotosHelp,
-                      isUnavailable: model.isReading || model.source == nil) { await model.load() }
+            self.init(photos: controller.photos)
+        case .device?:
+            switch controller.navigation.deviceTab {
+            case .audiobooks: self.init(audiobooks: controller.audiobooks)
+            case .podcasts: self.init(podcasts: controller.podcasts)
+            case .photos: self.init(photos: controller.photos)
+            case .general, .music: self.init(music: controller.library)
+            }
         default:
-            let library = controller.library
-            self.init(title: "Refresh Music Library", help: LibraryWording.refreshHelp,
-                      isUnavailable: library.state == .loading) { await library.load() }
+            self.init(music: controller.library)
         }
+    }
+
+    /// Refresh Music Library.
+    private init(music library: LibraryModel) {
+        self.init(title: "Refresh Music Library", help: LibraryWording.refreshHelp,
+                  isUnavailable: library.state == .loading) { await library.load() }
+    }
+
+    /// Refresh Audiobooks.
+    private init(audiobooks model: AudiobookLibraryModel) {
+        self.init(title: "Refresh Audiobooks", help: LibraryWording.refreshAudiobooksHelp,
+                  isUnavailable: model.state == .loading || model.source == nil) { await model.load() }
+    }
+
+    /// Refresh Podcasts.
+    private init(podcasts model: PodcastLibraryModel) {
+        self.init(title: "Refresh Podcasts", help: LibraryWording.refreshPodcastsHelp,
+                  isUnavailable: model.state == .loading || model.source == nil) { await model.load() }
+    }
+
+    /// Refresh Photos.
+    private init(photos model: PhotoLibraryModel) {
+        self.init(title: "Refresh Photos", help: LibraryWording.refreshPhotosHelp,
+                  isUnavailable: model.isReading || model.source == nil) { await model.load() }
     }
 
     private init(title: String, help: String, isUnavailable: Bool, refresh: @escaping () async -> Void) {

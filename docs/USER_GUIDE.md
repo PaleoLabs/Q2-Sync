@@ -173,7 +173,8 @@ are kept.
    Q2 connects. To re-read it (after adding music, say), click **Refresh
    Music Library** at the top right, or choose **File › Refresh Music
    Library** (**⌘R**). In the sidebar's Books, Episodes and Photo Albums
-   browsers, the same button and **⌘R** refresh that library instead
+   browsers, and on your Q2's **Audiobooks**, **Podcasts** and **Photos**
+   tabs, the same button and **⌘R** refresh that library instead
    (**Refresh Audiobooks**, **Refresh Podcasts**, **Refresh Photos**).
 3. **Sync music onto** your Q2 is ticked to start with. Under **Sync:**,
    choose one (on a new Q2, nothing is chosen yet, and **Sync** waits until
@@ -1296,7 +1297,7 @@ Choose **Help › Show Sync Logs**, or click **Show Logs in Finder** under
 | **⌘6** | Show Books (when the sidebar has an Audiobooks section) |
 | **⌘7** | Show Episodes (when the sidebar has a Podcasts section) |
 | **⌘8** | Show Photo Albums (when the sidebar has a Photos section) |
-| **⌘R** | Refresh what the sidebar shows: the Music library, or Audiobooks, Podcasts or Photos in their browsers |
+| **⌘R** | Refresh what the sidebar shows: the Music library, or Audiobooks, Podcasts or Photos in their browsers and on the Q2's tabs of the same name |
 | **⇧⌘R** | Show the selected songs in Finder |
 | **⌘F** | Search your library or the lists on your Q2's page, or filter the sync preview |
 | **⌘**-click a checkbox | On the Music, Audiobooks, Podcasts and Photos tabs, tick or untick every item shown |
