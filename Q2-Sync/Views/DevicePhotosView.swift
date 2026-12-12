@@ -289,8 +289,10 @@ struct DevicePhotosView: View {
             Spacer()
             Text("\(pluralized(library.assets.count, "photo")) in your library")
                 .foregroundStyle(.secondary)
-            // Like the Music tab's (#128).
-            if settings.isEnabled && !settings.includesAll && !settings.albumIDs.isEmpty {
+            // Like the Music tab's (#128): only when a listed album is
+            // ticked, not albums no longer in Photos (#176).
+            if settings.isEnabled && !settings.includesAll
+                && !settings.albumIDs.isDisjoint(with: library.albums.map(\.id)) {
                 Button("Deselect All") {
                     devices.editSyncSettings { $0.photos.albumIDs = [] }
                 }

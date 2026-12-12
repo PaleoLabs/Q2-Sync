@@ -333,8 +333,12 @@ struct DeviceAudiobooksView: View {
                 }
             }
             Spacer()
-            // Like the Music tab's (#128).
-            if settings.isEnabled && !settings.includesAll && !(settings.bookIDs.isEmpty && settings.authors.isEmpty) {
+            // Like the Music tab's (#128): only when a listed book or
+            // author is ticked, not ticks for ones no longer in Apple
+            // Books (#176). It still clears those too.
+            let tickedListed = !settings.bookIDs.isDisjoint(with: books.map(\.id))
+                || !settings.authors.isDisjoint(with: books.map(\.authorKey))
+            if settings.isEnabled && !settings.includesAll && tickedListed {
                 Button("Deselect All") {
                     devices.editSyncSettings {
                         $0.audiobooks.bookIDs = []

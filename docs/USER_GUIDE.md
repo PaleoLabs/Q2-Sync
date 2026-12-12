@@ -195,7 +195,9 @@ are kept.
      have the same button. The number on each list's button, such as
      **Artists (3)**, counts what's ticked in that list. Something you
      ticked that's no longer in your Music library isn't counted, but stays
-     ticked in case it comes back.
+     ticked in case it comes back. If that's all that's ticked, the tab says
+     nothing is chosen. **Deselect All** shows only when something listed is
+     ticked, on every tab.
 
    A grey line under the choices says "Only songs in your Music library on
    this Mac are listed", like the line on the Audiobooks, Podcasts and Photos

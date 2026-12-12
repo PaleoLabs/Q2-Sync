@@ -93,8 +93,10 @@ struct DeviceMusicView: View {
                 ? SyncSectionNote(text: "Music is off. When you sync, the review lets you remove the songs and playlists Q2 Sync put on this card.",
                                   systemImage: "exclamationmark.triangle", color: .orange)
                 : nil
-        } else if selection.isEmpty {
-            // The first step on a new Q2: nothing is chosen yet.
+        } else if choosesNothingListed {
+            // The first step on a new Q2: nothing is chosen yet. Ticks
+            // only for items no longer in the library choose nothing too:
+            // a sync would remove what they chose (#176).
             hasQ2SyncSongs
                 ? SyncSectionNote(text: "Nothing is chosen. Syncing now would remove the songs Q2 Sync put on this card.",
                                   systemImage: "exclamationmark.triangle", color: .orange)
@@ -271,6 +273,15 @@ struct DeviceMusicView: View {
                 selection.playlistIDs.toggle(rowIDs.map { String($0.dropFirst("playlist:".count)) }, on: isOn)
             }
         }
+    }
+
+    /// `true` under "Selected" when nothing in the library is ticked: no
+    /// ticks, or only ticks for items no longer in it. Before the library
+    /// is read, only "no ticks" counts.
+    private var choosesNothingListed: Bool {
+        guard selection.mode == .selectedItems else { return false }
+        guard let snapshot = library.snapshot else { return selection.isEmpty }
+        return selection.ticksInLibrary(snapshot).total == 0
     }
 
     /// `true` if the card holds songs Q2 Sync put there. Then an empty

@@ -368,8 +368,11 @@ struct DevicePodcastsView: View {
             // Like the Music tab's (#128): the ticks the tab shows, so
             // shows ticked under "selected podcasts" stay while "all
             // podcasts" is on.
-            let clearsShows = !settings.includesAll && !settings.showIDs.isEmpty
-            if settings.isEnabled && (clearsShows || !settings.episodeIDs.isEmpty) {
+            // Only ticks with a row count: not shows or episodes no
+            // longer downloaded (#176). It still clears those too.
+            let clearsShows = !settings.includesAll && !settings.showIDs.isDisjoint(with: shows.map(\.id))
+            let clearsEpisodes = !settings.episodeIDs.isDisjoint(with: shows.flatMap(\.episodes).map(\.id))
+            if settings.isEnabled && (clearsShows || clearsEpisodes) {
                 Button("Deselect All") {
                     devices.editSyncSettings {
                         if !$0.podcasts.includesAll { $0.podcasts.showIDs = [] }
