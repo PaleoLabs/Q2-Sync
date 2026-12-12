@@ -99,6 +99,18 @@ final class DeviceMonitor {
     /// `nil` if it couldn't be read.
     private(set) var cardManifest: SyncManifest?
 
+    /// `true` if the last read of the card's record failed (damaged), so
+    /// a `nil` `cardManifest` means "couldn't be read", not "still
+    /// reading" (#175).
+    private(set) var cardManifestReadFailed = false
+
+    /// Whether the connected card's record is known, being read or
+    /// couldn't be read, for the capacity bar (#175).
+    var cardRecordState: CapacityEstimate.Record {
+        if cardManifest != nil { return .known }
+        return cardManifestReadFailed ? .unreadable : .reading
+    }
+
     /// Audiobooks, podcasts and photos another firmware left on the
     /// connected card that its current firmware can't use (#149). Worked
     /// out with each manifest read; empty until then.
@@ -413,6 +425,7 @@ final class DeviceMonitor {
         connected?.accessURL?.stopAccessingSecurityScopedResource()
         connected = nil
         cardManifest = nil
+        cardManifestReadFailed = false
         cardLeftovers = []
         manifestReadGeneration += 1 // Drop a read still in flight.
     }
@@ -422,15 +435,19 @@ final class DeviceMonitor {
     /// Read and decoded in the background: the manifest is several MB on a
     /// big card, and reading it on the main thread over the Q2's USB froze
     /// the window. Until it arrives, the previous value stays (or `nil`
-    /// on a new connection: the capacity bar shows the card as unknown).
+    /// on a new connection: the capacity bar says "Calculating…", #175).
     /// A read that finishes after the card changed is dropped.
     func reloadManifest() {
         guard let current = connected, let root = current.accessURL else {
             manifestReadGeneration += 1
             cardManifest = nil
+            cardManifestReadFailed = false
             cardLeftovers = []
             return
         }
+        // Reading again: "couldn't be read" becomes "Calculating…" until
+        // this read ends.
+        cardManifestReadFailed = false
         manifestReadGeneration += 1
         let generation = manifestReadGeneration
         let uuid = current.device.volumeUUID
@@ -453,6 +470,7 @@ final class DeviceMonitor {
             guard let self, generation == self.manifestReadGeneration,
                   self.connected?.device.volumeUUID == uuid else { return }
             self.cardManifest = read?.0
+            self.cardManifestReadFailed = read == nil
             self.cardLeftovers = read?.2 ?? []
             if let record = read?.1 { self.cardContents[record.volumeUUID] = record }
         }

@@ -86,6 +86,20 @@ struct SelectionResolverTests {
         #expect(result.tracksToSync.count == 2)
     }
 
+    @Test("Tick counts leave out items no longer in the library, and keep their ticks (#176)")
+    func ticksInLibrary() {
+        var selection = SyncSelection()
+        selection.artistIDs = ["artist:adele", "artist:gone"]
+        selection.albumIDs = ["album:band|live"]
+        selection.genreIDs = ["genre:pop", "genre:rock", "genre:jazz", "genre:polka", "genre:ska"]
+        selection.playlistIDs = ["P2", "deleted", "F1"] // a folder has no row either
+        let counts = selection.ticksInLibrary(snapshot)
+        #expect(counts == SyncSelection.TickCounts(artists: 1, albums: 1, genres: 3, playlists: 1))
+        #expect(counts.total == 6)
+        #expect(selection.tickedItemCount == 11) // the saved ticks stay
+        #expect(SyncSelection().ticksInLibrary(snapshot).total == 0)
+    }
+
     @Test("Folder playlists are never written, even if their ID was saved")
     func folderIgnored() {
         var selection = SyncSelection()

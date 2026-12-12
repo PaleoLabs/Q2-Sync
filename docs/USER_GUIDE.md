@@ -192,7 +192,10 @@ are kept.
      **Deselect All**, at the bottom right, unticks everything on the tab
      (artists, albums, genres and playlists); **⌘**-click a box to untick
      only the list that's showing. The Audiobooks, Podcasts and Photos tabs
-     have the same button.
+     have the same button. The number on each list's button, such as
+     **Artists (3)**, counts what's ticked in that list. Something you
+     ticked that's no longer in your Music library isn't counted, but stays
+     ticked in case it comes back.
 
    A grey line under the choices says "Only songs in your Music library on
    this Mac are listed", like the line on the Audiobooks, Podcasts and Photos
@@ -241,6 +244,9 @@ At the bottom of your Q2's page, on every tab:
   sync rather than copied again, so less may be added (the sync preview
   checks exactly). If Q2 Sync can't read the card, the bar shows only used
   and free space, with a note to grant access again on the General tab.
+  Right after you connect, while Q2 Sync reads its record of what it put
+  on the card, the bar also shows only used and free space, with
+  **Calculating…**; if that record can't be read, a note says so.
   **Grant Access…** only renews the permission: your selections and the
   card's other settings stay as they are.
 
@@ -710,7 +716,8 @@ and the next sync leaves that kind of content on the card as it is:
    added after the music: the window then reads **Adding Covers…**,
    with its own progress bar, "Cover 12 of 950", and its own estimate once
    a few covers are done. Until then, the line under the bar notes "then
-   950 covers". You can click
+   950 covers". Covers of albums you removed are removed just before, as
+   **Removing Covers…**, with "Removing cover 12 of 180". You can click
    **Cancel** at any time; what was already copied stays on the card, and the
    next sync carries on where it stopped. The window then reads **Sync
    Cancelled** and says what was copied.

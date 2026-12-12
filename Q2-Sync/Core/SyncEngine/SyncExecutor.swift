@@ -70,11 +70,21 @@ struct SyncProgress: Sendable, Equatable {
     /// `true` during the removal step, which, like covers, has its own
     /// progress bar and time estimate: removals copy no bytes (#62).
     var isRemoving = false
+    /// Covers to remove (turned off, or their folder has no synced song,
+    /// book or episode left), and removed (or skipped) so far. Their own
+    /// step, with its own bar and count, so the window doesn't sit at a
+    /// full bar while many go (#178).
+    var coverRemovalsTotal = 0
+    var coverRemovalsDone = 0
+    var isRemovingCovers = false
 
     /// 0…1, weighted by bytes when there's copying to do. During the
-    /// removal or album-cover step, how far through that step.
+    /// removal, cover-removal or album-cover step, how far through that step.
     var fractionComplete: Double {
         if isRemoving && removalsTotal > 0 { return min(1, Double(removalsDone) / Double(removalsTotal)) }
+        if isRemovingCovers && coverRemovalsTotal > 0 {
+            return min(1, Double(coverRemovalsDone) / Double(coverRemovalsTotal))
+        }
         if isAddingCovers && coversTotal > 0 { return min(1, Double(coversDone) / Double(coversTotal)) }
         if totalBytes > 0 { return min(1, Double(bytesCopied) / Double(totalBytes)) }
         return totalOperations == 0 ? 1 : Double(completedOperations) / Double(totalOperations)
@@ -600,12 +610,22 @@ struct SyncExecutor: Sendable {
                 .union((manifest.audiobooks ?? [:]).values.map { CardLayout.caseKey($0.folder) })
                 .union((manifest.podcasts ?? [:]).values.map { Self.folderKey($0.path) })
             let turnedOff = Set(plan.coverRemovals)
-            for (path, _) in manifest.albumCovers ?? [:]
-            where turnedOff.contains(path) || !songFolders.contains(Self.folderKey(path)) {
+            let coversToRemove = (manifest.albumCovers ?? [:]).keys
+                .filter { turnedOff.contains($0) || !songFolders.contains(Self.folderKey($0)) }
+                .sorted { SortKey.compare($0, $1) }
+            progress.coverRemovalsTotal = coversToRemove.count
+            progress.isRemovingCovers = !coversToRemove.isEmpty
+            if progress.isRemovingCovers {
+                progress.currentItem = "Removing covers…"
+                publish(force: true)
+            }
+            for path in coversToRemove {
                 try Task.checkCancellation()
-                progress.currentItem = "Removing cover"
-                publish()
-                defer { if turnedOff.contains(path) { try? finishOperation() } }
+                defer {
+                    progress.coverRemovalsDone += 1
+                    // Only planned removals are in the operation total.
+                    if turnedOff.contains(path) { try? finishOperation() } else { publish() }
+                }
                 do {
                     try fileSystem.removeFile(path)
                     fileSystem.removeAppleDoubleCompanion(of: path)
@@ -618,6 +638,7 @@ struct SyncExecutor: Sendable {
                     record(error, path: path, in: &report, log: log)
                 }
             }
+            progress.isRemovingCovers = false
             progress.isAddingCovers = !plan.coverWrites.isEmpty
             for cover in plan.coverWrites {
                 try Task.checkCancellation()

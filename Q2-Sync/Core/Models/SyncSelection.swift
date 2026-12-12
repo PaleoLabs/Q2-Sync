@@ -57,9 +57,32 @@ struct SyncSelection: Codable, Hashable, Sendable {
             && genreIDs.isEmpty && playlistIDs.isEmpty
     }
 
-    /// Total number of ticked items across all sections.
+    /// Total number of ticked items across all sections, including ticks
+    /// for items no longer in the library (see `ticksInLibrary`).
     var tickedItemCount: Int {
         artistIDs.count + albumIDs.count + genreIDs.count + playlistIDs.count
+    }
+
+    /// Ticks per section, counting only items in the library.
+    struct TickCounts: Equatable, Sendable {
+        var artists = 0, albums = 0, genres = 0, playlists = 0
+        var total: Int { artists + albums + genres + playlists }
+    }
+
+    /// The ticks for items in `snapshot`, per section (#176). A tick for an
+    /// item that was renamed, deleted or is in another library has no row
+    /// to untick, so it isn't counted. The ticks themselves stay saved,
+    /// and count again if the item comes back.
+    func ticksInLibrary(_ snapshot: LibrarySnapshot) -> TickCounts {
+        let playlists: Set<PersistentID> = Set(snapshot.playlists.filter { $0.kind != .folder }.map(\.id))
+        return TickCounts(artists: Self.countPresent(artistIDs, in: snapshot.groupsByID("artist")),
+                          albums: Self.countPresent(albumIDs, in: snapshot.groupsByID("album")),
+                          genres: Self.countPresent(genreIDs, in: snapshot.groupsByID("genre")),
+                          playlists: playlistIDs.intersection(playlists).count)
+    }
+
+    private static func countPresent(_ ids: Set<String>, in groups: [String: TrackGroup]) -> Int {
+        ids.reduce(0) { groups[$1] == nil ? $0 : $0 + 1 }
     }
 }
 

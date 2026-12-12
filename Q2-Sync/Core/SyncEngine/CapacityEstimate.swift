@@ -30,6 +30,12 @@
 //  • Card unreadable (no access): Q2 Sync can't see its own songs, so all
 //    of `used` is shown as plain used space and nothing as "to add";
 //    otherwise every song would count twice (once as other, once to add).
+//  • Record not read yet, or damaged (#175): Q2 Sync's record (manifest)
+//    is read in the background, so the bar is drawn before it arrives.
+//    Until then it shows only used and free space, nothing to add and no
+//    warning ("Calculating…"); otherwise every selected song would count
+//    as to add and the bar would flash red. A record that couldn't be
+//    read shows the same, with a note instead of "Calculating…".
 //  • Music copied onto the card by hand sits in `other`, and the same songs
 //    count in `toAdd`; the sync adopts library matches instead of copying
 //    them. The bar flags this (`mayIncludeOwnMusic`); the sync preview
@@ -77,6 +83,19 @@ struct CapacityEstimate: Sendable, Equatable {
     /// `otherBytes` (all used space) and free space mean anything.
     var isCardReadable: Bool = true
 
+    /// Whether Q2 Sync's record of the card is known (#175).
+    enum Record: Sendable, Equatable {
+        /// Read (an empty record on a card Q2 Sync hasn't synced to).
+        case known
+        /// Still being read: the numbers aren't known yet.
+        case reading
+        /// Couldn't be read (damaged).
+        case unreadable
+    }
+    /// The record's state. Unless `.known`, only `otherBytes` (all used
+    /// space) and free space mean anything, and nothing counts as to add.
+    var record: Record = .known
+
     /// "Other" this big may hold music copied onto the card by hand.
     static let ownMusicHintBytes: Int64 = 1_000_000_000
 
@@ -96,6 +115,8 @@ struct CapacityEstimate: Sendable, Equatable {
     ///   - totalBytes: Card size.
     ///   - freeBytes: Free space now.
     ///   - manifest: Songs Q2 Sync has on the card (`nil` if unknown).
+    ///   - record: Whether the record is known, still being read or
+    ///     couldn't be read. Ignored when `manifest` isn't `nil`.
     ///   - selection: The resolved selection, or `nil` if the library
     ///     hasn't been read yet (then nothing is "to add").
     ///   - reserve: Space always left free.
@@ -115,6 +136,7 @@ struct CapacityEstimate: Sendable, Equatable {
     ///     (`PhotoPlanner.screenCopySize`): they're made as they're written.
     /// - Returns: The estimate.
     static func compute(totalBytes: Int64, freeBytes: Int64, manifest: SyncManifest?,
+                        record: Record = .known,
                         selection: ResolvedSelection?,
                         reserve: Int64 = SyncSafety.reservedFreeBytes,
                         cardReadable: Bool = true,
@@ -126,6 +148,13 @@ struct CapacityEstimate: Sendable, Equatable {
                                     selectedMusicBytes: 0, deselectedMusicBytes: 0,
                                     otherBytes: max(0, totalBytes - freeBytes), toAddBytes: 0,
                                     fit: .fits, isCardReadable: false)
+        }
+        // No record yet (or a damaged one): show only what's known.
+        if manifest == nil && record != .known {
+            return CapacityEstimate(totalBytes: totalBytes, freeBytes: freeBytes,
+                                    selectedMusicBytes: 0, deselectedMusicBytes: 0,
+                                    otherBytes: max(0, totalBytes - freeBytes), toAddBytes: 0,
+                                    fit: .fits, record: record)
         }
         let entries = manifest?.entries ?? [:]
         let selectedIDs = Set(selection.map { ($0.tracksToSync + $0.skippedTracks).map(\.id) } ?? [])

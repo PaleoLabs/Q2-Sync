@@ -153,12 +153,15 @@ struct DeviceAudiobooksView: View {
     /// The Authors | Books bar, with the number ticked in each, like the
     /// Music tab's section bar. Books counts every box the list shows
     /// ticked, including the grey ticks of books chosen through their
-    /// author, as the Podcasts tab's Episodes does (#116).
+    /// author, as the Podcasts tab's Episodes does (#116). Authors counts
+    /// only authors still in Apple Books (#176).
     private func sectionPicker(_ books: [Audiobook]) -> some View {
         let tickedBooks = books.filter(settings.includes).count
+        // Only authors with a book in Apple Books, which have a row (#176).
+        let tickedAuthors = settings.authors.intersection(books.map(\.authorKey)).count
         return Picker("Section", selection: $section) {
             ForEach(BookList.allCases) { choice in
-                let count = choice == .authors ? settings.authors.count : tickedBooks
+                let count = choice == .authors ? tickedAuthors : tickedBooks
                 Text(count > 0 ? "\(choice.rawValue) (\(count))" : choice.rawValue).tag(choice)
             }
         }

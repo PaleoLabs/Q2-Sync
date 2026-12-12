@@ -41,6 +41,30 @@ struct CapacityEstimateTests {
         #expect(!estimate.mayIncludeOwnMusic)
     }
 
+    @Test("While the record is read, or if it couldn't be, only used and free show: no red (#175)",
+          arguments: [CapacityEstimate.Record.reading, .unreadable])
+    func recordNotKnown(record: CapacityEstimate.Record) {
+        // 20 GB on the card, 5.9 GB free: every selected song counted as
+        // to add would say "doesn't fit".
+        let estimate = CapacityEstimate.compute(totalBytes: 26 * gb, freeBytes: 5_900_000_000,
+                                                manifest: nil, record: record,
+                                                selection: selection(adding: 1_000_000_000))
+        #expect(estimate.record == record && estimate.isCardReadable)
+        #expect(estimate.otherBytes == 20_100_000_000)
+        #expect(estimate.toAddBytes == 0 && estimate.selectedMusicBytes == 0)
+        #expect(estimate.fit == .fits)
+        #expect(!estimate.mayIncludeOwnMusic)
+    }
+
+    @Test("Once the record is read, its state no longer matters (#175)")
+    func recordKnown() {
+        let estimate = CapacityEstimate.compute(totalBytes: 100 * gb, freeBytes: 90 * gb,
+                                                manifest: manifest, record: .reading,
+                                                selection: selection(adding: 1_000_000_000))
+        #expect(estimate.record == .known)
+        #expect(estimate.selectedMusicBytes == 2 * gb && estimate.toAddBytes == 1 * gb)
+    }
+
     @Test("A lot not from Q2 Sync, while adding songs, flags possible hand-copied music")
     func ownMusicHint() {
         let lots = CapacityEstimate.compute(totalBytes: 256 * gb, freeBytes: 150 * gb,

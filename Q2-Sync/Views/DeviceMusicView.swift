@@ -127,7 +127,7 @@ struct DeviceMusicView: View {
     private func content(snapshot: LibrarySnapshot) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             if selection.mode == .selectedItems {
-                sectionPicker
+                sectionPicker(ticks: selection.ticksInLibrary(snapshot))
                     .padding(.horizontal, 20)
                     .padding(.bottom, 8)
                 // The line above the column header, like the other tabs'.
@@ -146,11 +146,11 @@ struct DeviceMusicView: View {
     // MARK: - Section picker and filter
 
     /// Segmented control for the four sections, plus a filter field.
-    private var sectionPicker: some View {
+    private func sectionPicker(ticks: SyncSelection.TickCounts) -> some View {
         HStack {
             Picker("Section", selection: $section) {
                 ForEach(BrowseCategory.allCases) { category in
-                    Text(sectionTitle(category)).tag(category)
+                    Text(sectionTitle(category, ticks: ticks)).tag(category)
                 }
             }
             .pickerStyle(.segmented)
@@ -164,9 +164,16 @@ struct DeviceMusicView: View {
         .onChange(of: section) { filterText = "" }
     }
 
-    /// e.g. "Artists" or "Artists (3)" when some are ticked.
-    private func sectionTitle(_ category: BrowseCategory) -> String {
-        let count = tickedIDs(for: category).count
+    /// e.g. "Artists" or "Artists (3)" when some are ticked. Counts only
+    /// ticks for items in the library, which have a row (#176).
+    private func sectionTitle(_ category: BrowseCategory, ticks: SyncSelection.TickCounts) -> String {
+        let count: Int
+        switch category {
+        case .artists:   count = ticks.artists
+        case .albums:    count = ticks.albums
+        case .genres:    count = ticks.genres
+        case .playlists: count = ticks.playlists
+        }
         return count > 0 ? "\(category.rawValue) (\(count))" : category.rawValue
     }
 
@@ -316,7 +323,10 @@ struct DeviceMusicView: View {
 
             Spacer()
 
-            if selection.mode == .selectedItems && selection.tickedItemCount > 0 {
+            // Only ticks with a row count (#176); Deselect All still
+            // clears the others too.
+            if selection.mode == .selectedItems,
+               let snapshot = library.snapshot, selection.ticksInLibrary(snapshot).total > 0 {
                 Button("Deselect All") {
                     // Clears the ticks only; "Sync music" stays as it is.
                     update { $0 = SyncSelection(isEnabled: $0.isEnabled, mode: .selectedItems) }
@@ -376,6 +386,8 @@ final class MusicTabCache {
         var trackCount: Int
         var manifestSavedAt: Date?
         var manifestCount: Int?
+        /// Still reading vs couldn't be read: both have no manifest (#175).
+        var record: CapacityEstimate.Record
         var totalBytes: Int64
         var freeBytes: Int64
         var cardReadable: Bool
