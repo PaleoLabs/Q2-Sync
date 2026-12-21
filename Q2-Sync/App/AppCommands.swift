@@ -86,6 +86,9 @@ struct HelpCommand: Commands {
             Button("Show Sync Logs") { SupportActions.showSyncLogs() }
             Button("Release Notes") { openURL(SupportActions.releaseNotes) }
             Button("Report a Problem…") { openURL(SupportActions.newIssue) }
+            Divider()
+            // Q2 Sync is no longer developed (#181); always here, banner or not.
+            Button("Get QueueSync…") { openURL(QueueSyncNotice.releasesPage) }
         }
     }
 }

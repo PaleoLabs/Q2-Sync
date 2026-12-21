@@ -7,6 +7,11 @@ the Podcasts app and photos from your Photos library. This guide walks you
 through everything, step by step. No technical knowledge needed. In the app, choose **Help › Q2 Sync
 Help** (**⌘?**) to read it; it works offline and matches your version.
 
+**Q2 Sync is no longer developed.** [QueueSync](https://github.com/PaleoLabs/QueueSync/releases)
+replaces it: free, open source, and for more players. Q2 Sync keeps working,
+so you can switch whenever you like (see
+[New versions of Q2 Sync](#new-versions-of-q2-sync)).
+
 **What Q2 Sync can sync:** music stored as **local, DRM-free files** in the
 Music app on your Mac, such as MP3, AAC, Apple Lossless (ALAC), WAV and AIFF
 files you've ripped from CDs, bought (iTunes Store purchases have been
@@ -163,6 +168,18 @@ Q2 Sync doesn't download or install updates. To update, download the new
 `Q2-Sync-<version>.zip`, unzip it, quit Q2 Sync, and drag the new **Q2 Sync**
 into your Applications folder, replacing the old one. Your settings and Q2s
 are kept.
+
+**QueueSync replaces Q2 Sync.** Q2 Sync is no longer developed, and no new
+versions are planned. QueueSync is its free, open source successor, for more
+players. A banner across the top of the main window says so:
+
+- **Get QueueSync** opens QueueSync's download page on GitHub. **Help › Get
+  QueueSync…** opens it too, at any time.
+- **×** hides the banner for 14 days. Then it comes back.
+- Once QueueSync is installed on your Mac, the banner doesn't show again.
+
+Q2 Sync keeps working, and installing QueueSync doesn't change or remove it:
+they're separate apps. Once you've moved to QueueSync, you can delete Q2 Sync.
 
 ---
 
@@ -1184,6 +1201,10 @@ It shows the version and build, for example `Version 0.1 (142 · 0e7d893)`.
 Mention it when you report a problem. The same panel links to Q2 Sync on
 GitHub and to its license. For a newer version, see
 [New versions of Q2 Sync](#new-versions-of-q2-sync).
+
+**Is Q2 Sync still developed?** No. [QueueSync](https://github.com/PaleoLabs/QueueSync/releases)
+replaces it: free, open source, and for more players. Q2 Sync keeps working.
+See [New versions of Q2 Sync](#new-versions-of-q2-sync).
 
 **How do I report a problem?** Choose **Help › Report a Problem…**. It opens
 a bug report form on GitHub that asks for your macOS, Q2 Sync and firmware

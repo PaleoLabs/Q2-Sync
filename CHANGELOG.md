@@ -4,7 +4,10 @@ Release notes for each Q2 Sync build. Downloads are on [Releases](https://github
 
 ## Unreleased
 
+**This is the last version of Q2 Sync.** Q2 Sync is no longer developed: [QueueSync](https://github.com/PaleoLabs/QueueSync/releases) replaces it, free, open source, and for more players. Q2 Sync keeps working.
+
 ### Added
+- **QueueSync replaces Q2 Sync.** A banner across the top of the main window says Q2 Sync is no longer developed and QueueSync replaces it. **Get QueueSync** opens QueueSync's download page; so does **Help › Get QueueSync…**, at any time. **×** hides the banner for 14 days, then it comes back. Once QueueSync is installed on your Mac, it doesn't show again. Q2 Sync keeps working, and installing QueueSync doesn't change it. ([#181](https://github.com/PaleoLabs/Q2-Sync/issues/181))
 - **Q2 Sync flags old MP3 tags the Q2 can't read.** MP3s ripped with iTunes 7 or earlier often have ID3v2.2 tags. Music reads them, but the Q2 lists these songs under **Unknown Artist**. After reading your library, Q2 Sync checks each MP3's tag version. The Music browser's sidebar footer counts these songs (**Old MP3 tags**), and **Song Info** flags each one and says how to fix it: in Music, select the songs and choose **File › Convert › Convert ID3 Tags…**, then **v2.3**. The next sync copies them again. Q2 Pod 1.9.9 and later read these tags, so if every Q2 you've set up runs it (its **Installed version** is 1.9.9 or later), nothing is flagged; on older Q2 Pod, the flag says to update and run **Update Library** on the Q2. Q2 Sync still never changes your song files. ([#150](https://github.com/PaleoLabs/Q2-Sync/issues/150), [#155](https://github.com/PaleoLabs/Q2-Sync/issues/155))
 
 ### Changed
