@@ -3,8 +3,9 @@
 //  Q2-Sync › Tests
 //
 //  PURPOSE
-//  Tests for reading GitHub's answer about the latest Q2 Sync release and
-//  deciding whether it's newer than the running app. No network is used.
+//  Tests for reading GitHub's answer about the latest QueueSync release
+//  (#182) and deciding whether it's newer than the running app. No network
+//  is used.
 //
 
 import Foundation
@@ -48,5 +49,20 @@ struct AppUpdateTests {
     ])
     func notNewer(tag: String, current: String) {
         #expect(!AppRelease(tag: tag).isNewer(than: current))
+    }
+
+    @Test("Asks for QueueSync's releases, which replace Q2 Sync")
+    func asksForQueueSync() {
+        #expect(AppUpdateChecker.latestReleaseURL.absoluteString
+                == "https://api.github.com/repos/PaleoLabs/QueueSync/releases/latest")
+        #expect(AppUpdateChecker.downloadPage.absoluteString
+                == "https://github.com/PaleoLabs/QueueSync/releases/latest")
+    }
+
+    @Test("Every QueueSync release from 1.0.0 is newer than Q2 Sync's last version", arguments: [
+        "v1.0.0", "v1.0.1", "v1.2.0", "v2.0.0",
+    ])
+    func queueSyncReleasesAreNewer(tag: String) {
+        #expect(AppRelease(tag: tag).isNewer(than: "0.6.0"))
     }
 }

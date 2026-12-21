@@ -51,7 +51,7 @@ struct MenuBarContent: View {
         }
         Button("About Q2 Sync") { AboutCommand.showAboutPanel() }
         if let release = controller.updates.available {
-            Button("Get Q2 Sync \(release.version)…") { SupportActions.showLatestRelease() }
+            Button("Get QueueSync \(release.version)…") { SupportActions.showLatestRelease() }
         }
         Button("Check for Updates…") { Task { await controller.updates.checkOnRequest() } }
             .disabled(controller.updates.isCheckingOnRequest)

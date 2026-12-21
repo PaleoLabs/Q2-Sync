@@ -319,19 +319,26 @@ Each entry: **purpose · inputs → outputs · options · side effects**.
 
 ### Updates (`Core/Updates`)
 
-- **`AppUpdateChecker.fetchLatest() -> AppRelease`** · GitHub's latest Q2 Sync
-  release. Only the tag is read; drafts and pre-releases are refused. The page
-  opened for a new version is the fixed `downloadPage`, never a link from the
-  answer.
+- **`AppUpdateChecker.fetchLatest() -> AppRelease`** · GitHub's latest
+  QueueSync release (#182): Q2 Sync 0.6.0 is the last Q2 Sync release, so from
+  0.6.0 on the update check tells you about QueueSync, which replaces it;
+  versions before 0.6.0 ask for Q2 Sync's releases, which is how 0.6.0 reaches
+  them. Only the tag is read; drafts and pre-releases are refused. The page
+  opened is the fixed `downloadPage` (QueueSync's latest release), never a
+  link from the answer.
 - **`AppRelease.isNewer(than:) -> Bool`** · compares the tag with
   `MARKETING_VERSION` using `FirmwareVersion` (`v0.2.0` equals `0.2`).
+  QueueSync's releases start at 1.0.0, so each is newer than Q2 Sync 0.6.0; a
+  QueueSync release below that would never be offered.
 - **`QueueSyncNotice.shows(closedAt:queueSyncFound:now:) -> Bool`** · whether
   the "Q2 Sync is no longer developed, QueueSync replaces it" banner shows
   (#181): never once QueueSync has been found on the Mac (bundle ID
   `bundleIdentifier`), otherwise unless it was closed less than `hideInterval`
   (14 days) ago; a closing time in the future counts as long ago.
-  `releasesPage` is QueueSync's releases page, a fixed address. The update
-  check is unchanged: it still watches Q2 Sync's own releases.
+  `releasesPage` is QueueSync's releases page, a fixed address. `foundKey`
+  is the UserDefaults key that `SupportActions.queueSyncFound()` sets once
+  QueueSync is seen installed; the banner and automatic update notices then
+  stop.
 
 ### Device (`Core/Device`)
 
@@ -478,8 +485,8 @@ preview's album rows (by folder and album tag).
 | `Q2SyncApp` | Entry point: main `Window`, `MenuBarExtra` (always shown; it's the way back while the Dock icon is hidden), `Settings`. `AppDelegate` keeps the app running when the window closes, asks before quitting while the card is in use, and adds Sync Now and Eject to the Dock menu (`applicationDockMenu`, with the menu bar item's enabled rules). |
 | `AppCommands` (file) | The menu bar menus and their shortcuts. A changed shortcut also goes in the user guide's "Keyboard shortcuts". `RefreshTarget` picks what Refresh re-reads from the sidebar selection (Books, Episodes, Photo Albums, else the Music library), and on the Q2's page from `AppNavigation.deviceTab` (Audiobooks, Podcasts, Photos; General and Music, the Music library; #173); the toolbar button and File › Refresh (⌘R) both use it, so they share a name (#133). View has a Show Q2 item per `DeviceTab` (#132) and names the Photos browser **Photo Albums** (#131). |
 | `AppNavigation` | The sidebar selection, the Q2 page's tab, the selected songs, whether the main window is in front, the search or filter field Edit › Find focuses, and the General tab section a menu item scrolls to. Owned by `AutoSyncController`. `deviceChanged(to:)` selects a Q2 when it connects and puts its page on General; leaving the page for a browser keeps `deviceTab` (#123); `reconcile(connected:)` runs when the window appears and selects a connected Q2 the first time (`hasWindowAppeared`, #95: not at launch, since the app can run in the menu bar without a window), later keeping a library row selected. |
-| `SupportActions` | Show Sync Logs, Show Card in Finder, the latest release's page and the Help menu's and About panel's GitHub links (fixed addresses, no user data). Report a Problem… opens the bug report form (`newIssue`, `?template=bug_report.yml`). Help › Get QueueSync… opens `QueueSyncNotice.releasesPage` (#181). |
-| `AppUpdateModel` | New versions of Q2 Sync: checks at launch and every 24 hours (after a failure, in an hour) unless turned off, and Check for Updates…, which always answers. Both show `UpdateNoticeView`; an automatic find is shown on every check until the app is updated or the release is skipped (`skippedAppRelease`), after a 5 s settle delay and only once `AutoSyncController.isOccupied` is false (library or card in use, a modal panel, or a sheet in the visible main window), so it doesn't pile onto launch prompts and auto-sync. The menu bar item offers it while `available` is set. |
+| `SupportActions` | Show Sync Logs, Show Card in Finder, QueueSync's latest release's page (`showLatestRelease`), `queueSyncFound()` (whether QueueSync is or has been installed, by bundle ID through `NSWorkspace`; the first find is saved under `QueueSyncNotice.foundKey`), and the Help menu's and About panel's GitHub links (fixed addresses, no user data). Report a Problem… opens the bug report form (`newIssue`, `?template=bug_report.yml`). Help › Get QueueSync… opens `QueueSyncNotice.releasesPage` (#181). |
+| `AppUpdateModel` | New QueueSync releases, since QueueSync replaces Q2 Sync (#182): checks at launch and every 24 hours (after a failure, in an hour) unless turned off or QueueSync is installed (`SupportActions.queueSyncFound()`), and Check for Updates…, which always answers. Both show `UpdateNoticeView`, worded as QueueSync replacing Q2 Sync, never as a Q2 Sync update; an automatic find is shown on every check until QueueSync is installed or the release is skipped (`skippedAppRelease`; the next release is offered again), after a 5 s settle delay and only once `AutoSyncController.isOccupied` is false (library or card in use, a modal panel, or a sheet in the visible main window), so it doesn't pile onto launch prompts and auto-sync. The menu bar item ("Get QueueSync …") offers it while `available` is set, which is only while QueueSync isn't installed. |
 | `UpdateWindow` | The floating, non-modal AppKit window for that notice, centered over the main window (on screen without one), so it can appear with no other window open and never holds up a sync or quitting. Takes the keyboard only when you asked for the check. |
 | `DockIconController` | Hides the Dock icon (`.accessory` activation policy) while the main window is closed and brings it back (`.regular`) in `showMainWindow()` or when the window becomes main. `keepBehind` orders a just-opened main window to the back without activating the app, and `bounce(untilActive:)` bounces the Dock icon (`requestUserAttention`: `.criticalRequest` until the app is active, or `.informationalRequest` once), both for `AutoSyncController.needsAttention`. Settings, the sync sheet and alerts don't count. The help window and About panel keep the icon until they close. `openSettings` (the menu bar's Settings…) brings the Dock icon back while Settings is open, since an app without one can't reliably bring Settings to the front; it hides again when Settings closes with the main window still closed. A `CloseProxy` stands in front of SwiftUI's window delegate to answer `windowShouldClose` and show the "Still in the Menu Bar" notice (Keep in Menu Bar / Quit Q2 Sync / Don't show again, saved as `showMenuBarCloseNotice`; Settings › Messages › "Show Menu Bar Tip Again" turns it back on); every other delegate call is forwarded to SwiftUI's. |
 | `LibraryModel` | Loads the snapshot for the UI. Read when the window first shows and when the Q2 connects; never at app launch. |

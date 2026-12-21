@@ -3,9 +3,12 @@
 //  Q2-Sync › Core › Updates
 //
 //  PURPOSE
-//  Checks GitHub for a newer release of Q2 Sync itself. It only reads which
-//  release is the latest: nothing is downloaded or installed. You get the
-//  new version from the release's web page.
+//  Checks GitHub for a newer release of QueueSync, which replaces Q2 Sync
+//  (#182). Q2 Sync 0.6.0 is its last version, so from 0.6.0 on there's no
+//  point asking for Q2 Sync releases; versions before 0.6.0 ask for Q2
+//  Sync's, which is how 0.6.0 reaches them. It only reads which release is
+//  the latest: nothing is downloaded or installed. You get QueueSync from
+//  the release's web page.
 //
 //  HOW IT FITS
 //  `AppUpdateModel` (App) decides when to check and what to show. Versions
@@ -13,14 +16,15 @@
 //  `FirmwareCheckError`: both work the same for any GitHub release.
 //
 //  RELEASING
-//  A release's tag ("v0.3.0") is compared with the app's MARKETING_VERSION
-//  ("0.3"). If a release is tagged without bumping that setting first,
-//  everyone who installs it is told it's still available.
+//  QueueSync's release tag ("v1.0.0") is compared with Q2 Sync's
+//  MARKETING_VERSION ("0.6.0"). QueueSync's releases start at 1.0.0, so
+//  every one is newer; a QueueSync release numbered below Q2 Sync's last
+//  version would never be offered.
 //
 
 import Foundation
 
-/// One release of Q2 Sync from GitHub.
+/// One release of QueueSync from GitHub.
 struct AppRelease: Sendable, Equatable {
     /// The release tag, e.g. "v0.3.0".
     let tag: String
@@ -62,17 +66,17 @@ struct AppRelease: Sendable, Equatable {
     }
 }
 
-/// Q2 Sync update checking.
+/// Update checking: new QueueSync releases.
 enum AppUpdateChecker {
 
-    /// GitHub's "latest release" endpoint for Q2 Sync.
-    static let latestReleaseURL = URL(string: "https://api.github.com/repos/PaleoLabs/Q2-Sync/releases/latest")!
+    /// GitHub's "latest release" endpoint for QueueSync.
+    static let latestReleaseURL = URL(string: "https://api.github.com/repos/PaleoLabs/QueueSync/releases/latest")!
 
-    /// The web page of the latest release. A fixed address: nothing GitHub
-    /// answers is ever opened.
-    static let downloadPage = URL(string: "https://github.com/PaleoLabs/Q2-Sync/releases/latest")!
+    /// The web page of QueueSync's latest release. A fixed address: nothing
+    /// GitHub answers is ever opened.
+    static let downloadPage = URL(string: "https://github.com/PaleoLabs/QueueSync/releases/latest")!
 
-    /// Fetches the latest Q2 Sync release (read-only HTTPS request).
+    /// Fetches the latest QueueSync release (read-only HTTPS request).
     ///
     /// - Parameter session: The URL session (tests could inject one).
     /// - Returns: The latest release.

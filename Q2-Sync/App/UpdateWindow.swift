@@ -73,7 +73,8 @@ final class UpdateWindow {
     private func makeWindow() -> NSWindow {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable],
                               backing: .buffered, defer: true)
-        window.title = "Q2 Sync Update"
+        // Not "Q2 Sync Update": it's about QueueSync, which replaces Q2 Sync (#182).
+        window.title = "QueueSync"
         window.level = .floating
         window.collectionBehavior = .moveToActiveSpace
         window.isRestorable = false

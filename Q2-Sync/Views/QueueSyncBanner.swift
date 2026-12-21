@@ -41,7 +41,7 @@ struct QueueSyncBanner: ViewModifier {
     @AppStorage("queueSyncNoticeClosedAt") private var closedAt: Double = 0
 
     /// `true` once QueueSync has been seen installed on this Mac.
-    @AppStorage("queueSyncFound") private var queueSyncFound = false
+    @AppStorage(QueueSyncNotice.foundKey) private var queueSyncFound = false
 
     /// Debug builds only: Help › Show QueueSync Banner (Debug) sets this, so
     /// the banner can be seen on a Mac with QueueSync installed. Closing the
@@ -89,8 +89,9 @@ struct QueueSyncBanner: ViewModifier {
     /// Looks again for QueueSync and at the time.
     private func recheck() {
         now = Date()
-        if !queueSyncFound,
-           NSWorkspace.shared.urlForApplication(withBundleIdentifier: QueueSyncNotice.bundleIdentifier) != nil {
+        // Saves the find under `QueueSyncNotice.foundKey`, which updates
+        // `queueSyncFound` above.
+        if !queueSyncFound, SupportActions.queueSyncFound() {
             queueSyncFound = true
         }
     }

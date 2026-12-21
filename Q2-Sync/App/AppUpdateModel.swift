@@ -3,20 +3,24 @@
 //  Q2-Sync › App
 //
 //  PURPOSE
-//  Tells you when a newer release of Q2 Sync is on GitHub:
+//  Tells you when a new release of QueueSync, which replaces Q2 Sync, is on
+//  GitHub (#182; Q2 Sync 0.6.0 is its last version):
 //    • automatically at launch, then once a day while it runs (it often
-//      stays in the menu bar for weeks), unless turned off in Settings;
+//      stays in the menu bar for weeks), unless turned off in Settings,
+//      and only until QueueSync is installed on this Mac;
 //    • when you choose Check for Updates… (app menu or menu bar item),
 //      which always answers.
-//  Either way the answer is a small window (`UpdateNoticeView`). A new
-//  version keeps being offered until you update or choose Skip This
-//  Version. An automatic find waits its turn: it doesn't appear on top of
-//  a sync, a question or a permission prompt.
+//  Either way the answer is a small window (`UpdateNoticeView`). A QueueSync
+//  release keeps being offered until you install QueueSync or choose Skip
+//  This Version; the next release is offered again. An automatic find
+//  waits its turn: it doesn't appear on top of a sync, a question or a
+//  permission prompt.
 //
 //  HOW IT FITS
-//  Owned by `AutoSyncController`. The menu bar item also offers the new
-//  version for as long as it's available. The request lives in Core
-//  (`AppUpdateChecker`), the window in `UpdateWindow`.
+//  Owned by `AutoSyncController`. The menu bar item also offers the release
+//  for as long as it's available and QueueSync isn't installed. The request
+//  lives in Core (`AppUpdateChecker`), the window in `UpdateWindow`;
+//  whether QueueSync is installed is `SupportActions.queueSyncFound()`.
 //
 //  It never downloads or installs anything: it opens the release's web page.
 //
@@ -24,7 +28,7 @@
 import Foundation
 import Observation
 
-/// Checks for new releases of Q2 Sync.
+/// Checks for new releases of QueueSync.
 @MainActor
 @Observable
 final class AppUpdateModel {
@@ -45,7 +49,8 @@ final class AppUpdateModel {
     /// launching sets off (reading the library, an automatic sync) begin.
     private static let settleDelay: Duration = .seconds(5)
 
-    /// A release newer than this app, if the last successful check found one.
+    /// A QueueSync release newer than this app, if the last successful check
+    /// found one and QueueSync isn't installed (for the menu bar item).
     private(set) var available: AppRelease?
 
     /// `true` while Check for Updates… is waiting for GitHub.
@@ -76,7 +81,11 @@ final class AppUpdateModel {
         Task { [weak self] in
             while !Task.isCancelled {
                 var failed = false
-                if let self, self.checksAutomatically {
+                // Once QueueSync is installed, it tells you about its own
+                // updates: nothing more to say here, menu bar item included.
+                if let self, SupportActions.queueSyncFound() {
+                    self.available = nil
+                } else if let self, self.checksAutomatically {
                     do {
                         if let release = try await self.check(),
                            self.defaults.string(forKey: Self.skippedKey) != release.tag {
@@ -122,18 +131,20 @@ final class AppUpdateModel {
             quietChecks = isBusy() ? 0 : quietChecks + 1
             try? await Task.sleep(for: .seconds(1))
         }
-        guard requestCount == requestsBefore, checksAutomatically else { return }
+        guard requestCount == requestsBefore, checksAutomatically, !SupportActions.queueSyncFound() else { return }
         // Without taking over the keyboard: you may be typing in another app.
         show(.available(release), takeFocus: false)
     }
 
-    /// Asks GitHub for the latest release and remembers it if it's newer.
+    /// Asks GitHub for QueueSync's latest release.
     ///
-    /// - Returns: The newer release, or `nil` if this app is current.
+    /// - Returns: The release if it's newer than this app, else `nil`. It's
+    ///   remembered for the menu bar item only while QueueSync isn't installed.
     private func check() async throws -> AppRelease? {
         let latest = try await AppUpdateChecker.fetchLatest()
-        available = latest.isNewer(than: currentVersion) ? latest : nil
-        return available
+        let newer = latest.isNewer(than: currentVersion) ? latest : nil
+        available = SupportActions.queueSyncFound() ? nil : newer
+        return newer
     }
 
     private func show(_ notice: UpdateNotice, takeFocus: Bool) {

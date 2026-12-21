@@ -145,41 +145,41 @@ Card is running.
 
 ### New versions of Q2 Sync
 
-Q2 Sync checks GitHub for a new version when it starts, then once a day while
-it runs. When one is out, a small window says so and stays on top of other
-windows until you choose:
+**There are no new versions of Q2 Sync: this is its last one.** Q2 Sync is no
+longer developed. QueueSync is its free, open source successor, for more
+players. Q2 Sync keeps working, and installing QueueSync doesn't change or
+remove it: they're separate apps. Once you've moved to QueueSync, you can
+delete Q2 Sync.
 
-- **View on GitHub** opens the download page.
-- **Later** closes the window. It's shown again the next time Q2 Sync starts,
-  or a day later.
-- **Skip This Version** stops it for that version. You'll still be told about
-  newer ones.
-
-If Q2 Sync is busy, for example syncing or waiting for you to answer
-something in its window, the update window appears after you're done.
-
-The menu bar item also shows **Get Q2 Sync …** until you've updated.
-
-To check yourself, choose **Q2 Sync › Check for Updates…**, or **Check for
-Updates…** in the menu bar item. To stop the automatic check, open **Q2 Sync ›
-Settings** and turn off **Check for new versions automatically**.
-
-Q2 Sync doesn't download or install updates. To update, download the new
-`Q2-Sync-<version>.zip`, unzip it, quit Q2 Sync, and drag the new **Q2 Sync**
-into your Applications folder, replacing the old one. Your settings and Q2s
-are kept.
-
-**QueueSync replaces Q2 Sync.** Q2 Sync is no longer developed, and no new
-versions are planned. QueueSync is its free, open source successor, for more
-players. A banner along the bottom of the main window says so:
+A banner along the bottom of the main window says so:
 
 - **Get QueueSync** opens QueueSync's download page on GitHub. **Help › Get
   QueueSync…** opens it too, at any time.
 - **×** hides the banner for 14 days. Then it comes back.
 - Once QueueSync is installed on your Mac, the banner doesn't show again.
 
-Q2 Sync keeps working, and installing QueueSync doesn't change or remove it:
-they're separate apps. Once you've moved to QueueSync, you can delete Q2 Sync.
+**New QueueSync releases.** Q2 Sync checks GitHub for a new QueueSync release
+when it starts, then once a day while it runs. When one is out, a small window
+says so and stays on top of other windows until you choose:
+
+- **Get QueueSync** opens QueueSync's download page.
+- **Later** closes the window. It's shown again the next time Q2 Sync starts,
+  or a day later.
+- **Skip This Version** stops it for that QueueSync release. You'll still be
+  told about newer ones.
+
+If Q2 Sync is busy, for example syncing or waiting for you to answer
+something in its window, the window appears after you're done. The menu bar
+item also shows **Get QueueSync …** while a release is out.
+
+Once QueueSync is installed on your Mac, Q2 Sync stops telling you about its
+releases: QueueSync tells you about its own updates.
+
+To check yourself, choose **Q2 Sync › Check for Updates…**, or **Check for
+Updates…** in the menu bar item. To stop the automatic check, open **Q2 Sync ›
+Settings** and turn off **Tell me about new QueueSync releases**.
+
+Q2 Sync doesn't download or install anything: it only opens the download page.
 
 ---
 
@@ -1199,8 +1199,8 @@ the change straight away.
 **Which version of Q2 Sync do I have?** Choose **Q2 Sync › About Q2 Sync**.
 It shows the version and build, for example `Version 0.1 (142 · 0e7d893)`.
 Mention it when you report a problem. The same panel links to Q2 Sync on
-GitHub and to its license. For a newer version, see
-[New versions of Q2 Sync](#new-versions-of-q2-sync).
+GitHub and to its license. There are no newer versions: QueueSync replaces
+Q2 Sync (see [New versions of Q2 Sync](#new-versions-of-q2-sync)).
 
 **Is Q2 Sync still developed?** No. [QueueSync](https://github.com/PaleoLabs/QueueSync/releases)
 replaces it: free, open source, and for more players. Q2 Sync keeps working.

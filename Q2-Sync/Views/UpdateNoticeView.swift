@@ -3,8 +3,10 @@
 //  Q2-Sync › Views
 //
 //  PURPOSE
-//  What the update window says: a new version, with a link to download it;
-//  you're up to date; or the check didn't work.
+//  What the update window says: a new QueueSync release, which replaces
+//  Q2 Sync, with a link to get it (#182); no QueueSync release yet; or the
+//  check didn't work. It says QueueSync replaces Q2 Sync, never that it's
+//  a Q2 Sync update: they're separate apps.
 //
 //  HOW IT FITS
 //  Shown by `AppUpdateModel` in an `UpdateWindow`.
@@ -26,7 +28,7 @@ struct UpdateNoticeView: View {
     let notice: UpdateNotice
     /// This app's version.
     let currentVersion: String
-    /// Opens the new version's download page.
+    /// Opens QueueSync's download page.
     let download: () -> Void
     /// Stops the automatic checks offering this release.
     let skip: (AppRelease) -> Void
@@ -51,7 +53,7 @@ struct UpdateNoticeView: View {
                     Spacer()
                     Button("Later", action: close)
                         .keyboardShortcut(.cancelAction)
-                    Button("View on GitHub", action: download)
+                    Button("Get QueueSync", action: download)
                         .keyboardShortcut(.defaultAction)
                 } else {
                     Spacer()
@@ -66,8 +68,8 @@ struct UpdateNoticeView: View {
 
     private var title: String {
         switch notice {
-        case .available(let release): "Q2 Sync \(release.version) Is Available"
-        case .upToDate: "Q2 Sync Is Up to Date"
+        case .available(let release): "QueueSync \(release.version) Is Available"
+        case .upToDate: "No QueueSync Release Yet"
         case .failed: "Couldn't Check for Updates"
         }
     }
@@ -75,15 +77,16 @@ struct UpdateNoticeView: View {
     private var message: String {
         switch notice {
         case .available:
-            "You have version \(currentVersion). Download the new one from GitHub, quit Q2 Sync, "
-                + "then replace it in your Applications folder."
-        case .upToDate: "There's no release newer than version \(currentVersion)."
+            "Q2 Sync is no longer developed. QueueSync replaces it: free, open source, and for more players. "
+                + "It's a separate app, so installing it doesn't change Q2 Sync."
+        case .upToDate:
+            "Q2 Sync \(currentVersion) is its last version. QueueSync will replace it; check again later."
         case .failed(let reason): reason
         }
     }
 }
 
 #Preview {
-    UpdateNoticeView(notice: .available(AppRelease(tag: "v0.3.0")), currentVersion: "0.2",
+    UpdateNoticeView(notice: .available(AppRelease(tag: "v1.0.0")), currentVersion: "0.6.0",
                      download: {}, skip: { _ in }, close: {})
 }

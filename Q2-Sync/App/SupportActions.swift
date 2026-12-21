@@ -4,8 +4,9 @@
 //
 //  PURPOSE
 //  The small "open something elsewhere" actions used by menus and buttons:
-//  the sync logs, the release notes, a new version's download page,
-//  reporting a problem, and showing the card in Finder.
+//  the sync logs, the release notes, QueueSync's download page, reporting a
+//  problem, and showing the card in Finder. Also whether QueueSync is
+//  installed on this Mac.
 //
 //  PRIVACY
 //  The web links are fixed addresses. Nothing about you, your Mac, your
@@ -30,9 +31,22 @@ enum SupportActions {
     /// Help › Report a Problem…: a new issue from the bug report form (`.github/ISSUE_TEMPLATE/bug_report.yml`).
     static let newIssue = URL(string: "https://github.com/PaleoLabs/Q2-Sync/issues/new?template=bug_report.yml")!
 
-    /// Opens the latest release's page, to download a new version.
+    /// Opens QueueSync's latest release's page, to download it.
     static func showLatestRelease() {
         NSWorkspace.shared.open(AppUpdateChecker.downloadPage)
+    }
+
+    /// Whether QueueSync is, or has ever been seen, installed on this Mac
+    /// (asked of macOS by bundle ID; nothing is sent anywhere). The first
+    /// find is saved, so the banner and automatic update notices stay off
+    /// even if QueueSync is later deleted.
+    static func queueSyncFound() -> Bool {
+        let defaults = UserDefaults.standard
+        if defaults.bool(forKey: QueueSyncNotice.foundKey) { return true }
+        guard NSWorkspace.shared.urlForApplication(withBundleIdentifier: QueueSyncNotice.bundleIdentifier) != nil
+        else { return false }
+        defaults.set(true, forKey: QueueSyncNotice.foundKey)
+        return true
     }
 
     /// Opens the folder of sync logs in Finder, creating it if needed.

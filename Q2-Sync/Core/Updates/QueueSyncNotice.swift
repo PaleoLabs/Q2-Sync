@@ -10,7 +10,8 @@
 //  HOW IT FITS
 //  `QueueSyncBanner` (Views) shows the banner and saves when it was closed;
 //  Help › Get QueueSync… opens `releasesPage` at any time. Q2 Sync keeps
-//  working either way, and its own update check is unchanged.
+//  working either way. The update check tells you about new QueueSync
+//  releases (`AppUpdateChecker`, #182).
 //
 //  PRIVACY
 //  The address is fixed. Whether QueueSync is installed is asked of macOS
@@ -27,6 +28,10 @@ enum QueueSyncNotice {
 
     /// QueueSync's bundle identifier, to tell whether it's installed.
     static let bundleIdentifier = "com.emediadesigns.QueueSync"
+
+    /// UserDefaults key: `true` once QueueSync has been seen installed on
+    /// this Mac. The banner and the automatic update notices then stop.
+    static let foundKey = "queueSyncFound"
 
     /// How long closing the banner hides it: 14 days.
     static let hideInterval: TimeInterval = 14 * 24 * 60 * 60

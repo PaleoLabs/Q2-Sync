@@ -59,9 +59,9 @@ struct AppSettingsView: View {
             }
 
             Section {
-                Toggle("Check for new versions automatically", isOn: $checksForUpdates)
+                Toggle("Tell me about new QueueSync releases", isOn: $checksForUpdates)
             } footer: {
-                Text("Asks GitHub when Q2 Sync starts, then once a day. Nothing about you is sent.")
+                Text("QueueSync replaces Q2 Sync. Asks GitHub when Q2 Sync starts, then once a day, until QueueSync is installed. Nothing about you is sent.")
             }
 
             // Bring back questions and tips you turned off.
