@@ -32,6 +32,15 @@ struct QueueSyncBanner: View {
     /// `true` once QueueSync has been seen installed on this Mac.
     @AppStorage("queueSyncFound") private var queueSyncFound = false
 
+    /// Debug builds only: Help › Show QueueSync Banner (Debug) sets this, so
+    /// the banner can be seen on a Mac with QueueSync installed. Closing the
+    /// banner clears it.
+    static let debugAlwaysShowKey = "debugAlwaysShowQueueSyncBanner"
+
+    #if DEBUG
+    @AppStorage(debugAlwaysShowKey) private var debugAlwaysShow = false
+    #endif
+
     /// The time the banner was last checked against.
     @State private var now = Date()
 
@@ -66,6 +75,9 @@ struct QueueSyncBanner: View {
             Button {
                 closedAt = Date().timeIntervalSinceReferenceDate
                 now = Date()
+                #if DEBUG
+                debugAlwaysShow = false
+                #endif
             } label: {
                 Label("Hide for 14 Days", systemImage: "xmark")
                     .labelStyle(.iconOnly)
@@ -79,7 +91,10 @@ struct QueueSyncBanner: View {
     }
 
     private var isShown: Bool {
-        QueueSyncNotice.shows(closedAt: closedAt == 0 ? nil : Date(timeIntervalSinceReferenceDate: closedAt),
+        #if DEBUG
+        if debugAlwaysShow { return true }
+        #endif
+        return QueueSyncNotice.shows(closedAt: closedAt == 0 ? nil : Date(timeIntervalSinceReferenceDate: closedAt),
                               queueSyncFound: queueSyncFound, now: now)
     }
 

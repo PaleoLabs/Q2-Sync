@@ -89,6 +89,13 @@ struct HelpCommand: Commands {
             Divider()
             // Q2 Sync is no longer developed (#181); always here, banner or not.
             Button("Get QueueSync…") { openURL(QueueSyncNotice.releasesPage) }
+            #if DEBUG
+            // Shows the banner even with QueueSync installed or the banner
+            // closed, to check it on a development Mac. Debug builds only.
+            Button("Show QueueSync Banner (Debug)") {
+                UserDefaults.standard.set(true, forKey: QueueSyncBanner.debugAlwaysShowKey)
+            }
+            #endif
         }
     }
 }
