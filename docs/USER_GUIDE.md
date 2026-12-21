@@ -171,7 +171,7 @@ are kept.
 
 **QueueSync replaces Q2 Sync.** Q2 Sync is no longer developed, and no new
 versions are planned. QueueSync is its free, open source successor, for more
-players. A banner across the top of the main window says so:
+players. A banner along the bottom of the main window says so:
 
 - **Get QueueSync** opens QueueSync's download page on GitHub. **Help › Get
   QueueSync…** opens it too, at any time.

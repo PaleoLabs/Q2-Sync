@@ -62,14 +62,9 @@ struct RootView: View {
                 .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 320)
         } detail: {
             // "Q2 Sync is no longer developed. QueueSync replaces it." (#181)
-            // Stacked above the page, not in a top `safeAreaInset`: that
-            // broke the window's title bar area, so the sidebar and the page
-            // slid under the toolbar.
-            VStack(spacing: 0) {
-                QueueSyncBanner()
-                detail
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+            detail
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .modifier(QueueSyncBanner())
                 // The sync sheet (preview, progress, result). It's attached
                 // here rather than next to the new-device sheet because one
                 // view should present only one sheet.
