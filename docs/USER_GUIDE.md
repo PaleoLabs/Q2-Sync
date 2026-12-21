@@ -746,7 +746,9 @@ Each `ERROR` line ends with the error's codes in brackets, for example
 `[NSPOSIXErrorDomain 2]`, which help when reporting a problem.
 
 **Where things go on the card:**
-- Music: `Music/Artist/Album/`.
+- Music: `Music/Artist/Album/`, each file named "01 Title". A title that ends in
+  an audio extension ("Custard Pie.mp3", from an old rip) loses it in the file
+  name, so it isn't shown twice; the title in Music doesn't change.
 - Playlists: `_explaylist_data/`.
 - Audiobooks (Q2 Pod): `Audiobooks/`, one folder per book.
 - Podcasts (Q2 Pod): `Podcasts/`, one folder per show.

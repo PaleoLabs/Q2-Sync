@@ -65,6 +65,21 @@ struct FilenameSanitizerTests {
         #expect(name.utf8.count == FilenameSanitizer.maximumComponentBytes)
         #expect(FilenameSanitizer.sanitizeFileName(base: "01 What?", fileExtension: "m4a") == "01 What_.m4a")
     }
+
+    @Test("A title's trailing audio extension is dropped from the file name")
+    func audioExtensionInTitle() {
+        func name(_ base: String, _ ext: String = "mp3") -> String {
+            FilenameSanitizer.sanitizeFileName(base: base, fileExtension: ext)
+        }
+        #expect(name("01 Custard Pie.mp3") == "01 Custard Pie.mp3")
+        #expect(name("01 Custard Pie.MP3 ") == "01 Custard Pie.mp3")
+        #expect(name("01 Song.flac", "m4a") == "01 Song.m4a")
+        #expect(name("01 Song.aiff") == "01 Song.mp3")
+        #expect(name("01 Song.mp3.mp3") == "01 Song.mp3.mp3")   // only one is dropped
+        #expect(name("01 Song.txt") == "01 Song.txt.mp3")       // not an audio extension
+        #expect(name("01 Mp3") == "01 Mp3.mp3")                 // no dot, kept
+        #expect(name(".mp3") == "Track.mp3")                    // nothing left: fallback
+    }
 }
 
 @Suite("Card layout")
@@ -90,6 +105,12 @@ struct CardLayoutTests {
     func multiDisc() {
         #expect(layout.preferredPath(for: track(number: 3, disc: 2, discs: 2, ext: "MP3"))
                 == "Music/Adele/25/2-03 Hello.mp3")
+    }
+
+    @Test("A title ending in an audio extension isn't named twice")
+    func extensionInTitle() {
+        #expect(layout.preferredPath(for: track(title: "Custard Pie.mp3", ext: "mp3"))
+                == "Music/Adele/25/01 Custard Pie.mp3")
     }
 
     @Test("Unknown track numbers have no prefix; unsafe tags are cleaned")

@@ -22,6 +22,9 @@
 //     whole character. Linux limits names to 255 bytes; we stay well below
 //     so whole paths stay short too. File extensions are always kept.
 //  7. An empty result becomes a fallback like "Unknown Artist".
+//  8. A file name's base drops one audio extension from its end
+//     ("Custard Pie.mp3" → "Custard Pie"), so a title from an old rip
+//     doesn't end up as "01 Custard Pie.mp3.mp3".
 //
 
 import Foundation
@@ -92,8 +95,28 @@ enum FilenameSanitizer {
             .replacingOccurrences(of: ".", with: "")
         let suffix = ext.isEmpty ? "" : ".\(ext)"
         let baseLimit = maximumComponentBytes - suffix.utf8.count
-        let cleanBase = sanitizeComponent(base, fallback: fallback, maximumBytes: baseLimit)
+        let cleanBase = sanitizeComponent(droppingAudioExtension(base), fallback: fallback,
+                                          maximumBytes: baseLimit)
         return cleanBase + suffix
+    }
+
+    /// Audio extensions dropped from the end of a title (rule 8).
+    private static let audioExtensions = ["mp3", "m4a", "m4b", "aac", "wav", "aif", "aiff", "flac"]
+
+    /// Drops one audio extension from the end of a title, so a song titled
+    /// "Custard Pie.mp3" (an old rip) is named "01 Custard Pie.mp3", not
+    /// "01 Custard Pie.mp3.mp3" (#165). Case is ignored; the title in Music
+    /// is unchanged.
+    ///
+    /// - Parameter base: The name without the real extension.
+    /// - Returns: `base` without a trailing ".mp3", ".flac" and so on.
+    static func droppingAudioExtension(_ base: String) -> String {
+        let trimmed = base.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = trimmed.lowercased()
+        for ext in audioExtensions where lower.hasSuffix("." + ext) {
+            return String(trimmed.dropLast(ext.count + 1))
+        }
+        return base
     }
 
     /// Cuts a string to at most `maximumBytes` UTF-8 bytes without splitting
