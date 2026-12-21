@@ -109,7 +109,7 @@ private struct QueueSyncBannerBar: View {
                 .foregroundStyle(.tint)
                 .accessibilityHidden(true)
             // Two lines at most, then it's cut (see LAYOUT above).
-            Text("\(Text("Q2 Sync is no longer developed.").bold()) QueueSync replaces it: free, open source, and for more players. Q2 Sync keeps working.")
+            Text("\(Text("Q2 Sync is no longer developed.").bold()) QueueSync replaces it: free, open source, and for more players.")
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button("Get QueueSync") { openURL(QueueSyncNotice.releasesPage) }
@@ -124,5 +124,10 @@ private struct QueueSyncBannerBar: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
+        // Yellow so it stands out. Translucent over the window, so the
+        // text keeps its normal colour and reads in light and dark mode.
+        // Kept inside the safe area: by default a background colour spreads
+        // into it, and on macOS 26 that reached behind the sidebar.
+        .background(Color.yellow.opacity(0.3), ignoresSafeAreaEdges: [])
     }
 }
