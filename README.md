@@ -5,6 +5,13 @@
   </picture>
 </p>
 
+> [!NOTE]
+> **Q2 Sync is no longer developed.** [QueueSync](https://github.com/PaleoLabs/QueueSync/releases)
+> replaces it: free, open source, and for more players. Q2 Sync keeps working,
+> and installing QueueSync doesn't change it. To switch, your card has to be
+> erased and synced fresh, once, but you can import what you had selected:
+> [here's how](https://github.com/PaleoLabs/QueueSync/blob/main/docs/USER_GUIDE.md#coming-from-q2-sync).
+
 <p align="center">
   <b>Sync the music, audiobooks, podcasts and photos on your Mac to a Shanling Q2, the way Finder syncs an iPod.</b>
 </p>
@@ -230,8 +237,8 @@ the card, which you fix by syncing again.
 - **Nothing is removed without asking.** Removals are off by default, and
   removing more than 20% needs extra confirmation. Music that's only on the
   card can be moved to your Mac before it leaves the card.
-- **Private.** The only network access is to check GitHub for a new version
-  of Q2 Sync (you can turn that off in Settings) and for Q2 Pod firmware
+- **Private.** The only network access is to check GitHub for a new release
+  of QueueSync (you can turn that off in Settings) and for Q2 Pod firmware
   (GitHub). Nothing about you or your
   library is ever sent anywhere.
 - **Keep a backup of your Mac.** Q2 Sync can back up Q2 Pod's data on the
@@ -266,9 +273,10 @@ the card, which you fix by syncing again.
 Each release lists a SHA-256 checksum to check the download against.
 What changed in each build is in [CHANGELOG.md](CHANGELOG.md).
 
-**Updating:** Q2 Sync checks for new versions and tells you when one is out
-(or choose **Q2 Sync › Check for Updates…**). Download it the same way, quit
-Q2 Sync, and replace the copy in your Applications folder.
+**Updating:** this is the last version of Q2 Sync. It tells you when a new
+release of [QueueSync](https://github.com/PaleoLabs/QueueSync/releases), its
+replacement, is out (or choose **Q2 Sync › Check for Updates…**), until
+QueueSync is installed.
 
 **Or build it yourself:**
 

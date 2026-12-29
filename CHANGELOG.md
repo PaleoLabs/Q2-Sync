@@ -2,9 +2,9 @@
 
 Release notes for each Q2 Sync build. Downloads are on [Releases](https://github.com/PaleoLabs/Q2-Sync/releases).
 
-## Unreleased
+## 0.6.0 (2026-12-29)
 
-**This is the last version of Q2 Sync.** Q2 Sync is no longer developed: [QueueSync](https://github.com/PaleoLabs/QueueSync/releases) replaces it, free, open source, and for more players. Q2 Sync keeps working.
+**This is the last version of Q2 Sync.** Q2 Sync is no longer developed: [QueueSync](https://github.com/PaleoLabs/QueueSync/releases) replaces it, free, open source, and for more players. Q2 Sync keeps working. To switch, your card has to be erased and synced fresh, once; you can import what you had selected ([steps](https://github.com/PaleoLabs/QueueSync/blob/main/docs/USER_GUIDE.md#coming-from-q2-sync)).
 
 ### Added
 - **QueueSync replaces Q2 Sync.** A banner along the bottom of the main window says Q2 Sync is no longer developed and QueueSync replaces it. **Get QueueSync** opens QueueSync's download page; so does **Help › Get QueueSync…**, at any time. **×** hides the banner for 14 days, then it comes back. Once QueueSync is installed on your Mac, it doesn't show again. Q2 Sync keeps working, and installing QueueSync doesn't change it. ([#181](https://github.com/PaleoLabs/Q2-Sync/issues/181))
